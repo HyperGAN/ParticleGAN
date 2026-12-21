@@ -4,10 +4,12 @@
 
 # DCGAN Throughput Benchmark: 64x64 Large Batch (B=64, W=64) (`dcgan_performance_b64`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 5.1](../LAWS_HUB.md#law5_step) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) |
+| **Context only** | [How much time and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md) |
 | **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(exercises)* |
 | **Edge Cases** | `throughput-scaling` `large-batch` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
@@ -25,7 +27,7 @@ Scales batch size 4x (B=64 at 64x64 RGB) to expose O(B^2) pairwise kernel/transp
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
@@ -33,11 +35,11 @@ Scales batch size 4x (B=64 at 64x64 RGB) to expose O(B^2) pairwise kernel/transp
 
 ### Exercises (Contextual)
 
-- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
+- **[`minimize_per_step_compute_and_memory_overhead`](../capabilities/minimize_per_step_compute_and_memory_overhead.md) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([Measuring energy](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Exercises` ([Law 5.1 theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Exercises` [How much time and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md) ([Measuring energy](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting))
 - **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Exercises` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
 - **Edge-case tags:** `throughput-scaling`, `large-batch`, `mock-data-only`
 
@@ -54,11 +56,12 @@ Quadratic O(B^2) pairwise distance or transport routines scale poorly as batch s
 ## Protocol & Architecture Diagram
 
 ```mermaid
-flowchart LR
-    P["Prior: particle_cloud (sigma=0.0, P=256, z=128)"] --> G["DCGAN Generator (64x64 RGB, W=64)"]
-    M["Mock Uniform -1..1 RGB Batch (B=64)"] --> D["DCGAN Critic (4x4 Linear Head)"]
+flowchart TD
+    P["Prior: particle_cloud (sigma=0.0, P=256, z=128)"] --> G["DCGAN generator, 64×64 RGB, width 64"]
+    M["Mock uniform RGB data, B=64"] --> D["DCGAN critic, 4×4 linear head"]
     G --> D
-    D --> T["Timing & Memory Telemetry (3w + 10m updates)"]
+    D --> T["3 warmup and 10 measured updates"]
+    T --> R["Report throughput, latency and memory"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -105,13 +108,17 @@ flowchart LR
 | **RHBI** | `rhbi-v12` | NVIDIA RTX A6000 | `COMPLETED` | 142.50 | 448.3 | 843.7 | [RHBI](../families/rhbi.md) |
 | **bcap-dualnorm** | `recipe-prior-refactor-bcap-pure-v1` | NVIDIA RTX A6000 | `COMPLETED` | 671.12 | 95.5 | 521.2 | [bcap-dualnorm](../families/bcap-dualnorm.md) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["dcgan_performance_b64"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_b64")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_b64")'
 ```
 
 **Declaration & Source Files:**

@@ -31,6 +31,35 @@ DEFAULT_HF_REPO = "HyperGAN/particlegan-forge-evidence"
 DEFAULT_MEDIA_PREFIX = "media/forge/"
 FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-12-16.json")
 
+# These source reports are historical records. Keep their links working on
+# Pages by pointing only the retired files at the commit that published the
+# referring report. This also preserves Axiom's original task definition.
+# Receipt removal: https://github.com/HyperGAN/ParticleGAN/commit/4703f38e6d47b17752225c3a1dffb60f57e31b33
+# View/task removal: https://github.com/HyperGAN/ParticleGAN/commit/1e06562f56e7508cbbaf24570b7596a230e7acaf
+HISTORICAL_STUDY_LINKS = {
+    "reports/forge/studies/NO_OUTPUT_NOISE_INDEPENDENT_AUDIT.md": {
+        "reports/forge/attempts/180af0fcfee447b697d5b5d05dc2877f/result.json": "41e34ade92993ff6fc987981960b49dda63c4eaa",
+    },
+    "reports/forge/studies/SCIENTIFIC_CALIBRATION_SAVED_AUDIT.md": {
+        f"reports/forge/attempts/{attempt}/result.json": "0959af91cad4e63b43441f9b7cbbaad8c5095c05"
+        for attempt in (
+            "49d41e284fde41698212677403ca5d67",
+            "5693d7b9c35844c78f4440ed15bad4a2",
+            "680dcd337be343f69a1922cd3e89750a",
+            "a1de5d14bd8b4640b95a826209ae3085",
+            "eac540ccfe564a5ab396abdd545ab013",
+            "6d10bbf90f1b4233a73034391599ecdb",
+        )
+    },
+    "reports/forge/studies/r3-calibration-holdout.md": {
+        "configs/forge/views/r3-tier3-long-horizon-holdout-v1.json": "895aa88618a63b20b380a2c36d5016d18801441f",
+        "configs/forge/views/r3-tier4-frontier-holdout-v1.json": "895aa88618a63b20b380a2c36d5016d18801441f",
+    },
+    "reports/axiom/axiom-v4-failure-analysis.md": {
+        "configs/forge/tasks/model_ae_ddgan_gaussian_chain.json": "58268ad6a459bbf3fd4fae888b762dd96ded0d4b",
+    },
+}
+
 SCIENTIFIC_CAVEATS = [
     (
         "Counts describe screening and selection evidence. Scientific superiority or "
@@ -318,6 +347,7 @@ LINE_ANCHOR_RE = re.compile(r"^L\d+(?:[-,]L?\d+)*$")
 LINE_TOKEN_RE = re.compile(
     r"(?P<md_label>!?\[(?:`+[^`]*`+|\[[^\]]*\]|[^\]\[`])*\])\((?P<md_target>[^)\n]+)\)"
     r"|(?P<inline_code>`+[^`]*`+)"
+    r"|(?P<details><details(?:\s+open)?)>"
     r"|(?P<anchor_name><a\s+name=(?P<anchor_q>[\"'])(?P<anchor_val>[^\"']+)(?P=anchor_q)\s*>)"
     r"|(?P<html_prefix><(?:a|img)\b[^>]*?\b(?:href|src)\s*=\s*)(?P<html_q>[\"'])(?P<html_target>[^\"']+)(?P=html_q)",
     re.IGNORECASE,
@@ -390,7 +420,7 @@ def load_laws_registry(root: Path) -> dict:
     return json.loads(json.dumps(FALLBACK_LAWS_REGISTRY))
 
 
-def load_capabilities_registry(root: Path) -> list[dict]:
+def load_capabilities_registry(root: Path, progress: dict | None = None) -> list[dict]:
     """Load normalized problem-side capabilities from configs/forge/capabilities.json (stdlib-only)."""
     cap_path = root / "configs/forge/capabilities.json"
     if not cap_path.is_file():
@@ -401,6 +431,20 @@ def load_capabilities_registry(root: Path) -> list[dict]:
         return []
     if not isinstance(doc, dict) or not isinstance(doc.get("capabilities"), list):
         return []
+    questions_path = root / "docs/capability-questions.json"
+    questions = _read_json(questions_path) if questions_path.is_file() else {}
+    # Mirror hf_publish.full_suite_tasks in the lightweight Pages build.
+    progress = progress or {}
+    excluded = set(progress.get("diagnostic_views", [])) | set(progress.get("scoped_views", []))
+    active = {
+        a["task"] for view in progress.get("views", []) if view.get("id") not in excluded
+        for a in view.get("assignments", []) if a.get("importance") in {"required", "stretch", "held"}
+    }
+    catalog = progress.get("capability_catalog") or {}
+    direct = {
+        cap["id"]: [task for task in cap["isolating_tasks"] if task in active]
+        for cap in catalog.get("capabilities", [])
+    }
     out: list[dict] = []
     for raw_cap in doc["capabilities"]:
         if not isinstance(raw_cap, dict):
@@ -412,6 +456,8 @@ def load_capabilities_registry(root: Path) -> list[dict]:
             {
                 "id": cid,
                 "title": _opt_str(raw_cap.get("title")) or cid,
+                **({"question": questions[cid]["question"]} if cid in questions else {}),
+                **({"active_isolating_tasks": direct[cid]} if cid in direct else {}),
                 "description": _opt_str(raw_cap.get("description")) or "",
                 "domain_scope": _opt_str(raw_cap.get("domain_scope")) or "",
                 "primary_observables": _clean_str_list_stdlib(raw_cap.get("primary_observables")),
@@ -524,65 +570,39 @@ def _load_hf_revision(root: Path) -> str:
     return "main"
 
 
-def _load_scaling_r256_ms(
-    root: Path,
-    selected_candidates: dict[str, str] | None = None,
-) -> dict[str, float]:
-    """Extract matched idle r256 median update latency (ms/step) by family id if present."""
+def _load_scaling_r256_ms(root: Path, publication: dict) -> dict[tuple[str, str], float]:
+    """Mirror family_reports._r256_measurement without importing PyTorch in Pages CI."""
+    exact: dict[tuple[str, str], float] = {}
+    scaling = publication.get("scaling_performance") or {}
+    # Validated full receipts live in the inventory. The manifest lists references to them.
+    for rec in scaling.get("records") or []:
+        result = rec.get("result") or {}
+        detail = str(result.get("benchmark_status", "")).upper()
+        if (rec.get("task_id") != "dcgan_performance_r256" or result.get("status") != "PASS"
+                or (result.get("independent_evaluation") or {}).get("gate_status") not in {None, "PASS"}
+                or any(reason in detail for reason in ("OOM", "OUT_OF_MEMORY", "UNSUPPORTED", "ERROR"))
+                or rec.get("contended") or result.get("contended")):
+            continue
+        ms = _opt_float((result.get("metrics") or {}).get("update_ms_median"))
+        if rec.get("trainer_family") and rec.get("candidate_id") and ms is not None:
+            exact.setdefault((rec["trainer_family"], rec["candidate_id"]), ms)
+
+    # Some families only have source-bound solo measurements.
+    measurements = list(scaling.get("measurements") or [])
     path = root / "reports/forge/scaling-performance.json"
-    if not path.is_file():
-        return {}
-    try:
-        doc = _read_json(path)
-    except Exception:
-        return {}
-    by_fam_cand: dict[tuple[str, str], float] = {}
-    by_fam: dict[str, float] = {}
-    all_records: list[dict] = []
-    for key in ("records", "measurements", "entries"):
-        section = doc.get(key)
-        if isinstance(section, dict):
-            all_records.extend(v for v in section.values() if isinstance(v, dict))
-        elif isinstance(section, list):
-            all_records.extend(v for v in section if isinstance(v, dict))
-    for rec in all_records:
-        if rec.get("contended") is True:
+    if path.is_file():
+        measurements.extend(_read_json(path).get("measurements") or [])
+    for rec in measurements:
+        if (rec.get("task_id") != "dcgan_performance_r256" or rec.get("contended")
+                or str(rec.get("status") or "COMPLETE").upper() != "COMPLETE"):
             continue
-        status = rec.get("status")
-        if isinstance(status, str) and status.upper() != "COMPLETE":
-            continue
-        task = rec.get("task") or rec.get("task_id") or ""
-        if task != "dcgan_performance_r256":
-            continue
-        fam = (
-            _opt_str(rec.get("trainer_family"))
-            or _opt_str(rec.get("family"))
-            or _opt_str(rec.get("family_id"))
-            or _opt_str(rec.get("reporting_family"))
-        )
-        cid = _opt_str(rec.get("candidate_id"))
-        res = rec.get("result") if isinstance(rec.get("result"), dict) else {}
-        ms = (
-            _opt_float(rec.get("median_ms"))
-            or _opt_float(rec.get("median_update_ms"))
-            or _opt_float((rec.get("timing") or {}).get("median_ms"))
-            or _opt_float((rec.get("metrics") or {}).get("update_ms_median"))
-            or _opt_float((res.get("metrics") or {}).get("update_ms_median"))
-        )
-        if fam and ms is not None:
-            if cid:
-                by_fam_cand.setdefault((fam, cid), ms)
-                if fam == "bcap-dualnorm":
-                    by_fam_cand.setdefault(("bcap-pure", cid), ms)
-            by_fam.setdefault(fam, ms)
-            if fam == "bcap-dualnorm":
-                by_fam.setdefault("bcap-pure", ms)
-    out = dict(by_fam)
-    if selected_candidates:
-        for fid, cid in selected_candidates.items():
-            if (fid, cid) in by_fam_cand:
-                out[fid] = by_fam_cand[(fid, cid)]
-    return out
+        family = rec.get("trainer_family") or rec.get("family_id")
+        ms = _opt_float(rec.get("median_ms"))
+        if ms is None:
+            ms = _opt_float((rec.get("metrics") or {}).get("update_ms_median"))
+        if family and rec.get("candidate_id") and ms is not None:
+            exact.setdefault((family, rec["candidate_id"]), ms)
+    return exact
 
 
 # ---------------------------------------------------------------------------
@@ -870,13 +890,24 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
 
     # Index task definitions
     task_def_map: dict[str, dict] = {}
-    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3}
-    for view in summed:
+    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3, "diagnostic": 4}
+    # Match the publisher's diagnostic-only metadata without importing PyTorch.
+    full_suite_set = set(full_suite_names)
+    ordinary_ids = full_suite_set | {a["task"] for a in assignments if a.get("importance") != "diagnostic"}
+    diagnostic_ids = set(progress.get("diagnostic_views", []))
+    diagnostics = [v for v in progress.get("views", []) if v.get("id") in diagnostic_ids]
+    for view in [*summed, *diagnostics]:
         vid = view.get("id", "")
         for a in view.get("assignments", []):
             tid = a["task"]
             tier = int(a.get("qualification_tier", 0))
-            if "removal" in a:
+            if a.get("importance") == "diagnostic":
+                if tid in ordinary_ids:
+                    continue
+                role, note = "diagnostic", {}
+            elif vid in diagnostic_ids:
+                continue
+            elif "removal" in a:
                 role, note = "removed", a["removal"]
             elif a.get("importance") == "held":
                 role, note = "held", a.get("hold", {})
@@ -893,7 +924,7 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
                     "views": [],
                     "summary": note.get("summary") or "",
                     "re_entry_rule": note.get("reentry") or note.get("graduation"),
-                    "in_full_suite": tid in set(full_suite_names),
+                    "in_full_suite": tid in full_suite_set,
                 },
             )
             rec["tier"] = min(rec["tier"], tier)
@@ -956,12 +987,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
         except Exception:
             pass
 
-    selected_rows_by_key = {}
-    for row in publication.get("rows", []):
-        if isinstance(row, dict):
-            selected_rows_by_key[(row.get("trainer_family"), row.get("backend"), row.get("candidate_id"))] = row
-            selected_rows_by_key[(row.get("trainer_family"), row.get("backend"))] = row
-
+    rows = publication.get("rows", [])
+    scaling_ms = _load_scaling_r256_ms(root, publication)
     families_json: list[dict] = []
     family_tasks_json: list[dict] = []
     cand_to_family: dict[str, str] = {}
@@ -986,16 +1013,22 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
             or family.get("benchmark_configuration", {}).get("candidate_id")
             or ""
         )
-        row = (
-            selected_rows_by_key.get((fam_id, backend, cand_id))
-            or selected_rows_by_key.get((fam_id, backend))
-            or {}
-        )
+        # Use the selected cohort's row, including configuration families such as BCAP.
+        index = selected_cohort.get("row_index")
+        row = rows[index] if isinstance(index, int) and 0 <= index < len(rows) else {}
         cand_id = row.get("candidate_id") or cand_id
         if cand_id:
             cand_to_family[str(cand_id)] = fam_id
         bindings = row.get("bindings", {}) if isinstance(row.get("bindings"), dict) else {}
         is_stale = fam_id in stale_families or (cfg_fam_id in stale_families if cfg_fam_id else False)
+        actual = row.get("executed_policy_qualification")
+        qualification_note = None
+        if actual:
+            qualification_note = (
+                f"Comparison policy revision {publication.get('view_revision')} reached tier {row.get('qualified_tier', 0)}. "
+                f"The executed policy reached tier {actual.get('qualified_tier')} under revision "
+                f"{actual.get('view_revision')} ({actual.get('status')})."
+            )
         tiers_dict = {t: _tier_bucket_stdlib(selected_cohort.get("tiers", {}).get(t, {})) for t in ("1", "2", "3", "4")}
         total_dict = _tier_bucket_stdlib(selected_cohort.get("total", {}))
 
@@ -1040,7 +1073,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
                 "stale": is_stale,
                 "stale_note": "Recorded source measurement · stale; no current qualification" if is_stale else None,
                 "qualified_tier": int(row.get("qualified_tier") or 0),
-                "qualification_note": None,
+                "qualification_note": qualification_note,
+                "scaling_r256_ms": scaling_ms.get((row.get("trainer_family"), cand_id)),
                 "tuning_budget": None,
                 "holdout_claim": None,
                 "r256_joules_per_step": None,
@@ -1114,7 +1148,7 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
     laws_reg = load_laws_registry(root)
     principles_list = _normalize_principles_stdlib(laws_reg)
     theory_domains_list = _normalize_theory_domains_stdlib(laws_reg)
-    capabilities_list = load_capabilities_registry(root)
+    capabilities_list = load_capabilities_registry(root, progress)
 
     return {
         "schema_version": 1,
@@ -1207,16 +1241,8 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
             "doc_path": laws_reg.get("doc_path", "docs/theory-laws.md"),
         }
 
-    selected_candidates = {
-        str(fam["id"]): str(fam["candidate_id"])
-        for fam in payload.get("families", [])
-        if isinstance(fam, dict) and fam.get("id") and fam.get("candidate_id")
-    }
-    scaling_ms = _load_scaling_r256_ms(root, selected_candidates=selected_candidates)
     for fam in payload.get("families", []):
         fid = fam.get("id", "")
-        if fid in scaling_ms and fam.get("scaling_r256_ms") is None:
-            fam["scaling_r256_ms"] = scaling_ms[fid]
         doc_path = root / "configs/forge/family-documentation" / f"{fid}.json"
         if doc_path.is_file():
             try:
@@ -1407,6 +1433,10 @@ def _resolve_target(
     if resolved_repo.startswith("../"):
         return raw_url
 
+    study_links = HISTORICAL_STUDY_LINKS.get(src_repo_rel)
+    if study_links and resolved_repo in study_links:
+        git_ref = study_links[resolved_repo]
+
     # GitHub source-line anchors (#L60-L77) only resolve on GitHub's blob viewer.
     if fragment and LINE_ANCHOR_RE.fullmatch(fragment):
         return f"https://github.com/{repo_slug}/blob/{git_ref}/{resolved_repo}{frag_suffix}"
@@ -1461,6 +1491,10 @@ def _rewrite_line(
     def _repl(match: re.Match) -> str:
         if match.group("inline_code") is not None:
             return match.group("inline_code")
+        if match.group("details") is not None:
+            # GitHub parses Markdown inside <details>. Python-Markdown's
+            # md_in_html extension needs an explicit opt-in for these blocks.
+            return f'{match.group("details")} markdown="1">'
         if match.group("anchor_name") is not None:
             return f'<a id="{match.group("anchor_val")}">'
         if match.group("md_label") is not None:
@@ -1468,6 +1502,12 @@ def _rewrite_line(
             raw_inner = match.group("md_target")
             is_image = label.startswith("!")
             url_part, title_suffix = _split_md_target(raw_inner)
+            if (
+                src_repo_rel == "reports/forge/studies/NO_OUTPUT_NOISE_REFERENCE_V1.md"
+                and url_part == "../../scientific-calibration-2026-09-30.md"
+            ):
+                # This handoff has no recorded version to link to in the repository.
+                return f"{label[1:-1]} (not included in this repository)"
             new_url = _resolve_target(
                 url_part,
                 is_image=is_image,
@@ -1998,6 +2038,16 @@ def stage_docs_site(
     _add_md("docs/forge-capabilities.md", "laws/capabilities.md")
     _add_md("docs/four-laws.md", "laws/four-laws.md")
 
+    # The conceptual guide lives under laws/. The per-capability evidence
+    # pages have stable URLs shared with the Space and the family matrix.
+    capability_dir = root / "reports/forge/capabilities"
+    capability_entries: list[tuple[str, str]] = []
+    for md in sorted(capability_dir.glob("*.md")):
+        dst = "capabilities/index.md" if md.name == "README.md" else f"capabilities/{md.name}"
+        markdown_map[md.relative_to(root).as_posix()] = dst
+        if md.name != "README.md":
+            capability_entries.append((_extract_h1(md, md.stem), dst))
+
     audit_dir = root / "reports/four-laws-audit"
     audit_entries: list[tuple[str, str]] = []
     if audit_dir.is_dir():
@@ -2211,7 +2261,13 @@ def stage_docs_site(
     if (docs_dir / "laws/theory-learnings.md").is_file():
         laws_nav.append({"GAN stabilization findings and open questions": "laws/theory-learnings.md"})
     if (docs_dir / "laws/capabilities.md").is_file():
-        laws_nav.append({"Problem-Side Capabilities": "laws/capabilities.md"})
+        laws_nav.append({"How capability tests work": "laws/capabilities.md"})
+    capability_nav: list = []
+    if (docs_dir / "capabilities/index.md").is_file():
+        capability_nav.append("capabilities/index.md")
+    capability_nav.extend({title: rel} for title, rel in sorted(capability_entries))
+    if capability_nav:
+        laws_nav.append({"Capabilities by question": capability_nav})
     if audit_entries:
         audit_subnav: list = []
         if (docs_dir / "laws/audit/index.md").is_file():
@@ -2261,10 +2317,10 @@ def stage_docs_site(
 
     nav = [{"Home": "index.md"}]
     if (docs_dir / "research-loop/index.md").is_file():
-        nav.append({"The agent research loop for GAN stabilization": "research-loop/index.md"})
+        nav.append({"Research loop": "research-loop/index.md"})
     nav.extend([
         {"Leaderboard": leaderboard_nav},
-        {"Experiments, capabilities and working theory": laws_nav},
+        {"Theory and capabilities": laws_nav},
         {"Families": families_nav},
         {"Experiments": experiments_nav},
         {"Studies": studies_nav},

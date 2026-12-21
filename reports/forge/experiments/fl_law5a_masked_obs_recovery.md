@@ -4,10 +4,12 @@
 
 # Law 5A Probe: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks) (`fl_law5a_masked_obs_recovery`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) · **Exercises:** *(none)* |
+| **Direct tests** | [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md) |
 | **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `masked-observation` `observation-injectivity` `4d-subspace` |
@@ -26,11 +28,11 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
-- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+- **[`recover_partially_observed_distribution`](../capabilities/recover_partially_observed_distribution.md) — Partial & Masked Observation Distribution Recovery** (`generative`) ([What observations reveal](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) · [Estimation bias](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
   Declared gate metrics include `modes`, `hq`, `mass_tv`, `off_plane_rms`, `var_ratio_err`.
 
 ### Exercises (Contextual)
@@ -39,7 +41,7 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md) ([What observations reveal](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) · [Estimation bias](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias))
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `masked-observation`, `observation-injectivity`, `4d-subspace`
@@ -103,19 +105,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law5a_masked_obs_recovery.gif) |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5a_masked_obs_recovery.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5a_masked_obs_recovery.gif) |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/fl_law5a_masked_obs_recovery.gif) |
-| **E22** | `e22` | `BLOCKED` | fl_law5a_masked_obs_recovery: clean/live scoring has no declared policy-control evidence a | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/fl_law5a_masked_obs_recovery.gif) |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/fl_law5a_masked_obs_recovery.gif) |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/fl_law5a_masked_obs_recovery.gif) |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/fl_law5a_masked_obs_recovery.gif) |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/fl_law5a_masked_obs_recovery.gif) |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/fl_law5a_masked_obs_recovery.gif) |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law5a_masked_obs_recovery.gif) |
+| **Axiom** | `axiom-v6` | **FAIL** | Missed hq >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5a_masked_obs_recovery.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law5a_masked_obs_recovery.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | Missed hq >= 0.85 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law5a_masked_obs_recovery.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5a_masked_obs_recovery.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/fl_law5a_masked_obs_recovery.gif) |
+| **E22** | `e22` | `BLOCKED` | fl_law5a_masked_obs_recovery: clean/live scoring has no declared policy-control evidence a | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/fl_law5a_masked_obs_recovery.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/fl_law5a_masked_obs_recovery.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/fl_law5a_masked_obs_recovery.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/fl_law5a_masked_obs_recovery.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/fl_law5a_masked_obs_recovery.gif) |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/fl_law5a_masked_obs_recovery.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -142,13 +144,17 @@ flowchart LR
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `ab69cbd5` | **FAIL** | — | 1.14 kJ | finite_fraction=1, hq=0.9795, mass_tv=0.04199, modes=4 | [908f651622ea4b53bd03bc044fbb5f34.json](../technique-receipts/908f651622ea4b53bd03bc044fbb5f34.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 638 J | finite_fraction=1, hq=0.9995, mass_tv=0.02539, modes=4 | [d211bfb44f094335814afa23f9ffc474.json](../technique-receipts/d211bfb44f094335814afa23f9ffc474.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law5a_masked_obs_recovery"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5a_masked_obs_recovery")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5a_masked_obs_recovery")'
 ```
 
 **Declaration & Source Files:**

@@ -2,7 +2,7 @@
 
 # RHBI
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -47,40 +47,98 @@ Relativistic Hellinger-Born-Infeld Transport (RHBI) is a clock-free, constant-le
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | Simplicial manifold projection + H0 geodesic chart alignment + feydy_discrete + SBNP prior regularizer |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | Thermally coupled Born-Infeld endpoint + Weyl geodesic-chord cap + slope floor + zero-mean gauge (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | 🟡 Partial | Slack-screened (B+1)x(B+1) unbalanced Sinkhorn + Poisson-Weibull AKT + KDE support + IMQ-CMMD fibres |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Zero-momentum DualNorm (polar_cpu_v1) + 6-channel Kantorovich-Hellinger thermal controller + direction_blend |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Partial)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | Partial mechanism | Simplicial manifold projection + H0 geodesic chart alignment + feydy_discrete + SBNP prior regularizer |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Mechanism described | Thermally coupled Born-Infeld endpoint + Weyl geodesic-chord cap + slope floor + zero-mean gauge (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | Partial mechanism | Slack-screened (B+1)x(B+1) unbalanced Sinkhorn + Poisson-Weibull AKT + KDE support + IMQ-CMMD fibres |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Zero-momentum DualNorm (polar_cpu_v1) + 6-channel Kantorovich-Hellinger thermal controller + direction_blend |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (Partial mechanism)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-rhbi)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-rhbi)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-rhbi)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-rhbi)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-rhbi)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-rhbi)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-rhbi)
+
+**Recipe details**
 
 - **Mechanism:** Simplicial manifold projection + H0 geodesic chart alignment + feydy_discrete + SBNP prior regularizer
 - **How it works:** Regularizes discrete particle codebooks via Pareto-protected Weyl-stratified k-NN 1-simplex/2-simplex Born-Infeld manifold projection, H0-connected geodesic chart stress, 1D curve chart settling, clone-deduplicated `feydy_discrete` self-coupling, and degree-of-freedom-aware SBNP prior regularization.
 - **Known limits:** Excels on continuous manifold interpolation (`interp_saddle_barycentric` 0.8358, `interp_img_patch_shift` PASS), but lacks an adaptive multimodal Laguerre prototype atlas for disconnected discrete clusters, failing `img_bars4` and `ByteGAN`.
 
-### Law 2 — Potential Force & Dissipation Geometry (Addressed)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Mechanism described)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-rhbi)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-rhbi)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-rhbi)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-rhbi)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-rhbi)
+
+**Recipe details**
 
 - **Mechanism:** Thermally coupled Born-Infeld endpoint + Weyl geodesic-chord cap + slope floor + zero-mean gauge (RoR)
 - **How it works:** Applies a smooth C-infinity Born-Infeld input-gradient cap (`ebi_beta=12` settling up to `28` as thermal scale `s_t -> 0`) on real/fake endpoints and Weyl-phased balanced-Sinkhorn geodesic chords, plus an explicit slope floor (`lambda_floor=0.005`) and zero-mean gauge (`gamma_gauge=0.03`) via exact reverse-over-reverse differentiation.
 - **Known limits:** Exact RoR double-backward combined with `float32` precision makes high-resolution Conv2d slow (588.75 ms/step and 3,750.6 MiB on DCGAN r256). P9 audited that switching `rhbi-v12` to `bf16_channels_last` alone cuts latency -27.5%, VRAM -41.9%, and NVML energy -26.6% (87.24 -> 64.05 J/st), with fresh-batch idle A6000 BF16 at 231.28 ms/step (still 6.32x slower than `unified-v12` 36.61 ms).
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Partial)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (Partial mechanism)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-rhbi)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-rhbi)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-rhbi)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-rhbi)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-rhbi)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-rhbi)
+
+**Recipe details**
 
 - **Mechanism:** Slack-screened (B+1)x(B+1) unbalanced Sinkhorn + Poisson-Weibull AKT + KDE support + IMQ-CMMD fibres
 - **How it works:** Screens distant outliers into a slack reservoir routed to centered critic log-odds ascent, normalizes 1D empirical OT horizons via Poisson-Weibull AKT scaling, boosts sparse-mode support with valley-gated KDE ratios, and pairs conditioned fibres with coordinate-whitened multi-scale IMQ-CMMD plus residual step damping.
 - **Known limits:** Uses a single global Euclidean horizon `ell_t`, scoring 0/2 on `t3_causal_isolation_stretch` (`readout-8a63e947`), and lacks a cross-batch conditional fiber covariance bank for DDGAN chains.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-rhbi)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-rhbi)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-rhbi)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-rhbi)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-rhbi)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-rhbi)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-rhbi)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-rhbi)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-rhbi)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-rhbi)
+
+**Recipe details**
 
 - **Mechanism:** Zero-momentum DualNorm (polar_cpu_v1) + 6-channel Kantorovich-Hellinger thermal controller + direction_blend
 - **How it works:** Applies exact CPU-LAPACK smoothed polar orthogonalization (`smoothing=0.0061`) on dense matrices, quintic per-offset updates on wide CUDA convolutions, `direction_blend` conflict projection, and a clock-free 6-channel thermal equilibrium controller under 1:1 alternation with beta1=0 and `lambda_floor > 0` dissipation.
@@ -2198,7 +2256,9 @@ One evidence entry per experiment is shared by its view rows. Test-definition ch
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2281,7 +2341,9 @@ Dependencies: ae_ddgan_gaussian_chain_v2 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2357,7 +2419,9 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2395,7 +2459,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2435,7 +2501,9 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2472,7 +2540,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2509,7 +2579,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2547,7 +2619,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2597,7 +2671,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2645,7 +2721,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14
+**Recorded outcome** · failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2704,7 +2782,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2737,7 +2817,9 @@ Current measurement: mog prior (sigma 0.025); paired_latent_candidates_with_deco
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -2784,7 +2866,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2824,7 +2908,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2860,7 +2946,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2893,7 +2981,9 @@ Current measurement: mog prior (sigma 0.025); learned_parameter_measurement; wei
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15, rot_tail_ptp <= 0.15
+**Recorded outcome** · failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15, rot_tail_ptp <= 0.15
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2949,7 +3039,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -2999,7 +3091,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed cap_temporal_shock_and_cold_wakeup thresholds: shock_modes == 4, shock_hq >= 0.85, shock_var_ratio_err <= 0.3
+**Recorded outcome** · failed cap_temporal_shock_and_cold_wakeup thresholds: shock_modes == 4, shock_hq >= 0.85, shock_var_ratio_err <= 0.3
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -3055,7 +3149,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3092,7 +3188,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. declared state/horizon/cadence/restart comparisons agree; source audit bound
+**Recorded outcome** · declared state/horizon/cadence/restart comparisons agree; source audit bound
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -3127,7 +3225,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3162,7 +3262,9 @@ Current measurement: mog prior (sigma 0.025); learned_parameter_measurement; wei
 <details>
 <summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-f6402e984dd58b4df3b835e1](../records/readout-f6402e984dd58b4df3b835e1.json); excluded from ordinary qualification and selected-cohort pass counts).
 
@@ -3188,7 +3290,9 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 <details>
 <summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-f6402e984dd58b4df3b835e1](../records/readout-f6402e984dd58b4df3b835e1.json); excluded from ordinary qualification and selected-cohort pass counts).
 
@@ -3214,7 +3318,9 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 <details>
 <summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-f6402e984dd58b4df3b835e1](../records/readout-f6402e984dd58b4df3b835e1.json); excluded from ordinary qualification and selected-cohort pass counts).
 
@@ -3240,7 +3346,9 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 <details>
 <summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-f6402e984dd58b4df3b835e1](../records/readout-f6402e984dd58b4df3b835e1.json); excluded from ordinary qualification and selected-cohort pass counts).
 
@@ -3266,7 +3374,9 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3345,7 +3455,9 @@ Dependencies: ddgan_gaussian_chain_v2 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3417,7 +3529,9 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3455,7 +3569,9 @@ Dependencies: five_word_joint_smoke_1800s (checkpoint).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3493,7 +3609,9 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3530,7 +3648,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3567,7 +3687,9 @@ Current measurement: particle_cloud prior (sigma 0); public_prior_without_output
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3603,7 +3725,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3639,7 +3763,9 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3677,7 +3803,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3714,7 +3842,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3752,7 +3882,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3789,7 +3921,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3826,7 +3960,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3859,7 +3995,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3892,7 +4030,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -3928,7 +4068,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -3965,7 +4107,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4002,7 +4146,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4037,7 +4183,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4073,7 +4221,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4109,7 +4259,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4145,7 +4297,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4181,7 +4335,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4221,7 +4377,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4255,7 +4413,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4289,7 +4449,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4328,7 +4490,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4365,7 +4529,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4400,7 +4566,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4433,7 +4601,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4470,7 +4640,9 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4507,7 +4679,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4544,7 +4718,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4582,7 +4758,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -4618,7 +4796,9 @@ Current measurement: mog prior (sigma 0.08); fixed_initial_prior_and_target_feat
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -4670,7 +4850,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4708,7 +4890,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4748,7 +4932,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4794,7 +4980,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4842,7 +5030,9 @@ Dependencies: grid100 (checkpoint), clockfree_audit_measurement_v1 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4890,7 +5080,9 @@ Dependencies: grid100 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4938,7 +5130,9 @@ Dependencies: grid100 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -4986,7 +5180,9 @@ Dependencies: grid100 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5020,7 +5216,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5053,7 +5251,9 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5086,7 +5286,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5119,7 +5321,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5152,7 +5356,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5185,7 +5391,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5229,7 +5437,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5268,7 +5478,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5305,7 +5517,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_and_paired
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5344,7 +5558,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed interp_sparse_arc gates (5/5 terminal checks passed)
+**Recorded outcome** · recomputed interp_sparse_arc gates (5/5 terminal checks passed)
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5403,7 +5619,9 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5440,7 +5658,9 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5475,7 +5695,9 @@ Current measurement: mog prior (sigma 0.05); training_update_measurement; weight
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5534,7 +5756,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5581,7 +5805,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5627,7 +5853,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5669,7 +5897,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5737,7 +5967,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -5805,7 +6037,9 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5845,7 +6079,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5885,7 +6121,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5925,7 +6163,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -5959,7 +6199,9 @@ Current measurement: mog prior (sigma 0.1); fixed_initial_prior_and_target_featu
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -5997,7 +6239,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6035,7 +6279,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6073,7 +6319,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+**Recorded outcome** · recomputed complete live curve and terminal suffix
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -6127,7 +6375,9 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6163,7 +6413,9 @@ Current measurement: mog prior (sigma 0.1); generated_and_paired_reconstructed_p
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6198,7 +6450,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6244,7 +6498,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -6280,7 +6536,9 @@ Current measurement: mog prior (sigma 0.08); learned_parameter_measurement; weig
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -6322,7 +6580,9 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6368,7 +6628,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92
+**Recorded outcome** · failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -6424,7 +6686,9 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed t3_iso_scale_mass_8x thresholds: core_min_eigen_ratio >= 0.45
+**Recorded outcome** · failed t3_iso_scale_mass_8x thresholds: core_min_eigen_ratio >= 0.45
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -6483,7 +6747,9 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
 
 Execution: **not run**.
 
@@ -6517,7 +6783,9 @@ Current measurement: mog prior (sigma 0.1); fixed_initial_prior_and_target_featu
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6553,7 +6821,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6587,7 +6857,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6621,7 +6893,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6659,7 +6933,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+**Recorded outcome** · no compatible result
+
+Test definition matches the recorded conditions.
 
 Execution: **not run**.
 
@@ -6695,7 +6971,9 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed the declared final zero-tanh bounds
+**Recorded outcome** · recomputed the declared final zero-tanh bounds
+
+Test definition matches the recorded conditions.
 
 Actual task device: `0` (recorded execution receipt).
 

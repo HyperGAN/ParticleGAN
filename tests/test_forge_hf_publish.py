@@ -27,6 +27,22 @@ def committed_exports():
     return build_inventory_exports(REPO_ROOT, generated_at="2026-11-21T00:00:00Z")
 
 
+def test_published_snapshot_contains_the_reports_linked_from_the_space(committed_exports):
+    payload = committed_exports["leaderboard_json"]
+    card = render_dataset_card(committed_exports)
+    studies = [r for r in payload["energy_benchmarks"] if r["evidence_scope"] == "study_energy_benchmark"]
+    receipts = [r for r in payload["energy_benchmarks"] if r["source_file"].startswith("reports/forge/technique-receipts/")]
+    assert studies and receipts and len(studies) + len(receipts) == len(payload["energy_benchmarks"])
+    assert f"**{len(studies)} study records**" in card
+    assert f"**{len(receipts)} receipt summaries**" in card
+    assert f"**Experiments in the explorer:** {len(payload['task_definitions'])} distinct tasks" in card
+    for row in payload["energy_benchmarks"]:
+        assert (REPO_ROOT / row["source_file"]).is_file(), row["source_file"]
+    for task in payload["task_definitions"]:
+        path = REPO_ROOT / "reports/forge/experiments" / f"{task['task_id']}.md"
+        assert path.is_file(), path
+
+
 def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     exports = committed_exports
     payload = exports["leaderboard_json"]
@@ -235,11 +251,98 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert bcap["total_pass"] == 16 and bcap["total_required"] == 110
 
 
+def test_capability_questions_and_exact_selected_receipts_match_pages(committed_exports):
+    from experiments.forge import family_reports
+    from scripts import build_docs_site
+
+    inventory = json.loads((REPO_ROOT / "reports/forge/technique-inventory.json").read_text())
+    progress = inventory["family_progress"]
+    active = set(family_reports.full_suite_tasks(progress))
+    questions = json.loads((REPO_ROOT / "docs/capability-questions.json").read_text())
+    full = committed_exports["leaderboard_json"]
+    lite = build_docs_site.build_portal_leaderboard_payload(REPO_ROOT, prefer_stdlib=True)
+    assert lite["capabilities"] == full["capabilities"]
+    capabilities = {c["id"]: c for c in full["capabilities"]}
+    for cap in progress["capability_catalog"]["capabilities"]:
+        item = capabilities[cap["id"]]
+        assert item["question"] == questions[cap["id"]]["question"]
+        assert set(item["active_isolating_tasks"]) == active.intersection(cap["isolating_tasks"])
+    for payload in (full, lite):
+        by_id = {f["id"]: f for f in payload["families"]}
+        for family, cohort in family_reports._selected_cohorts(progress):
+            row = inventory["rows"][cohort["row_index"]]
+            displayed = by_id[family["id"]]
+            assert displayed["candidate_id"] == row["candidate_id"]
+            assert displayed["source_digest"] == row["bindings"]["source_digest"]
+            assert displayed["qualified_tier"] == row["qualified_tier"]
+            ms, _ = family_reports._r256_measurement(inventory, row, root=REPO_ROOT)
+            assert displayed["scaling_r256_ms"] == ms
+        # Both v11 and v15 have timings. Neither measures the selected v21 recipe.
+        assert by_id["unified"]["scaling_r256_ms"] is None
+        assert by_id["atlas"]["scaling_r256_ms"] is not None
+
+
+def test_explorer_covers_diagnostic_views_without_changing_ordinary_tasks(committed_exports):
+    payload = committed_exports["leaderboard_json"]
+    progress = json.loads((REPO_ROOT / "reports/forge/technique-inventory.json").read_text())["family_progress"]
+    definitions = {t["task_id"]: t for t in payload["task_definitions"]}
+    assert set(definitions) == {row["task_id"] for row in payload["tasks"]}
+    assert all(t["laws"] for t in definitions.values())
+    views_by_task = {}
+    for view in progress["views"]:
+        for a in view["assignments"]:
+            if a.get("importance") == "diagnostic":
+                views_by_task.setdefault(a["task"], set()).add(f"{view['id']} (Tier {a['qualification_tier']})")
+    for task_id, definition in definitions.items():
+        views = set(definition["views"])
+        if definition["role"] == "diagnostic":
+            assert not definition["in_full_suite"]
+            assert views == views_by_task[task_id], task_id
+        else:
+            assert views.isdisjoint(views_by_task.get(task_id, set())), task_id
+    # Both were in the outcome table but invisible to the Law 2 filter.
+    for task_id, sublaw in (("cap_paired_scale_critic", "law2_slope"), ("mixed_derivative_r1r2", "law2_deriv")):
+        assert sublaw in definitions[task_id]["laws"]
+        assert definitions[task_id]["role"] == "diagnostic"
+    # A diagnostic assignment can belong to an ordinary view. An ordinary
+    # task can also have diagnostic assignments in other ordinary views.
+    assert definitions["precision_gaussian_fp32"]["role"] == "diagnostic"
+    bars = definitions["img_bars4_residual16_v2"]
+    assert (bars["role"], bars["tier"], bars["views"]) == ("stretch", 4, ["discriminator_stability (Tier 4)"])
+    assert sum(t["role"] == "required" for t in definitions.values()) == payload["summary"]["distinct_required_tests"]
+    assert sum(t["role"] == "stretch" for t in definitions.values()) == payload["summary"]["stretch_distinct_tests"]
+    for row in payload["tasks"]:
+        task = definitions[row["task_id"]]
+        assert (row["role"], row["tier"], row["views"]) == (task["role"], task["tier"], task["views"])
+
+
+def test_space_preserves_each_side_of_interval_gates(committed_exports):
+    definitions = committed_exports["leaderboard_json"]["task_definitions"]
+    intervals = 0
+    for task in definitions:
+        task_id = task["task_id"]
+        contract = json.loads((REPO_ROOT / f"configs/forge/tasks/{task_id}.json").read_text())
+        if contract["evaluation"].get("kind") == "clockfree_parity":
+            for condition in contract["evaluation"]["conditions"]:
+                assert task["thresholds"][f"parity.{condition}"] == "== exact state hash"
+        thresholds = contract["evaluation"].get("thresholds")
+        if not isinstance(thresholds, list):
+            continue
+        expected = {}
+        for metric, operator, value in thresholds:
+            expected.setdefault(metric, []).append(f"{operator} {value}")
+        for metric, bounds in expected.items():
+            assert task["thresholds"][metric] == " and ".join(bounds), (task_id, metric)
+            intervals += len(bounds) > 1
+    assert intervals > 0
+
+
 def test_dataset_card_has_valid_yaml_configs(committed_exports):
     exports = committed_exports
     readme = render_dataset_card(exports)
     assert readme.startswith("---\n")
     assert f"{exports['leaderboard_json']['pages_base_url']}/research-loop/" in readme
+    assert "/capabilities/resist_finite_sample_critic_memorization/#family-unified" in readme
     assert "config_name: leaderboard" in readme
     assert "path: data/leaderboard.parquet" in readme
     assert "config_name: receipts" in readme

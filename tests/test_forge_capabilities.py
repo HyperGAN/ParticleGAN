@@ -18,7 +18,8 @@ CAP_GUIDE = ROOT / "docs/forge-capabilities.md"
 def _github_heading_slugs(markdown_text: str) -> set[str]:
     stripped = re.sub(r"```.*?```", "", markdown_text, flags=re.S)
     seen: dict[str, int] = {}
-    anchors: set[str] = set()
+    # Generated pages keep stable family and receipt targets even as scores change.
+    anchors = set(re.findall(r'<a\s+(?:name|id)="([^"]+)"', stripped))
     for heading in re.findall(r"^#{1,6} (.*)$", stripped, flags=re.M):
         slug = re.sub(r"[^\w\s-]", "", heading.strip().lower()).replace(" ", "-")
         count = seen.get(slug, 0)
@@ -260,6 +261,22 @@ def _synthetic_laws_v2(*, split_cond: bool = False, include_extra_principle: boo
         "legacy_aliases": {},
         "laws": laws,
     }
+
+
+def test_theory_section_capability_lists_match_the_registry() -> None:
+    registry = laws_registry.load_laws(ROOT)
+    theory = (ROOT / registry["doc_path"]).read_text(encoding="utf-8")
+    sections = re.split(r"^### ", theory, flags=re.M)[1:]
+    for entry in registry["theory_domains"] + registry["principles"]:
+        key = entry["id"]
+        section, = [s for s in sections if f"`{key}`" in s.split("\n", 1)[0]]
+        summary = re.search(r"^\*Problem-side capabilities governed \((\d+)\):\* (.+)$", section, re.M)
+        assert summary, key
+        declared = re.findall(r"`([a-z0-9_]+)`", summary[2])
+        assert int(summary[1]) == len(declared), key
+        assert sorted(declared) == sorted(entry["capabilities"]), key
+        for cid in declared:
+            assert f"[`{cid}`](../reports/forge/capabilities/{cid}.md)" in summary[2]
 
 
 def test_committed_capabilities_and_laws_bindings_are_valid() -> None:

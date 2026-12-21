@@ -421,8 +421,8 @@ def test_dynamic_laws_mermaid_and_quickstart_render_without_hardcoded_ids(docume
     assert '<a name="how-it-addresses-laws"></a>' in page
     assert "## How BCAP addresses the current laws" in page
     assert "docs/four-laws.md#law-x--geometry" in page
-    assert "### Law X — Geometry (Partial)" in page
-    assert "### Law Y — Dynamics (Addressed)" in page
+    assert "### Law X — Geometry (Partial mechanism)" in page
+    assert "### Law Y — Dynamics (Mechanism described)" in page
     assert "## Update loop diagram" in page
     assert "```mermaid\nflowchart LR\n    A[\"Input\"] --> B[\"Critic\"]\n```" in page
     assert page.index("## Executive summary") < page.index("## Technique overview")
@@ -433,7 +433,8 @@ def test_dynamic_laws_mermaid_and_quickstart_render_without_hardcoded_ids(docume
     assert "## Executive scorecard" in inventory
     assert "## How families address the current laws" in inventory
     assert "| Family | Law X: Geometry | Law Y: Dynamics |" in inventory
-    assert "🟡 Partial" in inventory and "✅ Addressed" in inventory
+    assert "Partial mechanism" in inventory and "Mechanism described" in inventory
+    assert "✅ Addressed" not in inventory and "🟡 Partial" not in inventory
     assert sum(line.startswith("| **[") for line in inventory.splitlines()) == 1
     assert publication["rows"] == recorded
     assert publication["family_progress"]["qualification_input"] is False

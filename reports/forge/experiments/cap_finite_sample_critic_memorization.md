@@ -2,12 +2,15 @@
 
 [← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
-# Capability Probe: Finite-Sample Overcapacity Critic Memorization (3-Curve 32x32 RGB) (`cap_finite_sample_critic_memorization`)
+# Critic memorization on 256 fixed images (`cap_finite_sample_critic_memorization`)
+
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
 
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 2.4](../LAWS_HUB.md#law2_gen) *(isolates)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** [`resist_finite_sample_critic_memorization`](../LAWS_HUB.md#cap-resist_finite_sample_critic_memorization) · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) |
+| **Direct tests** | [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md) |
+| **Context only** | [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md) · [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(isolates)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`empirical-generalization`](../LAWS_HUB.md#principle-empirical-generalization) |
 | **Edge Cases** | `finite-sample-memorization` `overparameterized-spatial-critic` `three-curve-capacity-contrast` `training-set-copying-bypass` |
@@ -19,30 +22,30 @@
 
 ## What This Experiment Tests
 
-Three-arm synchronous 32x32x3 RGB continuous-manifold probe (d=3,072, low spatial contrast) isolating finite-sample overparameterized critic memorization: contrasts Arm A (Large 3.16M critic, streaming N=inf), Arm B (Small 113K critic, finite N=256), and Arm C (Large 3.16M critic, finite N=256, >12,300 params/sample) under identical public-API training, gating held-out feature FID, nearest-neighbor generalization novelty ratio, scale-invariant Karras r_v, train/test accuracy gap, and non-collapsed critic slope.
+Can a large critic learn from just 256 images without memorizing them? Compare the large critic on fresh images (A) and a fixed set (C) to see what repetition changes. Compare the small critic (B) and large critic (C) on that same set to see what capacity changes.
 
 > [!NOTE]
-> **Protocol notes:** Public-API 3-curve capability probe (1,600 updates across 3 synchronous arms, B=64, P=128, MoG prior sigma=0.25, finite pool N=256 vs held-out 256/2,048 continuous RGB32 reference, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** All three arms train together for 1,600 updates in batches of 64. The 32×32 RGB scenes span ten classes, with low spatial contrast and 3,072 values per image. The large critic has 3.16M parameters and the small one has 113K. Use the 256-image held-out test set and 2,048-image reference. All required limits must hold for the last 3 of 16 checks. The public API uses a 128-particle Gaussian mixture (σ = 0.25), seed 0, `deterministic_orthogonal_` initialization and isolated, checkpointed random streams. The time limit is 900 seconds. `goal.gif` shows training.
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
-- **[`resist_finite_sample_critic_memorization`](../LAWS_HUB.md#cap-resist_finite_sample_critic_memorization) — Finite-Sample Overcapacity Critic Generalization** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Prevent an overcapacity critic (P_D >> N) trained on a fixed finite sample D_N ~ P_Y from memorizing empirical training atoms into localized smooth peaks that separate D_train from held-out continuous population support D_test (surging r_v -> 1 and stalling generator quality on P_Y even at full-batch B = N), while preserving clean convergence under infinite streaming data (N = inf), under-capacity critics, and genuinely discrete atomic population supports (P_Y = P_hat_N).
+- **[`resist_finite_sample_critic_memorization`](../capabilities/resist_finite_sample_critic_memorization.md) — Finite-Sample Overcapacity Critic Generalization** (`adversarial`) ([Critic feedback](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [Finite-data generalization](../../../docs/theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization)) — Prevent an overcapacity critic (P_D >> N) trained on a fixed finite sample D_N ~ P_Y from memorizing empirical training atoms into localized smooth peaks that separate D_train from held-out continuous population support D_test (surging r_v -> 1 and stalling generator quality on P_Y even at full-batch B = N), while preserving clean convergence under infinite streaming data (N = inf), under-capacity critics, and genuinely discrete atomic population supports (P_Y = P_hat_N).
   Declared gate metrics include `arm_b_r_v`, `arm_c_r_v`, `arm_c_acc_gap`, `arm_c_nn_gen_ratio`, `arm_c_critic_slope_med`.
 
 ### Exercises (Contextual)
 
-- **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
-- **[`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
+- **[`maintain_scale_equivariant_critic_slope`](../capabilities/maintain_scale_equivariant_critic_slope.md) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([Critic feedback](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [Changes of coordinates](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
+- **[`maintain_two_player_timescale_balance`](../capabilities/maintain_two_player_timescale_balance.md) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([Game dynamics](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 2.4: Finite-Sample Potential Generalization & Empirical-Peak Smoothness](../LAWS_HUB.md#law2_gen)** — `Isolates` ([Law 2.4 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md) ([Critic feedback](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [Changes of coordinates](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance))
+- **[Law 2.4: Finite-Sample Potential Generalization & Empirical-Peak Smoothness](../LAWS_HUB.md#law2_gen)** — `Isolates` [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md) ([Critic feedback](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [Finite-data generalization](../../../docs/theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization))
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md) ([Game dynamics](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics))
 - **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Isolates` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Symplectic Multi-Player and Multi-Objective Game Dynamics](../LAWS_HUB.md#domain-symplectic-game)** (`symplectic-game`) — `Exercises` ([symplectic-game theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
@@ -51,7 +54,7 @@ Three-arm synchronous 32x32x3 RGB continuous-manifold probe (d=3,072, low spatia
 
 ## Common Failure Mode
 
-Overparameterized critics on finite N=256 high-dimensional spatial samples carve concave bumps around empirical training atoms when slope regularization ignores ambient coordinate scaling or leaves off-atom flanks/chords unconstrained, causing sharp train/test breakout (r_v surging above 1, held-out test logits collapsing below fake logits, acc_test -> 0) and generator copying of memorized training points (nn_gen_ratio collapsing well below 0.85). Over-damped or dead-critic crutches fail arm_a_feature_fid, arm_b_feature_fid, or arm_c_critic_slope_med; logit-scale compression fails scale-invariant arm_c_r_v and arm_c_acc_gap.
+A critic can score training images much higher than unseen real images. The normalized score gap `r_v` measures that separation. Above 1, unseen images score below generated ones. A generator can also copy training examples, so the test checks nearest-neighbor novelty. A weak critic could hide the gap while missing the quality or slope limits.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Overparameterized spatial critics on small fixed training sets (N=256) memorize empirical examples (high overfitting ratio r_v and train-vs-heldout accuracy gap), collapsing generator generalization even when the same critic converges cleanly on streaming N=inf data and a smaller critic succeeds on N=256.
 
@@ -66,10 +69,14 @@ Overparameterized critics on finite N=256 high-dimensional spatial samples carve
 ## Protocol & Architecture Diagram
 
 ```mermaid
-flowchart LR
-    P["Prior: mog (sigma=0.25, P=128, z=64)"] --> G["Generator G(z)"]
-    G --> D["Critic D(x)"]
-    D --> Gate["Gate: cap_finite_sample_critic_memorization (1600 steps, 3 sustained)"]
+flowchart TD
+    S["RGB images, D(x)"] --> A["A · Large critic, fresh data"]
+    S --> B["B · Small critic, 256 fixed images"]
+    S --> C["C · Large critic, 256 fixed images"]
+    A --> Q["Check held-out quality and generalization"]
+    B --> Q
+    C --> Q
+    Q --> G["All arms must pass the final 3 checks"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -111,6 +118,8 @@ flowchart LR
 | `arm_c_acc_gap` | `<=` | `0.25` |
 | `arm_c_critic_slope_med` | `>=` | `0.01` |
 
+[Why a passing control changed the question](../../../docs/forge-hill-climb-process.md#why-a-passing-control-changed-the-question)
+
 ## Recorded Family Results
 
 > [!IMPORTANT]
@@ -118,27 +127,31 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v21` | **PASS** | recomputed cap_finite_sample_critic_memorization gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/cap_finite_sample_critic_memorization.gif) |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | finite_sample_memorization task cap_finite_sample_critic_memorization requires effective m | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed cap_finite_sample_critic_memorization thresholds: arm_b_feature_fid <= 55.0, arm_b_ | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_finite_sample_critic_memorization.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
-| **E22** | `e22` | `BLOCKED` | cap_finite_sample_critic_memorization: clean/live scoring has no declared policy-control e | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed cap_finite_sample_critic_memorization thresholds: arm_a_feature_fid <= 45.0, arm_b_ | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_finite_sample_critic_memorization.gif) |
+| **Axiom** | `axiom-v6` | **FAIL** | Missed arm_b_feature_fid <= 55.0, arm_b_r_v <= 0.55, arm_c_nn_gen_ratio >= 0.85, arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_finite_sample_critic_memorization.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed cap_finite_sample_critic_memorization gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_finite_sample_critic_memorization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_finite_sample_critic_memorization.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | Missed arm_a_feature_fid <= 45.0, arm_b_feature_fid <= 55.0, arm_b_nn_gen_ratio >= 0.85, arm_b_r_v <= 0.55, arm_c_feature_fid <= 45.0, arm_c_pixel_diversity_ratio >= 0.75, arm_c_class_coverage >= 0.9 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_finite_sample_critic_memorization.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | finite_sample_memorization task cap_finite_sample_critic_memorization requires effective m | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **E22** | `e22` | `BLOCKED` | cap_finite_sample_critic_memorization: clean/live scoring has no declared policy-control e | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | — |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_finite_sample_critic_memorization"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_finite_sample_critic_memorization")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_finite_sample_critic_memorization")'
 ```
 
 **Declaration & Source Files:**

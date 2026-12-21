@@ -2,40 +2,40 @@
 
 ## Current default
 
-The root `100gaussians.gif` was generated from `get_recipe()` in **0.11.0**
-(`DEFAULT_RECIPE = "unified_v11"`) on the explicit Forge `grid100` task-prior
+The root `100gaussians.gif` was generated from `get_recipe()` in **0.19.1**
+(`DEFAULT_RECIPE = "unified_v21"`) on the explicit Forge `grid100` task-prior
 cohort (`MoGParticlePrior(num_particles=20000, z_dim=2, sigma=0.025, standardize=False)`),
 with zero technique-recipe overrides. The
 [current protocol](CURRENT_PROTOCOL.md) declares the fixed task, seed-0 public
 deterministic initialization (`generator=0, critic=1, prior=2`), separate RNG
 streams, 7,000-update default budget and mode-acquisition gate before execution.
-The archived 0.9.0 `ParticlePrior(20000)` runs and historical K3P runs below
-are separate cohorts and retain their original identities and receipts.
+The archived 0.11.0 `unified_v11` MoG run, archived 0.9.0 `ParticlePrior(20000)`
+runs and historical K3P runs below retain their original identities and receipts.
 
 | Current illustration | Prior cohort | Updates | Covered modes | Within 3σ | Mode TV ↓ | Sliced W1 ↓ | Beyond 10σ ↓ | Gate |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 0.11.0 `unified_v11`, live/clean, seed 0 | `MoGParticlePrior(20000, σ=0.025, std=False)` | 7,000 | 100/100 | 98.520% | 0.04555 | 0.08353 | 0.400% | **PASS** |
+| 0.19.1 `unified_v21`, live/clean, seed 0 | `MoGParticlePrior(20000, σ=0.025, std=False)` | 7,000 | 100/100 | 98.090% | 0.04735 | 0.05678 | 0.435% | **PASS** |
 
 The model covers all 100 modes and passes the declared ≥95% within-3σ
 mode-acquisition gate at all five terminal scoring checks:
 
-- step `5,833`: `100/100` modes, `hq = 99.085%`, `mode_tv = 0.04390` (`PASS`)
-- step `6,125`: `100/100` modes, `hq = 98.870%`, `mode_tv = 0.04560` (`PASS`)
-- step `6,417`: `100/100` modes, `hq = 99.390%`, `mode_tv = 0.04720` (`PASS`)
-- step `6,708`: `100/100` modes, `hq = 98.635%`, `mode_tv = 0.04675` (`PASS`)
-- step `7,000`: `100/100` modes, `hq = 98.520%`, `mode_tv = 0.04555` (`PASS`)
+- step `5,833`: `100/100` modes, `hq = 96.680%`, `mode_tv = 0.04475` (`PASS`)
+- step `6,125`: `100/100` modes, `hq = 97.970%`, `mode_tv = 0.04525` (`PASS`)
+- step `6,417`: `100/100` modes, `hq = 98.385%`, `mode_tv = 0.04685` (`PASS`)
+- step `6,708`: `100/100` modes, `hq = 98.690%`, `mode_tv = 0.04645` (`PASS`)
+- step `7,000`: `100/100` modes, `hq = 98.090%`, `mode_tv = 0.04735` (`PASS`)
 
 For reference, the independent 20,000-draw oracle control scores `100/100` modes,
 `hq = 98.755%`, and `mode_tv = 0.02915`, while the collapsed zero control scores
 `0/100` modes and `hq = 0.0%`. At step 7,000, the per-mode core width ratio is
-`0.957` (`per_mode_core_std = 0.02872` vs target `σ = 0.0300`, target ratio `1`),
-and the per-mode covariance eigenvalue ratio spans `[0.812, 1.769]` across all
-100 audited modes. Training took `260.49` seconds (`263.47` seconds including
+`1.002` (`per_mode_core_std = 0.03006` vs target `σ = 0.0300`, target ratio `1`),
+and the per-mode covariance eigenvalue ratio spans `[0.890, 1.885]` across all
+100 audited modes. Training took `248.54` seconds (`252.00` seconds including
 recording overhead) on an NVIDIA RTX A6000.
 
 The [current receipt](summary-current.json) records the exact resolved recipe,
 explicit `MoGParticlePrior` task cohort, initializer, controls, all terminal
-checks, source hashes, rendering receipt (`4,389,753` bytes, `960×640`, `251`
+checks, source hashes, rendering receipt (`3,761,668` bytes, `960×640`, `251`
 frames at 25 fps with 2.5 s final hold), and artifact archive identities.
 Restoring the saved `final.pt` public-API checkpoint reproduces both the 4,096
 plotted rows and the 20,000 evaluation draws bit for bit; independent metric
@@ -45,12 +45,12 @@ observation hashes and forged status verdicts.
 This is one fixed-seed visual illustration, not Forge qualification (see
 [reports/forge/technique-inventory.md](../forge/technique-inventory.md) for full
 Forge status, where screening calibration remains provisional/`BLOCKED` and
-remaining failures stay disclosed). Because this 0.11.0 run uses the Forge
+remaining failures stay disclosed). Because this run uses the Forge
 `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` task prior while
 the archived 0.9.0 runs used zero-sigma `ParticlePrior(20000)`, they are
 explicitly separate cohorts rather than a controlled prior-held-fixed comparison.
 
-Reproduce this animation from the current 0.11.0 checkout:
+Reproduce this animation from the current 0.19.1 checkout:
 
 ```bash
 CUBLAS_WORKSPACE_CONFIG=:4096:8 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
@@ -82,6 +82,28 @@ hash, schedules and verdict against the receipt. Publish only the final GIF and
 compact summary/render receipt. `--record-only` separates recording from
 rendering; `--steps 4 --frames 4` is a software smoke, not a passing scientific
 run. No seed sweep or best-checkpoint selection is used.
+
+### Archived 0.11.0 default (MoGParticlePrior cohort)
+
+The prior root `100gaussians.gif` was generated from `get_recipe()` in **0.11.0**
+(`DEFAULT_RECIPE = "unified_v11"`) on the same Forge `grid100`
+`MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort and is preserved
+byte for byte in Git history:
+
+- Publication commit:
+  [`20215006d`](https://github.com/HyperGAN/ParticleGAN/commit/20215006d8c0b0985e9841f157f0298c532b325a)
+  — archived [GIF](https://github.com/HyperGAN/ParticleGAN/blob/20215006d8c0b0985e9841f157f0298c532b325a/100gaussians.gif)
+  (Git blob `9cf065c1c2b1f39808b3628c998f7ecf7a4036b2`, `4,389,753` bytes) and
+  [receipt](https://github.com/HyperGAN/ParticleGAN/blob/20215006d8c0b0985e9841f157f0298c532b325a/reports/readme-100gaussians/summary-current.json)
+  (Git blob `326c8f03f9483266f6dedb8e649b0c233ef25d2f`).
+
+| Archived 0.11.0 illustration | Prior cohort | Updates | Covered modes | Within 3σ | Mode TV ↓ | Sliced W1 ↓ | Beyond 10σ ↓ | Gate |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 0.11.0 `unified_v11`, live/clean, seed 0 | `MoGParticlePrior(20000, σ=0.025, std=False)` | 7,000 | 100/100 | 98.520% | 0.04555 | 0.08353 | 0.400% | **PASS** |
+
+All five terminal scoring checks passed (`99.085%`, `98.870%`, `99.390%`,
+`98.635%`, `98.520%`), with per-mode core width ratio `0.957` and training time
+`260.49` seconds on an NVIDIA RTX A6000.
 
 ### Archived 0.9.0 default (ParticlePrior cohort)
 

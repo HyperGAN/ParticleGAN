@@ -2,7 +2,9 @@
 
 <a id="empirical-learnings-governance-and-failure-postmortems"></a>
 
-Which failures changed our explanation, and which observations could still distinguish the alternatives? This record follows those questions from the measured trajectory to the next prediction. The claims ledger records earlier conclusions that were narrowed or falsified. The postmortems bind results to the recipe, task and hardware that produced them. The companion theory gives the mathematical conditions under which each explanation applies. [Agent research loop](forge-hill-climb-process.md) · [Working theory of adversarial learning](theory-laws.md)
+Which failures changed our explanation, and which observations could still distinguish the alternatives? This record follows those questions from the measured trajectory to the next prediction. The claims ledger records earlier conclusions that were narrowed or falsified. The postmortems bind results to the recipe, task and hardware that produced them.
+
+[Agent research loop](forge-hill-climb-process.md) · [Capabilities by question](../reports/forge/capabilities/README.md) · [Working theory of adversarial learning](theory-laws.md)
 
 ---
 
@@ -85,6 +87,11 @@ The table below summarizes the high-signal scientific self-corrections that drov
 - **Separable Rademacher variance & Householder bias (P6 Theorem 4A–B):** 2-way separable Rademacher probes inflate variance **`3.78×–4×`** on rank-1 stripe gradients, while `minimal`'s 3-way probe inflates **`8.31×–13×`** with `|cos| = 1.000` batch-wide collinearity. Chained 2-Householder $`Q = H_2 H_1`$ fixes a $`(d - 2)`$-subspace and incurs `rel_l2 = 0.341–0.415` nonlinear spatial-mixing error.
 - **Macro-chord attenuation (P6 Theorem 5):** Symmetric-flank chords cancel identically ($`S = 0`$ as $`\lVert \nabla D \rVert \to \infty`$), oscillatory functions average out, and unscaled high-D chords attenuate by $`\Theta(d^{-1/2})`$ (`452.6×` at `256×256×3`).
 - **RTX A6000 `RoF` vs. `RoR` crossover (P6 Exp 4):** Summarized in full in [§4.2](#42-architecture-dependent-rof-vs-ror-crossover-rtx-a6000-p6-exp-4).
+
+#### Finite-data critic observations
+
+[Follow this example through the research loop](forge-hill-climb-process.md#why-a-passing-control-changed-the-question) · [Experiment and numerical gates](../reports/forge/experiments/cap_finite_sample_critic_memorization.md)
+
 - **Finite-sample overcapacity critic memorization 3-curve isolation (`law2_gen`, Principle C, `cap_finite_sample_critic_memorization`):** Under stock `unified_v17` (protocol seed `0`, public `GANTrainer`, 32×32×3 `sample_continuous_rgb32`, $`d = 3{,}072`$, zero SN, zero BN in $`D`$, constant LR, verified `low_contrast_spatial == True`, `grad_mode == "fwad_debiased"`, spatial `Conv2d` Frobenius-MP `s6_norm_idx == -1`, `B = 64`, `N = 256`, `1,600` steps on RTX A6000):
   - *Arm A (`Large D = 128`, `3.16M` params, streaming $`N = \infty`$):* clean convergence (`FID = 18.2, cov = 1.00, nn_gen = 0.99, D(tr/te/fk) = -0.08/-0.07/-0.13, gap = -0.01, r_v = -0.13, acc(tr/te) = 0.62/0.61, gn = 0.156`).
   - *Arm B (`Small D = 24`, `113K` params, finite $`N = 256`$, `P_D/N = 441`):* slower early (`step 400: FID = 202.8`), healthy equilibrium (`FID = 33.9, cov = 1.00, nn_gen = 0.98, D(tr/te/fk) = +0.16/+0.06/-0.17, gap = +0.10, r_v = +0.31, acc(tr/te) = 0.80/0.67, gn = 0.957`).
@@ -108,6 +115,9 @@ The table below summarizes the high-signal scientific self-corrections that drov
      - Learned `MoG(P = 512, sig = 0.10)` ($`P > N`$): `FID = 11.5`, `nn_gen = 0.89`, `D(tr/te/fk) = +0.97/-1.18/-0.15`, `gap = +2.16`, `r_v = +1.93`, `acc(tr/te) = 0.97/0.11`.
      - Learned `MoG(P = 128, sig = 0.25)` ($`P < N`$): `FID = 14.4`, `nn_gen = 0.58`, `D(tr/te/fk) = +1.02/-1.49/-0.22`, `gap = +2.52`, `r_v = +2.03`, `acc(tr/te) = 0.93/0.03`.
      - Learned `ParticlePrior(P = 128, sig = 0)`: `FID = 16.2`, `nn_gen = 0.56`, `D(tr/te/fk) = +0.60/-1.39/+0.07`, `gap = +1.99`, `r_v = +3.77`, `acc(tr/te) = 0.76/0.01` — confirming that finite learned particles amplify memorized critic spikes via a generator empirical-atom copying loop (`D(fk) > D(te) => r_v > 1`), masking coarse 211-dim Feature-FID (`11.5–16.2`).
+
+#### Critic memorization interventions
+
 - **Multi-hypothesis hill-climb, falsified single-mechanism controls, and `unified_v18` (`law2_gen` + `law4_bn_conv`):** Across parallel geometry/smoothing and capacity-dynamics hill-climb screens on `cap_finite_sample_critic_memorization` (exact PR #722 `r_v = gap / max(margin, 0.5*std_pool, 1e-6)`), CIFAR-10 small-$`N`$ bridges, and Forge sentinels (protocol seed `0`, zero `autograd.grad`/`svd`/`eigh`/`pinv`, clock-free, constant LR, zero SN):
   1. *Falsified standalone controls:*
      - **LeCam logit tethering (`lecam_0.2`):** Compresses logit scale while **worsening** affine-invariant overfitting (`r_v = +2.86, acc(tr/te) = 0.94/0.00, nn = 0.73`), directly confirming the logit-scale compression bypass risk in `capabilities.json`.

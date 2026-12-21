@@ -13,13 +13,13 @@ hide:
       <strong>What lets a GAN reach stable sample quality with less energy?</strong>
     </p>
     <p class="portal-hero-sub">
-      A critic can learn to recognize its training examples and still fail on fresh data.
-      Forge agents isolate the missing capability, test competing explanations and change
-      the training recipe. A surprising result can revise the experiment or the theory.
-      We compare recipes by the joules they need to reach and sustain quality on matched hardware.
+      A working theory predicts when training will fail. A capability names what the
+      learner needs to do. Forge experiments test that ability under controlled conditions.
+      When the result surprises us, we revisit the recipe, the test, the capability
+      or the theory itself.
     </p>
     <div class="portal-cta-row">
-      <a class="md-button md-button--primary" href="research-loop/">The agent research loop for GAN stabilization</a>
+      <a class="md-button md-button--primary" href="research-loop/">Follow a critic that memorized its data</a>
       <a class="md-button" href="leaderboard/">Interactive leaderboard</a>
     </div>
   </div>
@@ -32,22 +32,31 @@ hide:
 </div>
 </section>
 
-## Start Exploring
+## Explore the research
 
 <div class="portal-card-grid">
+  <a class="portal-card" href="laws/theory-laws/">
+    <h3>Working theory</h3>
+    <p>What predicts a failure, and what observation would change the explanation?</p>
+  </a>
+  <a class="portal-card" href="capabilities/">
+    <h3>Capabilities</h3>
+    <p>Choose a question, see the tests that answer it and follow each recipe’s results.</p>
+  </a>
   <a class="portal-card" href="experiments/">
     <h3>Experiments</h3>
-    <p>Inspect the training setup, isolating controls and numerical gates behind an observed failure.</p>
-  </a>
-  <a class="portal-card" href="laws/">
-    <h3>Experiments, capabilities and working theory</h3>
-    <p>Find which probes isolate a capability and which explanations they can distinguish.</p>
+    <p>Inspect the controls, numerical gates and recorded outcomes for a particular task.</p>
   </a>
   <a class="portal-card" href="families/">
     <h3>Recipe families</h3>
-    <p>Follow a proposed training mechanism to its published results and energy measurements.</p>
+    <p>See how each trainer tackles the problem and how much energy it uses to reach and sustain quality.</p>
   </a>
 </div>
+
+**What does one pass out of three mean?** Unified-v21 passed the original
+critic test and missed the conditional and small-batch tests.
+[Compare the three results](capabilities/resist_finite_sample_critic_memorization.md#family-unified)
+and [see why the small critic mattered](research-loop/index.md#how-to-read-a-capability-matrix-cell).
 
 <span id="10-line-pytorch-quickstart"></span>
 
@@ -116,8 +125,18 @@ flowchart TD
     Target -->|New observation| Result
 ```
 
-!!! important "Scientific Governance & Provisional Evidence"
-    - **Research-preview default & promoted rev-27 screening cohort, not a qualified winner:** `configs/forge/selections/family-current-v1.json` promotes `unified-v21` (`DEFAULT_RECIPE = "unified_v21"`, `28e07bfc8`, snapshot `ced38a411fcb`) for the `unified` family with `default_adoption: false`, while prior `get_recipe("unified_v20")` and `get_recipe("unified_v19")` remain explicitly available. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
-    - **Single-seed screening disclosure:** Forge screening runs use protocol `seed = 0` with deterministic orthogonal initialization across synthetic distributions, discrete visual benchmarks, and mock-noise DCGAN speed/energy workloads. Multi-seed and natural-image FID/Recall confirmation remain open.
-    - **Failures and gaps remain visible:** Numerical `FAIL`, `BLOCKED`, `INCOMPATIBLE`, and `NOT MEASURED` outcomes stay distinct and are never dropped from fixed full-suite denominators. Tuning budgets and adaptive selection lineage are disclosed on every leaderboard row.
-    - **Canonical source of truth:** See the [Canonical Forge Leaderboard](technique-inventory.md), [Unresolved Problems](studies/problems.md), and the [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard).
+!!! important "What the scores establish"
+    `get_recipe()` selects `unified_v21` as the research default. It reached
+    Tier 1 on revision 27 of the NVIDIA L4 screening suite. **Calibration
+    remains blocked.** No recipe has independent confirmation of superiority.
+
+    These runs use seed 0 and deterministic orthogonal initialization.
+    Synthetic and discrete tasks test specific failures. Timing a DCGAN
+    on noise tells us about compute cost. Natural-image quality and
+    transfer to other runs remain open questions.
+
+    Only `FAIL` records a numerical failure. Blocked, incompatible and
+    unmeasured tests stay in the full-suite total. Check the
+    [selection and tuning budgets](technique-inventory.md#full-suite-results--failures-included)
+    before comparing recipes. [Open problems](studies/problems.md) ·
+    [Hugging Face Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)

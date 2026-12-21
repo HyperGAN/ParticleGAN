@@ -18,11 +18,13 @@ from typing import Any
 
 from .artifact_resolver import inspect_archive
 from .artifacts import HF_REPO_PATTERN
+from .capability_matrix import CAPABILITY_QUESTIONS
 from .contracts import atomic_json, read_json
 from .family_reports import (
     TIERS,
     _cohort_tier_statuses,
     _count,
+    _r256_measurement,
     _selected_cohorts,
     _selected_row,
     _sum,
@@ -865,14 +867,26 @@ def _collect_task_definitions(progress: dict, full_suite_names: list[str]) -> li
                 problem_intents.setdefault(entry["task"], entry["intent"])
 
     by_task: dict[str, dict] = {}
-    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3}
+    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3, "diagnostic": 4}
 
-    for view in summed:
+    # A counted view can also contain diagnostics. Reusing a task as a
+    # diagnostic must not change its ordinary role, tier or list of views.
+    ordinary_ids = full_suite_set | {
+        a["task"] for v in summed for a in v.get("assignments", []) if a.get("importance") != "diagnostic"
+    }
+    diagnostic_ids = set(progress.get("diagnostic_views", []))
+    diagnostics = [v for v in progress.get("views", []) if v["id"] in diagnostic_ids]
+    for view in [*summed, *diagnostics]:
         view_id = view["id"]
         for assignment in view.get("assignments", []):
             task_id = assignment["task"]
-            tier = int(assignment["qualification_tier"])
-            if "removal" in assignment:
+            if assignment.get("importance") == "diagnostic":
+                if task_id in ordinary_ids:
+                    continue
+                role, note = "diagnostic", {}
+            elif view_id in diagnostic_ids:
+                continue
+            elif "removal" in assignment:
                 role = "removed"
                 note = assignment["removal"]
             elif assignment.get("importance") == "held":
@@ -884,6 +898,7 @@ def _collect_task_definitions(progress: dict, full_suite_names: list[str]) -> li
             else:
                 role = "required"
                 note = {}
+            tier = int(assignment["qualification_tier"])
             rec = by_task.setdefault(
                 task_id,
                 {
@@ -1155,7 +1170,7 @@ def _load_theory_domains_payload(root: Path) -> list[dict]:
     return out
 
 
-def _load_capabilities_registry_payload(root: Path) -> list[dict]:
+def _load_capabilities_registry_payload(root: Path, progress: dict | None = None) -> list[dict]:
     """Load problem-side capabilities from ``configs/forge/capabilities.json`` with safe fallback."""
     cap_path = root / "configs/forge/capabilities.json"
     if not cap_path.is_file():
@@ -1178,6 +1193,14 @@ def _load_capabilities_registry_payload(root: Path) -> list[dict]:
             doc = None
     if not isinstance(doc, dict) or not isinstance(doc.get("capabilities"), list):
         return []
+    questions_path = root / CAPABILITY_QUESTIONS
+    questions = read_json(questions_path) if questions_path.is_file() else {}
+    catalog = (progress or {}).get("capability_catalog") or {}
+    active = set(full_suite_tasks(progress)) if progress and catalog else set()
+    direct = {
+        cap["id"]: [task for task in cap["isolating_tasks"] if task in active]
+        for cap in catalog.get("capabilities", [])
+    }
     out: list[dict] = []
     for raw_cap in doc["capabilities"]:
         if not isinstance(raw_cap, dict):
@@ -1189,6 +1212,8 @@ def _load_capabilities_registry_payload(root: Path) -> list[dict]:
             {
                 "id": cid,
                 "title": _opt_str(raw_cap.get("title")) or cid,
+                **({"question": questions[cid]["question"]} if cid in questions else {}),
+                **({"active_isolating_tasks": direct[cid]} if cid in direct else {}),
                 "description": _opt_str(raw_cap.get("description")) or "",
                 "domain_scope": _opt_str(raw_cap.get("domain_scope")) or "",
                 "primary_observables": _clean_str_list(raw_cap.get("primary_observables")),
@@ -1635,7 +1660,9 @@ def _extract_thresholds(evaluation: dict, cat_entry: dict) -> dict:
                 op = _opt_str(entry[1])
                 val = entry[2]
                 if metric_name and op and isinstance(val, (int, float, bool, str)):
-                    out[metric_name] = f"{op} {val}"
+                    # Several gates require an interval. Preserve both ends in the Space.
+                    bound = f"{op} {val}"
+                    out[metric_name] = f"{out[metric_name]} and {bound}" if metric_name in out else bound
     for bucket_name, prefix in (
         ("thresholds", ""),
         ("coverage_thresholds", "coverage."),
@@ -1649,6 +1676,9 @@ def _extract_thresholds(evaluation: dict, cat_entry: dict) -> dict:
                 out[f"{prefix}{k}"] = v
             elif isinstance(v, list) and len(v) <= 6 and all(isinstance(x, (int, float, bool, str)) for x in v):
                 out[f"{prefix}{k}"] = v
+    if evaluation.get("kind") == "clockfree_parity":
+        for condition in evaluation.get("conditions", []):
+            out[f"parity.{condition}"] = "== exact state hash"
     return out
 
 
@@ -1780,29 +1810,7 @@ def _enrich_task_definitions(
     task_docs_dir = root / "configs/forge/task-documentation"
     enriched: list[dict] = []
 
-    seen_ids = {str(rec["task_id"]) for rec in task_defs}
-    extended_defs = list(task_defs)
-    # Also include Four-Laws adherence probe tasks so they have full schematics & gates in the Space.
-    for cat_tid in sorted(catalog):
-        if cat_tid in seen_ids:
-            continue
-        cat_item = catalog[cat_tid]
-        fl_meta = cat_item.get("four_laws_adherence")
-        if (isinstance(fl_meta, dict) and fl_meta.get("role") == "four_laws_probe") or cat_tid.startswith("fl_law"):
-            seen_ids.add(cat_tid)
-            extended_defs.append(
-                {
-                    "task_id": cat_tid,
-                    "tier": 1,
-                    "role": "diagnostic",
-                    "views": ["four-laws-adherence-v1 (Tier 1)"],
-                    "in_full_suite": False,
-                    "summary": _opt_str(cat_item.get("intuition")) or "",
-                    "reason": "four_laws_adherence_probe",
-                }
-            )
-
-    for rec in extended_defs:
+    for rec in task_defs:
         item = dict(rec)
         task_id = str(item["task_id"])
         cat_entry = catalog.get(task_id) or {}
@@ -1943,7 +1951,7 @@ def build_inventory_exports(
     laws_meta, laws_list = _load_laws_registry_payload(root, pages_base_url=pages_base_url)
     principles_list = _load_principles_payload(root)
     theory_domains_list = _load_theory_domains_payload(root)
-    capabilities_list = _load_capabilities_registry_payload(root)
+    capabilities_list = _load_capabilities_registry_payload(root, progress)
 
     fixed = load_fixed_test_list(root)
     full_suite_names = list(fixed["tests"]) if fixed else full_suite_tasks(progress)
@@ -2223,43 +2231,6 @@ def build_inventory_exports(
         item["id"]: item for item in progress.get("configuration_families", []) if isinstance(item, dict)
     }
 
-    # Index uncontended DCGAN r256 median latency by (family_id, candidate_id) from both
-    # receipt-backed records and provenance-bound solo measurements in scaling-performance.json.
-    scaling_r256_by_fam_cand: dict[tuple[str, str], float] = {}
-    scaling_r256_by_fam: dict[str, float] = {}
-    sp_pub = publication.get("scaling_performance") if isinstance(publication.get("scaling_performance"), dict) else {}
-    for rec in sp_pub.get("records") or []:
-        if not isinstance(rec, dict) or rec.get("task_id") != "dcgan_performance_r256":
-            continue
-        fid_s = _opt_str(rec.get("trainer_family"))
-        cid_s = _opt_str(rec.get("candidate_id"))
-        res_s = rec.get("result") if isinstance(rec.get("result"), dict) else {}
-        med = _opt_float((res_s.get("metrics") or {}).get("update_ms_median"))
-        if fid_s and med is not None:
-            if cid_s:
-                scaling_r256_by_fam_cand.setdefault((fid_s, cid_s), med)
-            scaling_r256_by_fam.setdefault(fid_s, med)
-    sp_manifest_path = root / "reports/forge/scaling-performance.json"
-    if sp_manifest_path.is_file():
-        try:
-            sp_doc = read_json(sp_manifest_path)
-            for item in sp_doc.get("measurements") or []:
-                if not isinstance(item, dict) or item.get("task_id") != "dcgan_performance_r256":
-                    continue
-                if item.get("contended") is True or str(item.get("status") or "COMPLETE").upper() != "COMPLETE":
-                    continue
-                fid_s = _opt_str(item.get("trainer_family")) or _opt_str(item.get("family_id"))
-                cid_s = _opt_str(item.get("candidate_id"))
-                med = _opt_float(item.get("median_ms"))
-                if med is None and isinstance(item.get("metrics"), dict):
-                    med = _opt_float(item["metrics"].get("update_ms_median"))
-                if fid_s and med is not None:
-                    if cid_s:
-                        scaling_r256_by_fam_cand.setdefault((fid_s, cid_s), med)
-                    scaling_r256_by_fam.setdefault(fid_s, med)
-        except Exception:
-            pass
-
     from .views import build_diagnostic_pass_index, compatible_diagnostic_passes
 
     diag_index = build_diagnostic_pass_index(root)
@@ -2338,15 +2309,8 @@ def build_inventory_exports(
         fam_r256_j, fam_ring16_j, fam_grid100_j = _match_family_energy(
             candidate_id, backend, source_digest, source_origin_commit, cohort_attempt_ids
         )
-        fam_r256_ms = (
-            scaling_r256_by_fam_cand.get((fam_id, candidate_id))
-            if candidate_id
-            else None
-        )
-        if fam_r256_ms is None:
-            fam_r256_ms = scaling_r256_by_fam.get(fam_id)
-        if fam_r256_ms is None and fam_id == "bcap-pure":
-            fam_r256_ms = scaling_r256_by_fam.get("bcap-dualnorm")
+        # Match the canonical family page. Another candidate's timing cannot fill a gap.
+        fam_r256_ms, _ = _r256_measurement(publication, row, root=root)
         fam_diag_passes = compatible_diagnostic_passes(
             root,
             candidate_id=candidate_id,
@@ -2955,6 +2919,10 @@ def _write_parquet_tables(staging_dir: Path, exports: dict) -> dict[str, tuple[P
 def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
     payload = exports["leaderboard_json"]
     summary = payload["summary"]
+    experiments = {row["task_id"] for row in payload["tasks"]}
+    diagnostic_only = {row["task_id"] for row in payload["tasks"] if row["role"] == "diagnostic"}
+    energy = payload.get("energy_benchmarks", [])
+    studies = sum("study" in (row.get("evidence_scope") or "") for row in energy)
     git_commit = payload.get("git_commit") or "unknown"
     short_commit = git_commit[:12]
     pages_base = (payload.get("pages_base_url") or DEFAULT_PAGES_BASE_URL).rstrip("/")
@@ -2990,18 +2958,25 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
         "",
         "# ParticleGAN Forge Evidence & Benchmarks",
         "",
-        "Public benchmark tables, hardware GPU energy & `J-to-PASS` telemetry, training media, and content-addressed execution archives for "
-        "[HyperGAN/ParticleGAN](https://github.com/HyperGAN/ParticleGAN).",
+        "Which training recipes reach and sustain a quality target, and how much energy do they use? "
+        "These tables link [ParticleGAN](https://github.com/HyperGAN/ParticleGAN) screening results "
+        "to the original measurements, training clips and run archives.",
         "",
-        f"The [agent research loop]({pages_base}/research-loop/) "
-        "shows how to use an unexpected result to design a probe, revise a recipe "
-        "and compare energy to sustained quality.",
+        f"**[Browse capabilities by question]({pages_base}/capabilities/)** or "
+        f"[follow the critic example]({pages_base}/capabilities/resist_finite_sample_critic_memorization/#family-unified). "
+        "Only direct tests count toward a capability score. A contextual test can pass for other reasons.",
+        "",
+        f"The [agent research loop]({pages_base}/research-loop/) shows how a surprising result "
+        "can change the next prediction. A mechanism describes what a recipe tries. "
+        "Check the individual test outcomes to see whether it worked.",
         "",
         f"- **Source Git commit:** `{short_commit}` (`{git_commit}`)",
         f"- **Generated (UTC):** `{payload['generated_at']}`",
         f"- **Selected families:** {summary['selected_families']}",
-        f"- **Counted view requirements:** {summary['counted_view_requirements']} "
-        f"({summary['distinct_required_tests']} distinct required tests)",
+        f"- **Experiments in the explorer:** {len(experiments)} distinct tasks, including "
+        f"{len(diagnostic_only)} diagnostic-only tasks",
+        f"- **Counted view requirements:** {summary['counted_view_requirements']} across "
+        f"{summary['distinct_required_tests']} distinct required tests. A test can count in several views.",
         f"- **Full-suite tests:** {summary['full_suite_tests']} "
         f"(`{payload['full_suite_list']['id']}`)",
         f"- **Stretch view assignments:** {summary['stretch_assignments']} "
@@ -3020,6 +2995,11 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
         "| *(Space payload)* | `data/leaderboard.json` | Structured JSON (including `energy_benchmarks`) consumed by the [HyperGAN/particlegan-leaderboard](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard) Static Space. |",
         "",
         "## Hardware Energy & `J-to-PASS` Telemetry",
+        "",
+        f"The [Research Portal chart]({pages_base}/leaderboard/#pg-energy) uses the **{studies} study records**. "
+        f"This dataset also includes **{len(energy) - studies} receipt summaries**. "
+        "A summary groups individual runs and links to one example receipt. The same recipe and GPU can appear in both sources. "
+        "Select **Study records** in the Space to match the portal.",
         "",
         "- **`J-to-PASS` (Joules-to-PASS)** measures cumulative hardware GPU energy (via NVML `nvmlDeviceGetTotalEnergyConsumption` millijoule counters, with power-polling fallback) required for a candidate to reach its first passing evaluation (`joules_to_first_pass`) and sustained passing criterion (`joules_to_sustained_pass`).",
         "- Historical receipts collected before NVML telemetry retain `null` across all energy columns; missing hardware measurements are never fabricated or back-filled across incompatible source commits or GPU cohorts.",

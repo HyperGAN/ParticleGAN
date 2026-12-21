@@ -1,0 +1,182 @@
+{
+  "represent_disconnected_multimodal_support": {
+    "question": "Can the generator cover every cluster in the right proportions?",
+    "prediction": "When a cluster is rare, many batches miss it. A generator can place every sample near a real cluster and still leave the rare one empty.",
+    "control": "The grid tests check all 100 clusters, their relative frequencies and samples in the gaps. A separate test checks a rare cluster with a target frequency of just 2%.",
+    "next_question": "If every cluster appears, do their proportions stay accurate through the final checks?"
+  },
+  "recover_anisotropic_local_covariance": {
+    "question": "Can the generator learn the shape and tilt of each cluster?",
+    "prediction": "A model that learns only the average spread can turn a long, tilted ellipse into a circle with the same total variance.",
+    "control": "The eight-ellipse test measures spread relative to each target’s width and tilt. Replacing the ellipses with circles can preserve their centers and frequencies but fails the shape check.",
+    "next_question": "Do the samples spread too far across the narrow axis, or is the whole ellipse tilted the wrong way?"
+  },
+  "preserve_highd_full_rank_covariance": {
+    "question": "Does each cluster keep its spread in all 32 dimensions?",
+    "prediction": "Samples can gather around the right center while flattening into a lower-dimensional sheet. Average distance from the center can hide the missing directions.",
+    "control": "The test checks the direction with the least spread inside each of five rotated clusters, including the one with only 8% of the target probability.",
+    "next_question": "Is the loss of spread confined to the smallest cluster, or does it also affect well-populated clusters?"
+  },
+  "interpolate_smooth_curved_manifold": {
+    "question": "Does the path between two samples follow the curve?",
+    "prediction": "Even when both endpoints lie on an arc, the generator may cut straight across the circle or jump between endpoints.",
+    "control": "The paired arc diagnostic compares nine ordered positions and the steps between them with the reference arc for each pair. Swapping paths can preserve overall coverage while breaking these pairings.",
+    "next_question": "When the endpoints are accurate, does the path cut inward or follow the arc at the wrong pace?"
+  },
+  "recover_exact_discrete_codebook": {
+    "question": "Can every byte get its own distinct code?",
+    "prediction": "With exactly 256 codes for 256 possible bytes, decoding two codes to the same byte leaves another byte missing. Average bit error can stay low.",
+    "control": "The noiseless byte test counts distinct valid bytes and measures bit error across all 256 particles. The dictionary test also checks that encoding and decoding each byte returns the original.",
+    "next_question": "If the generator covers all 256 bytes, does the encoder route each input back to a code for that byte?"
+  },
+  "resolve_noisy_discrete_atomic_support": {
+    "question": "Can the model recover rare symbols from noisy examples?",
+    "prediction": "Small variations around a symbol can look like separate symbols. A model can also absorb a rare symbol into a more common neighbor.",
+    "control": "The 64-symbol test adds noise at 2% of the spacing between symbols. It checks which symbols appear, how often they appear and how far outputs land from the nearest symbol.",
+    "next_question": "Does a rare symbol disappear entirely, or do its samples spread too far from its center?"
+  },
+  "preserve_codebook_recovery_across_noise_scales": {
+    "question": "Which symbols survive when the same codebook gets noisier?",
+    "prediction": "A model can recover the same number of symbols at two noise levels while losing different symbols at each level.",
+    "control": "The paired diagnostic keeps the same 64 symbols and target frequencies. One run uses exact observations. The other adds noise with a standard deviation of 2% of the symbol spacing. Clean samples reveal which symbols both runs recover and how their frequencies change.",
+    "next_question": "If the same symbols survive, does noise still shift probability toward the common ones?"
+  },
+  "bound_critic_slope_and_logit_gauge": {
+    "question": "Can the critic give useful feedback without extreme scores?",
+    "prediction": "A nearly flat critic gives the generator little direction. A critic with a reasonable typical slope can still have sharp spikes or a large offset in its scores.",
+    "control": "On a circle and on images of simple shapes, the tests check the median slope, the 99th percentile of slopes and the average score offset. An offset can change every score while leaving all slopes intact.",
+    "next_question": "Does the critic give weak feedback throughout, or do a few extreme slopes dominate an otherwise useful signal?"
+  },
+  "maintain_scale_equivariant_critic_slope": {
+    "question": "Does changing units alter the critic’s feedback?",
+    "prediction": "Stretching coordinates eightfold should divide the slope by eight at matching locations if the critic represents the same scoring function in the new units.",
+    "control": "The diagnostic compares two independently trained critics at 289 matching points after adjusting slopes for units. A lower bound on each median slope rules out flat critics. Separate checks catch large shifts in average scores.",
+    "next_question": "Do the two critics agree point by point, or only once their slopes are averaged?"
+  },
+  "sustain_manifold_normal_dissipation": {
+    "question": "Can the critic stop pushing samples off the target curve?",
+    "prediction": "A critic can score every point on a circle equally while still pushing samples inward or outward. Opposite errors can cancel in an average.",
+    "control": "The circle test measures radial errors during training. A separate critic starts with a known radial slope and equal scores on the circle, so the test can measure how much that slope fades.",
+    "next_question": "If the samples settle onto the circle, does the separate critic’s radial push also fade?"
+  },
+  "preserve_mixed_derivative_faithfulness": {
+    "question": "Does the critic’s slope penalty give a gradient of the right size and direction?",
+    "prediction": "A missing factor can multiply the effect of a penalty on every weight while preserving the direction of the update.",
+    "control": "The R1/R2 diagnostic compares the full gradient with a double-precision reference at the same inputs and weights. It checks direction, magnitude and relative error across the vector. Multiplying every component by 100 preserves direction but fails the magnitude check.",
+    "next_question": "If the directions agree, is the entire gradient off by one factor or do individual weights disagree?"
+  },
+  "resist_finite_sample_critic_memorization": {
+    "question": "Can the critic generalize beyond its training examples?",
+    "prediction": "A large critic can learn to recognize 256 familiar examples and give fresh examples much lower scores. A flat or slow-learning critic can hide the gap.",
+    "control": "The original and conditional tests compare a large critic on fresh data with large and small critics on a fixed set. A third test uses batches of four or two with the large critic. The tests check feedback strength, sample quality and novelty alongside the score gap.",
+    "next_question": "Why might the small critic miss both quality and generalization limits when the large critic passes the same conditional test?"
+  },
+  "recover_partially_observed_distribution": {
+    "question": "Can the generator learn the whole pattern from incomplete data?",
+    "prediction": "Treating missing readings as genuine zeros can shrink the learned spread. Getting each visible reading right can still leave the relationships between sensors wrong.",
+    "control": "Training shows three of four sensors at a time. The test checks complete outputs for the expected spread and whether all four readings together lie near the target plane.",
+    "next_question": "Are the readings too tightly clustered, or do they violate the relationships between sensors?"
+  },
+  "resolve_multiscale_and_intrinsic_subspace_metric": {
+    "question": "Can the model recover both the width and frequency of each cluster?",
+    "prediction": "A broad, rare cluster can end up too narrow even when samples reach its center and the right fraction of outputs lands there.",
+    "control": "The active test exposes the particles directly in two dimensions. Four clusters span an eightfold range in width and a sixfold range in probability. The test scores spread and frequency separately.",
+    "next_question": "Would the same width estimates hold if the two useful directions were hidden among many unrelated coordinates?"
+  },
+  "transport_across_beyond_horizon_valleys": {
+    "question": "Can particles reach clusters across a wide empty gap?",
+    "prediction": "When all particles start in two clusters, nearby examples may give them little direction toward two distant clusters on a different axis.",
+    "control": "The target has four clusters from the start. The test verifies that particles initially occupy only two and scores the particles directly, so a generator cannot fill the missing clusters on their behalf.",
+    "next_question": "Do particles reach the missing clusters but allocate too little probability to them, or never cross the gap?"
+  },
+  "deconfound_conditional_fiber_and_tails": {
+    "question": "Does each condition get the right range of outputs?",
+    "prediction": "Variation between nearby conditions can look like randomness within a single condition. Rare conditions provide especially little evidence about the true spread.",
+    "control": "The deterministic edit test checks that one condition gives one answer. The high-dimensional test checks that genuinely variable outputs retain their spread even for extreme conditions.",
+    "next_question": "Where the average output is accurate, does the model invent variation for fixed answers or lose variation for rare conditions?"
+  },
+  "invert_bidirectional_encoder_fibers": {
+    "question": "Can the encoder tell which hidden code likely produced a sample?",
+    "prediction": "An encoder can reconstruct a sample well while giving the wrong odds to two codes that could both have produced it.",
+    "control": "The diagnostic chooses one of two codes with equal probability, decodes it and adds noise. It compares the encoder’s odds with the odds implied by that noisy observation. For two variations of the same particle this encoder always gives equal odds, even when the decoder favors one.",
+    "next_question": "Do the odds go wrong when choosing between particles, or even for two variations of the same particle?"
+  },
+  "control_functional_trust_and_kreiss_transients": {
+    "question": "Can a small update cause a large jump in the output?",
+    "prediction": "A network that amplifies tiny weight changes can overshoot its target. Even a modest initial change can grow over the next few updates.",
+    "control": "The active test checks output jumps in a conditional generator and an adapter, plus late fluctuations near equilibrium. A separate diagnostic follows a small disturbance for eight updates against a matching undisturbed run.",
+    "next_question": "Is the first step already too large, or do later updates amplify a small disturbance?"
+  },
+  "preserve_operator_and_norm_realization_parity": {
+    "question": "Do equivalent layers learn the same way?",
+    "prediction": "A dense layer and a 1×1 convolution can compute the same function initially. An update that depends on how the weights are stored can make their features drift apart.",
+    "control": "For eight updates the diagnostic compares how hidden features and outputs change on the same inputs. It requires movement from both generator and critic, since two frozen copies would agree perfectly.",
+    "next_question": "If the output distributions agree, do corresponding inputs still produce the same changes inside each network?"
+  },
+  "recover_deep_spectral_conditioning": {
+    "question": "Can a deep critic recover directions it barely responds to?",
+    "prediction": "A layer can grow stronger overall while still ignoring two specific input directions. It can also amplify those directions with the wrong sign.",
+    "control": "The diagnostic weakens two rotated directions in the eighth hidden layer. It tracks their signed responses and compares changes in the rest of the layer with a matched healthy critic.",
+    "next_question": "Has the layer recovered both original responses, or has it simply increased its gain in every direction?"
+  },
+  "preserve_multi_decade_scale_homogeneity": {
+    "question": "Can one recipe learn the same pattern at vastly different scales?",
+    "prediction": "An update rule that works in ordinary units can freeze learning at a tiny scale or send scores to extremes at a large one.",
+    "control": "The active test uses one recipe on two four-cluster targets whose scales differ by a factor of one billion. Each run keeps its scale fixed and checks coverage, proportions and distribution error.",
+    "next_question": "If one scale fails, are entire clusters missing or are the samples misplaced within them?"
+  },
+  "filter_nonstationary_shocks_and_cold_wakeups": {
+    "question": "Can training adapt when the signal suddenly changes?",
+    "prediction": "Past gradients can keep updates too small after a sudden drop in scale. A coordinate with no recent activity can take an oversized first step when it becomes useful.",
+    "control": "After 400 updates, one target shrinks by a factor of 1,000. In a separate run a silent coordinate becomes active. The test checks recovery and tracks the largest root mean square output on that coordinate over the next 25 updates. Another test checks for premature slowing when a small edit is hidden in a large input.",
+    "next_question": "Does learning stall after the scale drop, or does the newly active coordinate move too far?"
+  },
+  "preserve_clockfree_restart_invariance": {
+    "question": "Does the training path depend on the clock or a restart?",
+    "prediction": "A recipe may depend on the step number or planned run length. A checkpoint that omits a running estimate can also change the next update.",
+    "control": "The audit compares updates and saved state across four separate changes. It shifts step labels, changes the planned run length, varies evaluation frequency and resumes from a checkpoint. It also checks the recipe for clock dependencies a short run could miss.",
+    "next_question": "Does the path change only on restart, or can changing a step label alone reproduce the difference?"
+  },
+  "tolerate_low_precision_quantization_noise": {
+    "question": "Can a model learn with four-bit or eight-bit numbers?",
+    "prediction": "Rounding can erase small changes, leaving the model near the right average but with the wrong spread.",
+    "control": "The tests emulate four-bit and eight-bit linear layers in forward and backward calculations. They check the mean, spread and distribution of generated samples against the same Gaussian target. Agreement with native hardware kernels remains unverified.",
+    "next_question": "If the mean is right, does either format lose the target spread or distort the shape of the distribution?"
+  },
+  "contract_pure_adversarial_rotation": {
+    "question": "Do the generator and critic settle or keep circling?",
+    "prediction": "Each player can react to the other’s last move and repeatedly overshoot. A good sample at one checkpoint can hide a persistent cycle.",
+    "control": "The test pairs ordinary Gaussian training with a simple game where the generator learns only through the critic. It checks whether the orbit shrinks and whether oscillations persist near the end.",
+    "next_question": "If ordinary training settles, does the cycle also shrink when the critic supplies the only feedback?"
+  },
+  "maintain_two_player_timescale_balance": {
+    "question": "Do both players still influence the game when one is much larger?",
+    "prediction": "When the networks differ greatly in size, one player may dominate the score gap. Averaging over a long run can hide stretches where the other barely contributes.",
+    "control": "The diagnostic swaps which player is larger and tracks the first 32 updates. In each four-update window it measures how much the critic widens the score gap and the generator closes it. A replay removes the critic’s contribution to the generator gradient.",
+    "next_question": "When the generator moves toward the data, how much of that motion actually depends on the critic?"
+  },
+  "resolve_multi_objective_pareto_conflict": {
+    "question": "Can one update improve two nearly opposing objectives?",
+    "prediction": "When two losses favor nearly opposite moves, following the larger one can worsen the other. A tiny compromise step can improve both by too little to matter.",
+    "control": "The optimizer diagnostic swaps which loss gets four times the weight. It checks the direction of each of eight updates and the drop in both losses. Exact opposition serves as a control where strict improvement on both is impossible.",
+    "next_question": "Does either loss stop improving when its weight becomes the smaller one?"
+  },
+  "minimize_per_step_compute_and_memory_overhead": {
+    "question": "How much time and memory does a useful update cost?",
+    "prediction": "Extra matrix operations and temporary copies can make training expensive even when the final weights look identical. Skipping the update can make a timing result look artificially good.",
+    "control": "The CPU diagnostic requires Adam to reduce mean squared error by at least 10% on a fixed regression task. It compares optimizer time and matrix work with the forward and backward passes, then measures temporary memory and stored optimizer state separately.",
+    "next_question": "Which limit does an accurate update reach first — time, temporary memory or stored state?"
+  },
+  "minimize_finite_horizon_energy_to_quality": {
+    "question": "How much energy does it take to reach and sustain quality?",
+    "prediction": "A cheap update can cost more overall if training takes longer to settle. A single early pass can make energy use look deceptively low.",
+    "control": "The 25-cluster diagnostic counts GPU energy through the fifth passing check of the final uninterrupted streak on an RTX A6000. It measures idle power separately and includes idle energy in the 6,000-joule limit.",
+    "next_question": "On the same GPU and task, can extra steps to sustain quality erase a saving in joules per update?"
+  },
+  "recover_cost_conditioned_optima": {
+    "question": "Does each generated solution minimize its own cost?",
+    "prediction": "A small change in prices can make a different corner of the feasible region optimal. A model may produce valid corners at the right rates yet pair them with the wrong prices.",
+    "control": "The test compares each solution with the best achievable cost for its own price vector. Shuffling exact solutions preserves feasibility and overall frequencies while breaking the pairings.",
+    "next_question": "Does the model choose poorly for the prices it sees, or does it avoid generating the difficult prices altogether?"
+  }
+}

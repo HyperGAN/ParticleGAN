@@ -2,7 +2,23 @@
 
 <a id="laws-of-adversarial-generative-learning"></a>
 
-A useful theory predicts when a learner will fail, under which conditions the failure disappears, and what would disprove the explanation. Experiments can reveal a capability that the present theory has yet to explain. The aim is reliable adversarial learning at the lowest energy required to reach and sustain quality. The set of laws remains open. [Agent research loop](forge-hill-climb-process.md) · [GAN stabilization findings and open questions](theory-learnings.md)
+A useful theory predicts when a learner will fail, under which conditions the failure disappears, and what would disprove the explanation. Experiments can reveal a capability that the present theory has yet to explain. The aim is reliable adversarial learning at the lowest energy required to reach and sustain quality. The set of laws remains open.
+
+**How to read the map.** A capability describes something a learner must do,
+such as generalizing beyond a finite training set. A theory explains when that
+demand becomes difficult. An experiment can challenge the explanation while
+its original measurements stay intact. [Follow one example in both directions](forge-hill-climb-process.md#why-a-passing-control-changed-the-question),
+[browse capabilities by question](../reports/forge/capabilities/README.md)
+or [read the empirical findings](theory-learnings.md).
+
+**Why the numbers differ.** This document separates six learning laws (§3)
+and one energy objective (§4). Those are the seven theory domains. Three
+principles (§2) apply across domains. Forge groups experiments under five
+operational labels to keep earlier studies comparable. Laws 1–3 correspond
+to §§3.1–3.3, Law 4 groups §§3.4–3.6, and Law 5 tracks the energy objective.
+Use the [mapping table](#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies)
+to look up a numbered label. For example, the critic's ability to generalize
+appears under Law 2.4 (`law2_gen`), §3.2 (`potential-force`) and Principle C.
 
 ---
 
@@ -56,7 +72,9 @@ The current account organizes mathematical principles, learning obstructions and
 
 ### 1.3 Traceability Crosswalk to Active Registry (`configs/forge/laws.json`) and Legacy Taxonomies
 
-The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) at this revision records **five operational groupings (`law1`–`law5`) comprising 17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch, extended cleanly by `law2_gen` for finite-dataset potential generalization):
+The [Forge registry](../configs/forge/laws.json) divides its five operational
+groups into 17 sub-laws. Read across a row to find the observable capability
+and its empirical record. The aliases let you interpret older audit labels.
 
 | Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (17) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -102,7 +120,7 @@ Let $`\mathcal{G}`$ denote a symmetry group acting on data coordinates, latent c
 6. **Singular-basis equivariance ([§3.4](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)):** Spectral preconditioning of matrix gradients $`G = U \Sigma V^\top`$ must act equivariantly under $`G \mapsto Q_L G Q_R^\top`$ ($`Q_L \in O(m), Q_R \in O(n)`$), amplifying collapsed subdominant singular modes along their true rotated singular basis rather than along coordinate axes.
 7. **Trajectory degree-0 gradient scaling & strict state homogeneity ([§3.5](#35-temporal-filtering-online-temporal-filtering-and-scale-memory)):** Rescaling an entire gradient history $`(g_1, \dots, g_t) \mapsto (c g_1, \dots, c g_t)`$ ($`c > 0`$) should leave causal stateful updates invariant ($`U_t(c g_1, \dots, c g_t) = U_t(g_1, \dots, g_t)`$), which forbids unscaled additive constants ($`\varepsilon > 0`$) in optimizer, prior, or critic-scale state.
 
-*Problem-side capabilities governed (7):* `recover_anisotropic_local_covariance`, `maintain_scale_equivariant_critic_slope`, `resolve_multiscale_and_intrinsic_subspace_metric`, `control_functional_trust_and_kreiss_transients`, `preserve_operator_and_norm_realization_parity`, `recover_deep_spectral_conditioning`, `preserve_multi_decade_scale_homogeneity`.
+*Problem-side capabilities governed (7):* [`recover_anisotropic_local_covariance`](../reports/forge/capabilities/recover_anisotropic_local_covariance.md), [`maintain_scale_equivariant_critic_slope`](../reports/forge/capabilities/maintain_scale_equivariant_critic_slope.md), [`resolve_multiscale_and_intrinsic_subspace_metric`](../reports/forge/capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md), [`control_functional_trust_and_kreiss_transients`](../reports/forge/capabilities/control_functional_trust_and_kreiss_transients.md), [`preserve_operator_and_norm_realization_parity`](../reports/forge/capabilities/preserve_operator_and_norm_realization_parity.md), [`recover_deep_spectral_conditioning`](../reports/forge/capabilities/recover_deep_spectral_conditioning.md), [`preserve_multi_decade_scale_homogeneity`](../reports/forge/capabilities/preserve_multi_decade_scale_homogeneity.md).
 
 ### Principle B (`plug-in-bias`) — Finite-Sample Nonlinear Estimation (Plug-in) Bias
 
@@ -122,7 +140,7 @@ with exact Jensen sign reversals whenever $`\Psi`$ is strictly concave ($`\nabla
 4. **Sparse-stratum outer-tail leverage starvation ([§3.3](#33-identifiability-observation-metric-and-fiber-identifiability)):** Under $`T`$ conditional strata and batch size $`B`$, outer-$`\alpha`$ tails receive only $`\mathbb{E}[n_{t,\alpha}] \approx \alpha B / T`$ samples per batch; when $`\alpha B / T \lesssim 1`$, single-batch local regression suffers $`\Omega(p/n_t)`$ leverage inflation and hat-matrix attenuation, requiring cross-batch statistical aggregation and equal-weight midpoint residualization.
 5. **Small probe-batch rare-mode blindness & nullspace leakage ([§3.4](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)):** Evaluating realized functional displacement on a probe batch of size $`B_p`$ misses minority modes of probability mass $`p`$ with probability $`(1 - p)^{B_p}`$, dilutes single-mode spikes by $`1/\sqrt{B_p}`$ under unweighted RMS, and leaves an unmonitored probe-Jacobian nullspace of dimension at least $`P - B_p d_{\text{out}}`$.
 
-*Problem-side capabilities governed (5):* `preserve_highd_full_rank_covariance`, `preserve_mixed_derivative_faithfulness`, `recover_partially_observed_distribution`, `deconfound_conditional_fiber_and_tails`, `control_functional_trust_and_kreiss_transients`.
+*Problem-side capabilities governed (5):* [`preserve_highd_full_rank_covariance`](../reports/forge/capabilities/preserve_highd_full_rank_covariance.md), [`preserve_mixed_derivative_faithfulness`](../reports/forge/capabilities/preserve_mixed_derivative_faithfulness.md), [`recover_partially_observed_distribution`](../reports/forge/capabilities/recover_partially_observed_distribution.md), [`deconfound_conditional_fiber_and_tails`](../reports/forge/capabilities/deconfound_conditional_fiber_and_tails.md), [`control_functional_trust_and_kreiss_transients`](../reports/forge/capabilities/control_functional_trust_and_kreiss_transients.md).
 
 ### Principle C (`empirical-generalization`) — Finite-Dataset Empirical-Support Generalization
 
@@ -155,7 +173,7 @@ Four cross-law manifestations anchor Principle C across the modular laws:
 3. **Discrete–continuous support duality & prior-mediated copying ([§3.1](#31-representational-chart-representational-and-chart-economy)):** Indiscriminate smoothing destroys genuinely atomic supports ($`P_Y = \hat{P}_N`$). Conversely, while overcapacity critic memorization occurs even under a fixed unimodal Gaussian prior (stalling held-out $`P_Y`$ quality with $`r_v \in (0, 1)`$), expressive adaptive multimodal priors allow the generator to track memorized empirical peaks directly — converting held-out quality stall into training-atom copying ($`r_v > 1`$, nearest-neighbor novelty collapse).
 4. **Runaway adversarial breakout feedback ([§3.6](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)):** Rising $`r_v`$ degrades generator alignment with $`P_Y`$, stalling $`P_G`$ and handing the critic a nearly stationary empirical separation task over repeated epochs that triggers abrupt late-epoch memorization breakout.
 
-*Problem-side capabilities governed (1):* `resist_finite_sample_critic_memorization`.
+*Problem-side capabilities governed (1):* [`resist_finite_sample_critic_memorization`](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md).
 
 ---
 
@@ -169,7 +187,7 @@ Each law below follows a uniform seven-part theoretical specification (*Statemen
 
 *Scope: Generative Pushforward Models · Registry mapping: `law1` (`law1_aniso`, `law1_highd_rank`, `law1_chart`)*  
 *Fundamental question: Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*  
-*Problem-side capabilities governed (5):* `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance`, `preserve_highd_full_rank_covariance`, `interpolate_smooth_curved_manifold`, `resolve_noisy_discrete_atomic_support`.
+*Problem-side capabilities governed (7):* [`represent_disconnected_multimodal_support`](../reports/forge/capabilities/represent_disconnected_multimodal_support.md), [`recover_anisotropic_local_covariance`](../reports/forge/capabilities/recover_anisotropic_local_covariance.md), [`preserve_highd_full_rank_covariance`](../reports/forge/capabilities/preserve_highd_full_rank_covariance.md), [`interpolate_smooth_curved_manifold`](../reports/forge/capabilities/interpolate_smooth_curved_manifold.md), [`recover_exact_discrete_codebook`](../reports/forge/capabilities/recover_exact_discrete_codebook.md), [`resolve_noisy_discrete_atomic_support`](../reports/forge/capabilities/resolve_noisy_discrete_atomic_support.md), [`preserve_codebook_recovery_across_noise_scales`](../reports/forge/capabilities/preserve_codebook_recovery_across_noise_scales.md).
 
 #### Statement
 
@@ -264,7 +282,7 @@ $$
 
 *Scope: Uniquely Adversarial · Registry mapping: `law2` (`law2_slope`, `law2_dissip`, `law2_deriv`, `law2_gen`)*  
 *Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?*  
-*Problem-side capabilities governed (4):* `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`, `resist_finite_sample_critic_memorization`.
+*Problem-side capabilities governed (5):* [`bound_critic_slope_and_logit_gauge`](../reports/forge/capabilities/bound_critic_slope_and_logit_gauge.md), [`maintain_scale_equivariant_critic_slope`](../reports/forge/capabilities/maintain_scale_equivariant_critic_slope.md), [`sustain_manifold_normal_dissipation`](../reports/forge/capabilities/sustain_manifold_normal_dissipation.md), [`preserve_mixed_derivative_faithfulness`](../reports/forge/capabilities/preserve_mixed_derivative_faithfulness.md), [`resist_finite_sample_critic_memorization`](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md).
 
 #### Statement
 
@@ -378,7 +396,7 @@ $$
 
 *Scope: Generative Statistical & Transport Models · Registry mapping: `law3` (`law3_obs`, `law3_metric`, `law3_cond_fiber`, `law3_bigan_inv`)*  
 *Fundamental question: Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*  
-*Problem-side capabilities governed (6):* `recover_cost_conditioned_optima`, `recover_partially_observed_distribution`, `resolve_multiscale_and_intrinsic_subspace_metric`, `transport_across_beyond_horizon_valleys`, `deconfound_conditional_fiber_and_tails`, `invert_bidirectional_encoder_fibers`.
+*Problem-side capabilities governed (6):* [`recover_cost_conditioned_optima`](../reports/forge/capabilities/recover_cost_conditioned_optima.md), [`recover_partially_observed_distribution`](../reports/forge/capabilities/recover_partially_observed_distribution.md), [`resolve_multiscale_and_intrinsic_subspace_metric`](../reports/forge/capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md), [`transport_across_beyond_horizon_valleys`](../reports/forge/capabilities/transport_across_beyond_horizon_valleys.md), [`deconfound_conditional_fiber_and_tails`](../reports/forge/capabilities/deconfound_conditional_fiber_and_tails.md), [`invert_bidirectional_encoder_fibers`](../reports/forge/capabilities/invert_bidirectional_encoder_fibers.md).
 
 #### Statement
 
@@ -468,7 +486,7 @@ $$
 
 *Scope: General Deep Networks + Adversarial Force-Field Sensitivity · Registry mapping: `law4` (`law4_narrow_trust`, `law4_bn_conv`, and the spectral/operator component of `law4_cond`)*  
 *Fundamental question: Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?*  
-*Problem-side capabilities governed (3):* `control_functional_trust_and_kreiss_transients`, `preserve_operator_and_norm_realization_parity`, `recover_deep_spectral_conditioning`.
+*Problem-side capabilities governed (3):* [`control_functional_trust_and_kreiss_transients`](../reports/forge/capabilities/control_functional_trust_and_kreiss_transients.md), [`preserve_operator_and_norm_realization_parity`](../reports/forge/capabilities/preserve_operator_and_norm_realization_parity.md), [`recover_deep_spectral_conditioning`](../reports/forge/capabilities/recover_deep_spectral_conditioning.md).
 
 #### Statement
 
@@ -562,7 +580,7 @@ $$
 
 *Scope: General Online Deep Optimization & Adaptive Priors · Registry mapping: `law4` (scale, transient & quantization component of `law4_cond`)*  
 *Fundamental question: Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?*  
-*Problem-side capabilities governed (4):* `preserve_multi_decade_scale_homogeneity`, `filter_nonstationary_shocks_and_cold_wakeups`, `preserve_clockfree_restart_invariance`, `tolerate_low_precision_quantization_noise`.
+*Problem-side capabilities governed (4):* [`preserve_multi_decade_scale_homogeneity`](../reports/forge/capabilities/preserve_multi_decade_scale_homogeneity.md), [`filter_nonstationary_shocks_and_cold_wakeups`](../reports/forge/capabilities/filter_nonstationary_shocks_and_cold_wakeups.md), [`preserve_clockfree_restart_invariance`](../reports/forge/capabilities/preserve_clockfree_restart_invariance.md), [`tolerate_low_precision_quantization_noise`](../reports/forge/capabilities/tolerate_low_precision_quantization_noise.md).
 
 #### Statement
 
@@ -653,7 +671,7 @@ $$
 
 *Scope: Uniquely Adversarial & Multi-Objective Optimization · Registry mapping: `law4` (`law4_game`)*  
 *Fundamental question: Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?*  
-*Problem-side capabilities governed (3):* `contract_pure_adversarial_rotation`, `maintain_two_player_timescale_balance`, `resolve_multi_objective_pareto_conflict`.
+*Problem-side capabilities governed (3):* [`contract_pure_adversarial_rotation`](../reports/forge/capabilities/contract_pure_adversarial_rotation.md), [`maintain_two_player_timescale_balance`](../reports/forge/capabilities/maintain_two_player_timescale_balance.md), [`resolve_multi_objective_pareto_conflict`](../reports/forge/capabilities/resolve_multi_objective_pareto_conflict.md).
 
 #### Statement
 
@@ -752,7 +770,7 @@ Clear dynamical reasoning requires separating five properties that are frequentl
 ### 4.1 Formal Variational Objective (`energy-action`)
 
 *Scope: Overarching Variational Physical Cost Functional · Registry mapping: `law5` (`law5_step`, `law5_action`)*  
-*Problem-side capabilities governed (2):* `minimize_per_step_compute_and_memory_overhead`, `minimize_finite_horizon_energy_to_quality`.
+*Problem-side capabilities governed (2):* [`minimize_per_step_compute_and_memory_overhead`](../reports/forge/capabilities/minimize_per_step_compute_and_memory_overhead.md), [`minimize_finite_horizon_energy_to_quality`](../reports/forge/capabilities/minimize_finite_horizon_energy_to_quality.md).
 
 Raw wall-clock throughput (`ms/step`) or raw per-step energy (`J/step`) is a deeply flawed optimization objective: a dead, frozen, or nonconvergent algorithm achieves minimal `J/step` while delivering zero learning yield and infinite energy-to-quality. Conversely, an algorithm that satisfies the six mathematical laws asymptotically while burning order-of-magnitude excess steps, stalling on host–device synchronizations, dispatching the wrong autodiff mode for the active architecture, or holding avoidable optimizer state bandwidth fails physical efficiency in finite budgets.
 

@@ -1,14 +1,16 @@
 # Current-default README animation
 
 This is one bounded illustration of the selected public default, resolved with
-`get_recipe()` at execution. For **0.11.0** this is `unified_v11`. No technique
-recipe field is tuned for the animation. The 0.11.0 illustration uses the
+`get_recipe()` at execution. For **0.19.1** this is `unified_v21`. No technique
+recipe field is tuned for the animation. The 0.19.1 illustration uses the
 recipe's default 7,000 updates, batch 2,048, the Forge `grid100` task-owned
 mixture-of-Gaussians particle prior (`MoGParticlePrior(num_particles=20000, z_dim=2, sigma=0.025, standardize=False)`),
 the example's width-128, three-layer MLP generator and Fourier-feature critic,
 and a uniform 10×10 mixture of Gaussians with σ = 0.03. This MoG prior cohort
 is explicitly declared in `contract.json` and `summary-current.json` and is a
 separate cohort from the archived 0.9.0 zero-sigma `ParticlePrior(20000)` runs.
+The archived 0.11.0 `unified_v11` MoGParticlePrior illustration and receipt are
+preserved in Git history.
 
 Protocol seed is 0, with the public deterministic initializer on whole G/D/prior
 modules (seeds 0/1/2). Constructor, data, latent, penalty, noise, model, evaluation

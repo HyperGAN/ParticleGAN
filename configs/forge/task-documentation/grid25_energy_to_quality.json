@@ -26,9 +26,9 @@
     "idle-baseline",
     "no-yield"
   ],
-  "intuition": "The relevant board reading is at confirmation of the final sustained-quality streak. Late convergence pays for every earlier update.",
-  "failure_mode": "An inexpensive collapsed run produces zero yield. An expensive correct run can exceed its budget. A transient quality crossing can understate the cost.",
-  "protocol_notes": "RTX A6000, raw NVML accumulator, monitored occupancy, measured idle watts, frozen 25-mode GAN workload and clean live draws.",
-  "diagram_kind": "dcgan_scaling",
+  "intuition": "How many joules does it take to learn all 25 modes and keep them through update 1,000? Find the final uninterrupted streak of passing checks. Read the GPU energy counter at the fifth check in that streak and count all energy used since training began.",
+  "failure_mode": "A brief quality improvement can understate the cost if the model later drops a mode. A collapsed run has zero yield. A model that retains all modes can still exceed the energy limit.",
+  "protocol_notes": "At each of 24 checks, draw 4,096 clean samples from the live model. Require all 25 modes, a high-quality fraction of at least 0.90 and mass TV of at most 0.12. Use the raw NVML counter on a monitored RTX A6000. Measure idle power and include it in the 6,000-joule gross limit.",
+  "diagram_kind": "grid25_quality",
   "custom_mermaid": null
 }

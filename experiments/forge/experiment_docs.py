@@ -41,6 +41,8 @@ try:
 except ImportError:  # pragma: no cover - fallback only before capabilities module lands
     _capabilities = None
 
+from .capability_docs import theory_labels
+from .capability_matrix import CAPABILITY_QUESTIONS
 from .experiment_svg import BADGE_TEXT, infer_diagram_kind, write_task_svg
 from .family_reports import _selected_cohorts, _selected_row
 from .hf_publish import DEFAULT_HF_REPO, _collect_media_index, _gif_to_media_relpath
@@ -56,6 +58,7 @@ TASK_DOCS_DIR_REL = Path("configs/forge/task-documentation")
 FAMILY_DOCS_DIR_REL = Path("configs/forge/family-documentation")
 EXPERIMENTS_DIR_REL = Path("reports/forge/experiments")
 LAWS_HUB_REL = Path("reports/forge/LAWS_HUB.md")
+RESEARCH_LOOP_DOC = "docs/forge-hill-climb-process.md"
 INVENTORY_JSON_REL = Path("reports/forge/technique-inventory.json")
 PROBLEM_DEFS_REL = Path("reports/forge/problem-definitions.json")
 HF_RECEIPT_REL = Path("reports/forge/publications/inventory-latest.json")
@@ -706,7 +709,7 @@ def _law_lookup(registry: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], di
                 "id": sid,
                 "short_label": sub.get("short_label", sid),
                 "title": sub.get("title", sid),
-                "question": sub.get("question", law.get("question", "")),
+                "question": sub.get("question", ""),
                 "status": law.get("status", "active"),
                 "doc_path": doc_path,
                 "doc_anchor": sub.get("doc_anchor", law.get("doc_anchor", "")),
@@ -999,6 +1002,10 @@ def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], d
         anchor = str(cohort.get("anchor") or fam.get("current_cohort_anchor") or "")
         fam_label = str(fam.get("label") or fam_id)
         page = str(fam.get("page") or f"reports/forge/families/{fam_id}.md")
+        report = root / page
+        anchors = set()
+        if report.is_file():
+            anchors.update(re.findall(r'<a (?:name|id)="([^"]+)"', report.read_text(encoding="utf-8")))
         cohort_tasks = cohort.get("tasks") or {}
         for task_id, cell in cohort_tasks.items():
             raw_status = str(cell.get("status") or "UNKNOWN")
@@ -1039,13 +1046,15 @@ def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], d
 
             # Extract compact metric summary
             metrics_str = _summarize_cell_metrics(cell)
+            # Land on this task's measurements or coverage gap, even when other tests share its cohort.
+            detail = f"{anchor}-experiment-{task_id}"
             per_task[task_id].append({
                 "family_id": fam_id,
                 "family_label": fam_label,
                 "candidate_id": candidate_id,
                 "status": display_status,
                 "recorded_status": raw_status,
-                "anchor": anchor,
+                "anchor": detail if detail in anchors else anchor,
                 "page": page,
                 "metrics": metrics_str,
                 "gif_relpath": gif_relpath,
@@ -2024,14 +2033,21 @@ def _summarize_metrics_dict(metrics: dict[str, Any]) -> str:
 
 
 def _summarize_cell_metrics(cell: dict[str, Any]) -> str:
+    # The last check can pass even if the required terminal window failed.
+    # Keep every missed bound from the recorded verdict, including long names.
+    reason = cell.get("reason") or cell.get("coverage_reason")
+    failed = cell.get("status") == "FAIL"
+    if failed and isinstance(reason, str):
+        prefix = f"failed {cell.get('task_id')} thresholds: "
+        if reason.startswith(prefix):
+            return "Missed " + reason.removeprefix(prefix)
     metrics = cell.get("metrics")
     if isinstance(metrics, dict):
         summary = _summarize_metrics_dict(metrics)
         if summary:
             return summary
-    reason = cell.get("reason") or cell.get("coverage_reason")
     if isinstance(reason, str) and reason.strip():
-        return reason.strip()[:90]
+        return reason.strip() if failed else reason.strip()[:90]
     return ""
 
 
@@ -2152,6 +2168,66 @@ def generate_mermaid_diagram(task: dict[str, Any], doc: dict[str, Any]) -> str:
         gate_lbl += f" <- continues {ex['continuation_of']}"
 
     # Specialized topologies
+    diagram = infer_diagram_kind(task, doc)
+    if diagram == "critic_generalization":
+        fixed = hd["data"]["finite_train_size"]
+        if tid == "cap_small_batch_critic_generalization":
+            setup = "Large critic on RGB images"
+            arms = ("Fresh stream, B=4", f"{fixed} fixed images, B=4", f"{fixed} fixed images, B=2")
+        else:
+            setup = "Paired images and conditions, D(x, c)" if "c_dim" in model else "RGB images, D(x)"
+            arms = ("A · Large critic, fresh data", f"B · Small critic, {fixed} fixed images",
+                    f"C · Large critic, {fixed} fixed images")
+        return "\n".join([
+            "flowchart TD",
+            f'    S["{setup}"] --> A["{arms[0]}"]',
+            f'    S --> B["{arms[1]}"]',
+            f'    S --> C["{arms[2]}"]',
+            '    A --> Q["Check held-out quality and generalization"]',
+            "    B --> Q",
+            "    C --> Q",
+            f'    Q --> G["All arms must pass the final {min_stable} checks"]',
+        ])
+
+    if diagram == "bn_dcgan_quality":
+        return "\n".join([
+            "flowchart TD",
+            f'    R["RGB scenes, B={res["batch_size"]}"] --> D["BatchNorm critic"]',
+            '    G["BatchNorm generator"] --> D',
+            f'    D --> Q["Check quality over the last {min_stable} observations"]',
+            '    D -.-> T["Record latency separately"]',
+        ])
+
+    if diagram == "cpu_update_overhead":
+        return "\n".join([
+            "flowchart TD",
+            f'    R["Dense regression"] --> W["Warm up for {hd["warmup"]} updates"]',
+            f'    W --> B["Measure {ev["observations"]} blocks of {hd["block"]} updates"]',
+            '    B --> E["Verify progress and replay"]',
+            '    E --> M["Check CPU time, matrix work and memory"]',
+        ])
+
+    if diagram == "grid25_quality":
+        timed = any(name == "confirmation_step" for name, _, _ in ev["thresholds"])
+        result = "Check gross joules and update deadline" if timed else "Check gross joules at confirmation"
+        return "\n".join([
+            "flowchart TD",
+            f'    T["Train on 25 modes for {steps} updates"] --> Q["Find final streak of passing checks"]',
+            f'    Q --> C["Confirm at check {min_stable} of that streak"]',
+            f'    C --> G["{result}"]',
+        ])
+
+    if diagram == "energy_action_frontier":
+        return "\n".join([
+            "flowchart TD",
+            f'    A["Grid, {steps} updates"] --> Q["Quality and speed of learning"]',
+            f'    B["RGB, {hd["aux_prior"]["aux_steps"]} updates"] --> M["Optimizer state size"]',
+            '    Q --> G["Base grade"]',
+            "    M --> G",
+            '    A -.-> J["Separate energy grade by GPU"]',
+            '    B -.-> J',
+        ])
+
     if adapter == "clockfree_audit" or tid.startswith("clockfree_"):
         return "\n".join([
             "flowchart LR",
@@ -2166,19 +2242,17 @@ def generate_mermaid_diagram(task: dict[str, Any], doc: dict[str, Any]) -> str:
             '    C4 --> H',
         ])
 
-    if adapter == "dcgan_performance_v1" or tid.startswith("dcgan_performance"):
-        perf = ex.get("performance", {})
-        sz = perf.get("image_size", 64)
-        bs = perf.get("batch_size", 16)
-        ch = perf.get("base_channels", 64)
-        warm = perf.get("warmup_updates", 3)
-        meas = perf.get("measured_updates", 10)
+    if diagram == "dcgan_scaling":
+        perf = ex["performance"]
+        sz, bs, ch = perf["image_size"], perf["batch_size"], perf["base_channels"]
+        warm, meas = perf["warmup_updates"], perf["measured_updates"]
         return "\n".join([
-            "flowchart LR",
-            f'    P["{_mermaid_quote(prior_lbl)}"] --> G["{_mermaid_quote(f"DCGAN Generator ({sz}x{sz} RGB, W={ch})")}"]',
-            f'    M["{_mermaid_quote(f"Mock Uniform -1..1 RGB Batch (B={bs})")}"] --> D["DCGAN Critic (4x4 Linear Head)"]',
+            "flowchart TD",
+            f'    P["{_mermaid_quote(prior_lbl)}"] --> G["DCGAN generator, {sz}×{sz} RGB, width {ch}"]',
+            f'    M["Mock uniform RGB data, B={bs}"] --> D["DCGAN critic, 4×4 linear head"]',
             "    G --> D",
-            f'    D --> T["{_mermaid_quote(f"Timing & Memory Telemetry ({warm}w + {meas}m updates)")}"]',
+            f'    D --> T["{warm} warmup and {meas} measured updates"]',
+            '    T --> R["Report throughput, latency and memory"]',
         ])
 
     if "ddgan" in tid:
@@ -2695,19 +2769,24 @@ def _rel_link(root: Path, from_file: Path, target_rel: str, label: str, anchor: 
     return f"[{_md_cell(label)}]({href})"
 
 
-def _resolve_theory_anchor_link(
+def _capability_theory_links(
     root: Path,
     from_file: Path,
-    raw_anchor: str | None,
-    label: str,
-) -> str | None:
-    """Resolve a ``docs/theory-laws.md#<slug>`` anchor to a relative link when the file exists."""
-    if not isinstance(raw_anchor, str) or not raw_anchor.strip():
-        return None
-    file_part, _, frag = raw_anchor.strip().partition("#")
-    if not file_part or not (root / file_part).is_file():
-        return None
-    return _rel_link(root, from_file, file_part, label, frag or None)
+    capabilities: list[dict[str, Any]],
+    labels: dict[str, str],
+) -> str:
+    """Keep each relevant theory section, including principles shared across laws."""
+    anchors = _dedupe_preserve([
+        anchor.strip() for cap in capabilities for anchor in (cap.get("theory_anchors") or [])
+        if isinstance(anchor, str) and anchor.strip()
+    ])
+    links = []
+    for anchor in anchors:
+        file_part, _, fragment = anchor.partition("#")
+        if file_part and (root / file_part).is_file():
+            label = labels.get(fragment, "Working theory")
+            links.append(_rel_link(root, from_file, file_part, label, fragment or None))
+    return " · ".join(links)
 
 
 def _status_badge(status: str) -> str:
@@ -2736,6 +2815,7 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
     laws_reg = catalog["laws_registry"]
     law_by_id, _ = _law_lookup(laws_reg)
     doc_path_laws = laws_reg.get("doc_path", "docs/theory-laws.md")
+    labels = theory_labels(laws_reg)
     page_path = root / entry["page_relpath"]
 
     cap_reg = catalog.get("capabilities_registry")
@@ -2755,6 +2835,17 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         if isinstance(d, dict) and isinstance(d.get("id"), str)
     }
     task_caps = entry.get("capabilities") if isinstance(entry.get("capabilities"), dict) else None
+    questions_path = root / CAPABILITY_QUESTIONS
+    questions = _read_json(questions_path) if questions_path.is_file() else {}
+
+    def capability_link(cid: str, *, show_id: bool = False) -> str:
+        if cid not in cap_by_id:
+            return f"`{cid}`"
+        if cid in questions:
+            label = f"`{cid}`" if show_id else _md_cell(questions[cid]["question"])
+            return f"[{label}](../capabilities/{cid}.md)"
+        return f"[`{cid}`](../LAWS_HUB.md#cap-{cid})"
+
     uses_cap = entry.get("law_binding_source") == "capabilities"
     effective_laws = (
         list(entry["effective_laws"])
@@ -2802,20 +2893,18 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "",
         f"# {doc['title']} (`{tid}`)",
         "",
+        "[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · "
+        "[Inspect the task](#reproduce-this-experiment)",
+        "",
         "| Field | Value |",
         "| --- | --- |",
         f"| **Laws Tested** | {law_badges} |",
     ]
     if task_caps is not None:
-        iso_cap_links = ", ".join(
-            f"[`{c}`](../LAWS_HUB.md#cap-{c})" if c in cap_by_id else f"`{c}`"
-            for c in task_caps.get("isolates") or []
-        ) or "*(none)*"
-        ex_cap_links = ", ".join(
-            f"[`{c}`](../LAWS_HUB.md#cap-{c})" if c in cap_by_id else f"`{c}`"
-            for c in task_caps.get("exercises") or []
-        ) or "*(none)*"
-        lines.append(f"| **Problem Capabilities** | **Isolates:** {iso_cap_links} · **Exercises:** {ex_cap_links} |")
+        for role, label in (("isolates", "Direct tests"), ("exercises", "Context only")):
+            links = [capability_link(cid) for cid in task_caps.get(role) or []]
+            if links:
+                lines.append(f"| **{label}** | {' · '.join(links)} |")
     if derived_domains:
         d_badges = " · ".join(
             (
@@ -2861,7 +2950,8 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         lines.extend([
             "## Problem Capabilities",
             "",
-            "*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*",
+            "A direct test isolates a capability by checking for shortcuts. A contextual task exercises "
+            "the capability but leaves other explanations open. Select a capability to compare the evidence.",
             "",
             "### Isolates (Discriminating)",
             "",
@@ -2871,11 +2961,10 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             for cid in iso_caps:
                 cmeta = cap_by_id.get(cid)
                 if cmeta:
-                    cap_link = f"[`{cid}`](../LAWS_HUB.md#cap-{cid})"
+                    cap_link = capability_link(cid, show_id=True)
                     scope = cmeta.get("domain_scope", "")
                     scope_str = f" (`{scope}`)" if scope else ""
-                    anchors = cmeta.get("theory_anchors") or []
-                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    tlink = _capability_theory_links(root, page_path, [cmeta], labels)
                     t_part = f" ({tlink})" if tlink else ""
                     desc = str(cmeta.get("description") or "").strip()
                     desc_part = f" — {desc}" if desc else ""
@@ -2897,11 +2986,10 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             for cid in ex_caps:
                 cmeta = cap_by_id.get(cid)
                 if cmeta:
-                    cap_link = f"[`{cid}`](../LAWS_HUB.md#cap-{cid})"
+                    cap_link = capability_link(cid, show_id=True)
                     scope = cmeta.get("domain_scope", "")
                     scope_str = f" (`{scope}`)" if scope else ""
-                    anchors = cmeta.get("theory_anchors") or []
-                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    tlink = _capability_theory_links(root, page_path, [cmeta], labels)
                     t_part = f" ({tlink})" if tlink else ""
                     desc = str(cmeta.get("description") or "").strip()
                     desc_part = f" — {desc}" if desc else ""
@@ -2922,14 +3010,24 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             if not meta:
                 continue
             theory_link = _rel_link(root, page_path, doc_path_laws, f"{meta['short_label']} theory", meta["doc_anchor"])
-            role_prefix = (
-                f" — `{'Isolates' if lid in iso_law_set else 'Exercises'}`"
-                if uses_cap
-                else ""
-            )
-            lines.append(
-                f"- **[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})**{role_prefix} ({theory_link}) — {meta['question']}"
-            )
+            title = f"**[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})**"
+            # A task can isolate one capability and only exercise a sibling under the
+            # same sub-law. Give each role its own questions and share theory links.
+            details = []
+            if meta["is_sublaw"] and not meta["question"] and uses_cap and task_caps:
+                governed = catalog["law_to_capabilities"].get(lid, [])
+                related = []
+                for role in ("isolates", "exercises"):
+                    cids = [cid for cid in task_caps.get(role, []) if cid in governed and cid in cap_by_id]
+                    if cids:
+                        related.extend(cap_by_id[cid] for cid in cids)
+                        prompts = " ".join(capability_link(cid) for cid in cids)
+                        details.append(f"`{role.capitalize()}` {prompts}")
+                theory_link = _capability_theory_links(root, page_path, related, labels) or theory_link
+            if not details:
+                role = "Isolates" if lid in iso_law_set else "Exercises"
+                details.append((f"`{role}` " if uses_cap else "") + meta["question"])
+            lines.append(f"- {title} — {' · '.join(details)} ({theory_link})")
     else:
         lines.append("- General Forge infrastructure / prerequisite check across laws.")
     if derived_domains:
@@ -3052,6 +3150,18 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         lines.append("No fixed scalar threshold list declared (see evaluator contract above).")
     lines.append("")
 
+    # These two tasks are the worked examples in the research loop.
+    walkthrough = {
+        "cap_finite_sample_critic_memorization": (
+            "Why a passing control changed the question", "why-a-passing-control-changed-the-question"
+        ),
+        "cap_cond_finite_sample_memorization": (
+            "How to read the failed small-critic control", "how-to-read-a-capability-matrix-cell"
+        ),
+    }.get(tid)
+    if walkthrough and (root / RESEARCH_LOOP_DOC).is_file():
+        lines.extend([_rel_link(root, page_path, RESEARCH_LOOP_DOC, *walkthrough), ""])
+
     # Recorded Family Results
     lines.extend([
         "## Recorded Family Results",
@@ -3083,7 +3193,8 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             "| Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |",
             "| --- | --- | :---: | --- | --- | --- |",
         ])
-        for fr in sorted(frows, key=lambda r: (0 if r["status"] == "PASS" else 1, r["family_label"].lower())):
+        # Put numerical outcomes first without hiding blocked or unmeasured families.
+        for fr in sorted(frows, key=lambda r: (r["status"] not in {"PASS", "FAIL"}, r["family_label"].lower())):
             fam_link = _rel_link(root, page_path, fr["page"], fr["family_label"], fr["anchor"] or None)
             media = f"[HF GIF]({fr['gif_url']})" if fr.get("gif_url") else "—"
             lines.append(
@@ -3174,7 +3285,17 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             )
         )
     )
-    lines.extend(["## Reproduce This Experiment", ""])
+    study = entry.get("reproduction_study")
+    candidate = next((row["candidate_id"] for row in frows if row["family_id"] == "unified"), None)
+    if study:
+        lines.extend(["## Reproduce This Experiment", ""])
+    else:
+        lines.extend([
+            '<a name="reproduce-this-experiment"></a>', "",
+            "## Inspect the task and plan" if candidate and not entry.get("research_readout") else "## Inspect the task", "",
+            "These commands inspect the current checkout without training. "
+            "For the recorded result, follow the family link to the original run and its source.", "",
+        ])
     if entry.get("research_readout"):
         lines.extend([_rel_link(root, page_path, entry["research_readout"], "Research readout and reproduction instructions"), ""])
     lines.extend([
@@ -3182,7 +3303,6 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "# Inspect this task's capability bindings and declared isolation gates",
         f"""python -m experiments.forge alignment --details | jq '.by_task["{tid}"]'""",
     ])
-    study = entry.get("reproduction_study")
     if study:
         args = f"{study['candidate']} --study {study['id']}"
         worker = "cpu" if study["device"] == "cpu" else "0"
@@ -3192,10 +3312,10 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             "# Execute the declared study",
             f"python -m experiments.forge run {args} --gpus {worker}",
         ])
-    elif not entry.get("research_readout"):
+    elif candidate and not entry.get("research_readout"):
         lines.extend([
-            "# Example plan showing the task in its view",
-            f"""python -m experiments.forge plan unified-v12 --view {preferred_view} --all-tiers | jq '.tasks[] | select(.task == "{tid}")'""",
+            "# Inspect the selected Unified recipe's plan in this view",
+            f"""python -m experiments.forge plan {candidate} --view {preferred_view} --all-tiers | jq '.tasks[] | select(.task == "{tid}")'""",
         ])
     lines.extend([
         "```",
@@ -3925,6 +4045,9 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     exps = catalog["experiments"]
     fam_mechs = catalog["family_law_mechanisms"]
     hub_path = root / LAWS_HUB_REL
+    labels = theory_labels(laws_reg)
+    questions_path = root / CAPABILITY_QUESTIONS
+    questions = _read_json(questions_path) if questions_path.is_file() else {}
     doc_path = laws_reg.get("doc_path", "docs/theory-laws.md")
 
     cap_reg = catalog.get("capabilities_registry")
@@ -3958,8 +4081,8 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     )
 
     nav_links: list[str] = [
-        *([_rel_link(root, hub_path, "docs/forge-hill-climb-process.md", "Agent research loop")]
-          if (root / "docs/forge-hill-climb-process.md").is_file() else []),
+        *([_rel_link(root, hub_path, RESEARCH_LOOP_DOC, "Agent research loop")]
+          if (root / RESEARCH_LOOP_DOC).is_file() else []),
         "[← Leaderboard](technique-inventory.md)",
         *(["[Capability Matrix](technique-inventory.md#capability-matrix)"] if has_cap_matrix_anchor else []),
         "[Experiment Catalog](experiments/README.md)",
@@ -3983,19 +4106,34 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         "# Experiments, capabilities and working theory",
         "",
     ]
+    if questions:
+        lines.extend([
+            "[Browse capabilities by question](capabilities/README.md) to see what each test predicts, "
+            "which shortcuts its controls rule out and how each family performed. "
+            "The coverage tables below include diagnostics outside the active matrix.",
+            "",
+        ])
     if "cap_finite_sample_critic_memorization" in exps:
         lines.extend([
-            "A large critic learns on streaming data and memorizes a small fixed training set. "
-            "A smaller critic stays healthy on that same set. "
-            "[Compare the three training conditions](experiments/cap_finite_sample_critic_memorization.md) "
-            "to see how the experiment isolates a demand for generalization.",
+            "**Start with a prediction.** A large critic may memorize a small fixed dataset. "
+            "The capability we want is generalization to fresh examples. "
+            "[Compare three training conditions](experiments/cap_finite_sample_critic_memorization.md) "
+            "to see how changing critic size or data supply tests that prediction.",
+            "",
+        ])
+    if (root / RESEARCH_LOOP_DOC).is_file():
+        example = _rel_link(root, hub_path, RESEARCH_LOOP_DOC, "Trace a failed control back to the theory",
+                            "how-to-read-a-capability-matrix-cell")
+        lines.extend([
+            f"**Start with a result.** {example}. A surprising measurement can change the "
+            "recipe, expose a shortcut in the experiment or reveal a demand the theory missed.",
             "",
         ])
     lines.extend([
-        "Start with an unexpected measurement. Identify the capability the problem demands and check whether "
-        "the working theory predicts what happened. Use that explanation to propose a recipe change, "
-        "then compare its prediction with the next experiment, including the controls. "
-        "A discrepancy can reopen the recipe, probe, capability definition or theory.",
+        "**Read the counts as test coverage.** An experiment *isolates* a capability when its gates "
+        "and controls distinguish that behavior from shortcuts. It *exercises* a capability when "
+        "the task involves it but leaves room for another explanation. A coverage count tells you "
+        "how many tests are available. Each recipe's results appear on the [leaderboard](technique-inventory.md).",
         "",
         laws_reg.get("epigraph", ""),
         "",
@@ -4118,9 +4256,10 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         for cap in cap_list:
             cid = cap["id"]
             ctitle = _md_cell(cap.get("title") or cid)
+            if cid in questions:
+                ctitle = f"[{ctitle}](capabilities/{cid}.md)"
             cscope = _md_cell(cap.get("domain_scope") or "—")
-            anchors = cap.get("theory_anchors") or []
-            tlink = _resolve_theory_anchor_link(root, hub_path, anchors[0] if anchors else None, "theory")
+            tlink = _capability_theory_links(root, hub_path, [cap], labels)
             t_suffix = f" ({tlink})" if tlink else ""
             cap_cell = f'<a name="cap-{cid}"></a>**{ctitle}** (`{cid}`){t_suffix}'
 
@@ -4239,7 +4378,10 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             lines.extend(["### Sub-Laws", ""])
             for sub in sub_laws:
                 sid = sub["id"]
-                sub_tlink = _rel_link(root, hub_path, doc_path, "theory", sub.get("doc_anchor", law.get("doc_anchor")))
+                governed = [c for c in cap_list if c["id"] in (sub.get("capabilities") or [])]
+                sub_tlink = _capability_theory_links(root, hub_path, governed, labels) or _rel_link(
+                    root, hub_path, doc_path, "theory", sub.get("doc_anchor", law.get("doc_anchor"))
+                )
                 lines.append(f'<a id="{sid}"></a>')
                 if has_law_cap_bindings and cap_deduction is not None:
                     sbucket = by_sub_ded.get(sid) or {"isolates": [], "exercises": []}

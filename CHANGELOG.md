@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.19.1 — 2026-12-20
+
+- **Recover ill-conditioned `unified_v21` exact Burg Cholesky factorization in float64 (`particlegan/_unified_v21/prior.py`, PR #760 by Mikkel Garcia):**
+  - When large, nearly dependent whitened Jacobians round away the `1e-3` diagonal ridge shift in float32 and raise `torch.linalg.LinAlgError`, `_burg_gram_cholesky` rebuilds the exact batch Gram matrix and Cholesky factor from the whitened Jacobian in float64 on CPU or CUDA while preserving the original `1e-3` shift, matrix orientation, normalization, autograd path, and float32 return dtypes. Well-scaled float32 batches stay on the existing path unchanged, and genuine non-finite/invalid inputs still raise `LinAlgError`.
+  - Verified with 18 CPU and opt-in CUDA regression tests (`tests/test_unified_v21_burg_precision.py`, CUDA cases marked `pytest.mark.cuda`). Archived `v0.19.0` NVIDIA L4 rev-27 Forge receipts at `28e07bfc8` remain preserved under their original source identity; this patch release does not requalify archived Forge studies.
+- **Public research portal, Hugging Face leaderboard/media sync, and evidence navigation (PR #753, #756, #757, #758, #759):**
+  - Synced the Hugging Face dataset (`HyperGAN/particlegan-forge-evidence`) and interactive leaderboard Space (`HyperGAN/particlegan-leaderboard`) for `unified-v21` including actual-training GIFs, and added the `unified_v22` direction report (`reports/unified-v22-direction-2026-12-18.md`).
+  - Connected working theory (`docs/theory-laws.md`), capability guides (`docs/capability-questions.json`, `reports/forge/capabilities/`), experiment pages, and measured results across README, GitHub Pages, and the Hugging Face Space; clarified sub-law probes, diagnostic experiment counts, and task roles in mixed views; kept long inline equations within mobile viewports; and added portal/guide verification tests.
+- **Main-page README animations and contributor metadata:**
+  - Regenerated the root `100gaussians.gif` illustration using the `0.19.1` default (`unified_v21`, `MoGParticlePrior(20000, σ=0.025, standardize=False)`, protocol seed 0, 7,000 updates on RTX A6000: **PASS**, `100/100` modes, `hq = 98.09%`, Mode TV `0.04735`, Sliced W1 `0.05678`, core width ratio `1.002`; archiving the 0.11.0 `unified_v11` and 0.9.0 `bispf_optimized` receipts and Git blobs).
+  - Updated the README stripes illustration to `unified-v21`'s verified canonical NVIDIA L4 `img_stripes2` training GIF (`PASS`, `2/2` modes, `hq = 100%`, receipt `d62ed0d832854039870e6f9019ef67e1`) while preserving the archived 0.9.1 BISPF throughput artifact.
+  - Added **Mikkel Garcia** alongside **Martyn Garcia** in `pyproject.toml` (`authors`) and `README.md` (`Contributors` and `Citation`).
+
 ## 0.19.0 — 2026-12-18
 
 - **Promote `unified_v21` (`DEFAULT_RECIPE = "unified_v21"`, matching `unified-v21`) as the public Five-Laws research default (`particlegan/_unified_v21/`):**

@@ -13,6 +13,11 @@
   const DEFAULT_BRANCH = "develop";
 
   const DEFAULT_THEORY_DOC = "docs/theory-laws.md";
+  const CRITIC_CAPABILITY = "resist_finite_sample_critic_memorization";
+  const EMPTY_FILTERS = {
+    family: "", capability: "", capabilityScope: "", law: "", edgeCase: "",
+    tier: "", status: "", role: "", search: "", hasGif: false,
+  };
   const DEFAULT_EPISTEMIC_EPIGRAPH =
     "We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality.";
   const DEFAULT_EPISTEMIC_NOTE =
@@ -74,6 +79,7 @@
     },
     laws: [],
     lawLookup: new Map(),
+    capabilities: new Map(),
     families: [],
     receipts: [],
     energyBenchmarks: [],
@@ -88,24 +94,15 @@
     selectedEnergyKey: null,
     activeExperimentId: null,
     expModalGifFamilies: [],
-    lbMode: "all",
-    lbSort: { key: "total_pass", dir: "desc" },
+    lbMode: "full",
+    lbSort: { key: "full_pass", dir: "desc" },
     energySort: { key: "grid100_j_to_pass", dir: "asc" },
     energyFilter: "all",
     energySearch: "",
     paretoX: "grid100_j_to_pass",
     paretoY: "occam",
     expSort: { key: "tier", dir: "asc" },
-    expFilters: {
-      family: "",
-      law: "",
-      edgeCase: "",
-      tier: "",
-      status: "",
-      role: "",
-      search: "",
-      hasGif: false,
-    },
+    expFilters: { ...EMPTY_FILTERS },
     expLimit: 100,
     gifLayout: "compare",
     gifLawFilter: "",
@@ -141,6 +138,10 @@
     return s.length > len ? s.slice(0, len) : s;
   }
 
+  function inlineCodeHtml(text) {
+    return escapeHtml(text).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  }
+
   function isLocalMode(cfg = CONFIG) {
     if (!cfg) return false;
     if (cfg.localMode) return true;
@@ -172,6 +173,16 @@
     const ref = refOverride || state.meta.gitCommit || DEFAULT_BRANCH;
     const cleaned = String(relPath || "").replace(/^\/+/, "");
     return `https://github.com/${GITHUB_REPO}/blob/${encodeURIComponent(ref)}/${cleaned}`;
+  }
+
+  function experimentReportUrl(taskId) {
+    // The unresolved problem list has entries only for a subset of the experiments.
+    return githubBlobUrl(`reports/forge/experiments/${encodeURIComponent(taskId)}.md`);
+  }
+
+  function energyReportUrl(row) {
+    // source_commit identifies the code that ran. Its report was often committed later.
+    return row.source_file ? githubBlobUrl(row.source_file) : "";
   }
 
   function pagesUrl(subPath = "") {
@@ -222,7 +233,6 @@
     if (lower === "fail" || lower === "failed") return "FAIL";
     if (lower === "blocked" || lower === "refused" || lower === "unsupported") return "blocked";
     if (lower === "incompatible") return "incompatible";
-    if (lower === "error" || lower === "timeout" || lower === "invalid" || lower === "incomplete") return "error";
     if (
       lower === "not_run" ||
       lower === "not run" ||
@@ -265,10 +275,16 @@
     return null;
   }
 
+  function statusLabel(status) {
+    const norm = normalizeStatus(status);
+    return norm === "not_run" ? "Not measured" : norm === "diag_pass" ? "Diagnostic PASS" : norm;
+  }
+
   function statusBadgeHtml(status) {
     const norm = normalizeStatus(status);
     const css = `badge-${norm.toLowerCase()}`;
-    return `<span class="badge ${escapeHtml(css)}">${escapeHtml(norm)}</span>`;
+    const label = statusLabel(norm);
+    return `<span class="badge ${escapeHtml(css)}">${escapeHtml(label)}</span>`;
   }
 
   function roleBadgeHtml(role) {
@@ -278,9 +294,9 @@
 
   function lawStatusMeta(rawStatus) {
     const s = String(rawStatus || "unrecorded").trim().toLowerCase();
-    if (s === "addressed") return { key: "addressed", icon: "✓", label: "Addressed", badgeCls: "badge-law-addressed" };
-    if (s === "partial") return { key: "partial", icon: "◐", label: "Partial", badgeCls: "badge-law-partial" };
-    if (s === "unaddressed") return { key: "unaddressed", icon: "○", label: "Unaddressed", badgeCls: "badge-law-unaddressed" };
+    if (s === "addressed") return { key: "addressed", icon: "", label: "Mechanism described", badgeCls: "badge-law-addressed" };
+    if (s === "partial") return { key: "partial", icon: "", label: "Partial mechanism", badgeCls: "badge-law-partial" };
+    if (s === "unaddressed") return { key: "unaddressed", icon: "", label: "No mechanism described", badgeCls: "badge-law-unaddressed" };
     if (s === "not_applicable") return { key: "not_applicable", icon: "—", label: "N/A", badgeCls: "badge-law-na" };
     return { key: "unrecorded", icon: "·", label: "Unrecorded", badgeCls: "badge-law-na" };
   }
@@ -438,6 +454,7 @@
             id: String(s.id).trim(),
             short_label: String(s.short_label || s.id).trim(),
             title: String(s.title || s.id).trim(),
+            capabilities: Array.isArray(s.capabilities) ? s.capabilities.map(String) : [],
             doc_anchor: String(s.doc_anchor || rawLaw.doc_anchor || "").trim(),
           }))
       : [];
@@ -467,7 +484,7 @@
     const incompatible = toInt(tierObj.incompatible ?? counts.INCOMPATIBLE ?? fam[`tier${key}_incompatible`], 0);
     const diagnostic = toInt(tierObj.diagnostic ?? tierObj.diagnostic_attempts ?? fam[`tier${key}_diagnostic`], 0);
     const notes = [];
-    if (notRun > 0) notes.push(`${notRun} not run`);
+    if (notRun > 0) notes.push(`${notRun} not measured`);
     if (blocked > 0) notes.push(`${blocked} blocked`);
     if (incompatible > 0) notes.push(`${incompatible} incompat.`);
     if (diagnostic > 0) notes.push(`${diagnostic} diag.`);
@@ -503,7 +520,7 @@
       totalObj.diagnostic ?? totalObj.diagnostic_attempts ?? rawFam.total_diagnostic,
       t1.diagnostic + t2.diagnostic + t3.diagnostic + t4.diagnostic
     );
-    if (totalNotRun > 0) totalNotes.push(`${totalNotRun} not run`);
+    if (totalNotRun > 0) totalNotes.push(`${totalNotRun} not measured`);
     if (totalBlocked > 0) totalNotes.push(`${totalBlocked} blocked`);
     if (totalIncompat > 0) totalNotes.push(`${totalIncompat} incompat.`);
     if (totalDiag > 0) totalNotes.push(`${totalDiag} diag.`);
@@ -525,7 +542,7 @@
       0
     );
     const stretchNotes = [];
-    if (toInt(stTotalObj.not_run, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.not_run, 0)} not run`);
+    if (toInt(stTotalObj.not_run, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.not_run, 0)} not measured`);
     if (toInt(stTotalObj.incompatible, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.incompatible, 0)} incompat.`);
     if (toInt(stTotalObj.diagnostic, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.diagnostic, 0)} diag.`);
 
@@ -623,6 +640,10 @@
       summary: String(rawDef.summary || ""),
       re_entry_rule: rawDef.re_entry_rule || null,
       in_full_suite: Boolean(rawDef.in_full_suite),
+      capabilities: {
+        isolates: Array.isArray(rawDef.capabilities?.isolates) ? rawDef.capabilities.isolates.map(String) : [],
+        exercises: Array.isArray(rawDef.capabilities?.exercises) ? rawDef.capabilities.exercises.map(String) : [],
+      },
       laws: Array.isArray(rawDef.laws) ? rawDef.laws.map(String).filter(Boolean) : [],
       edge_cases: Array.isArray(rawDef.edge_cases) ? rawDef.edge_cases.map(String).filter(Boolean) : [],
       intuition: String(rawDef.intuition || rawDef.summary || ""),
@@ -635,7 +656,7 @@
       mermaid: rawDef.mermaid ? String(rawDef.mermaid) : "",
       svg_relpath: rawDef.svg_relpath ? String(rawDef.svg_relpath) : null,
       svg_inline: rawDef.svg_inline ? String(rawDef.svg_inline) : null,
-      reproduction_cmd: String(rawDef.reproduction_cmd || `python -m experiments.forge probe unified-v11 --task ${taskId}`),
+      reproduction_cmd: String(rawDef.reproduction_cmd || `python -m experiments.forge alignment --details | jq '.by_task["${taskId}"]'`),
       pages_url: String(rawDef.pages_url || pagesUrl(`experiments/${taskId}/`)),
       task_config_path: rawDef.task_config_path ? String(rawDef.task_config_path) : null,
       adapter: rawDef.adapter ? String(rawDef.adapter) : "",
@@ -877,6 +898,14 @@
       }
     }
 
+    // Older datasets can have diagnostic rows without a matching definition.
+    // Preserve their declared role when opening the experiment from a row.
+    for (const { task_id, role, tier, views } of receipts) {
+      if (!taskDefinitions.has(task_id)) {
+        taskDefinitions.set(task_id, normalizeTaskDefinition({ task_id, role, tier, views }));
+      }
+    }
+
     // Optional separate media map
     const mediaMap = raw.media || raw.gifs || raw.gif_index || null;
     if (mediaMap && typeof mediaMap === "object") {
@@ -911,6 +940,7 @@
     state.receipts = receipts;
     state.energyBenchmarks = energyBenchmarks;
     state.taskDefinitions = taskDefinitions;
+    state.capabilities = normalizeCapabilities(raw.capabilities, taskDefinitions);
     state.fourLawsL4 =
       raw && typeof raw.four_laws_adherence_l4 === "object" && raw.four_laws_adherence_l4
         ? raw.four_laws_adherence_l4
@@ -931,6 +961,19 @@
   }
 
   /* ---------- Law & Pareto Pure Helpers ---------- */
+
+  function experimentCount(rows) {
+    const count = new Set(rows.map((r) => r.task_id)).size;
+    return `${count.toLocaleString()} experiment${count === 1 ? "" : "s"}`;
+  }
+
+  // Give readers one concrete question with as many direct tests to compare as possible.
+  function exampleCapability(law) {
+    return law.sub_laws.flatMap((sub) => sub.capabilities)
+      .map((id) => state.capabilities.get(id))
+      .filter((cap) => cap?.question)
+      .sort((a, b) => b.direct.length - a.direct.length)[0];
+  }
 
   function taskMatchesLaw(taskDef, lawFilterId) {
     if (!lawFilterId) return true;
@@ -956,11 +999,90 @@
     return lawId;
   }
 
+  // Use the matrix's task list even when a receipt is missing. Older exports
+  // supply only the task mappings and full-suite membership.
+  function normalizeCapabilities(raw, taskDefinitions) {
+    const capabilities = new Map();
+    const tasks = [...taskDefinitions.values()];
+    for (const cap of Array.isArray(raw) ? raw : []) {
+      if (!cap?.id) continue;
+      const id = String(cap.id);
+      const isolates = tasks.filter((t) => t.capabilities.isolates.includes(id));
+      const direct = Array.isArray(cap.active_isolating_tasks)
+        ? cap.active_isolating_tasks.map(String)
+        : isolates.filter((t) => t.in_full_suite && ["required", "stretch", "held"].includes(t.role)).map((t) => t.task_id);
+      const other = isolates.map((t) => t.task_id).filter((tid) => !direct.includes(tid));
+      const context = tasks.filter((t) => t.capabilities.exercises.includes(id)).map((t) => t.task_id);
+      const question = cap.question || (id === CRITIC_CAPABILITY ? "Can the critic generalize beyond its training examples?" : "");
+      capabilities.set(id, { id, title: String(cap.title || id), question: String(question), direct, other, context });
+    }
+    return capabilities;
+  }
+
+  function taskScope(cap, taskId) {
+    if (cap.direct.includes(taskId)) return "direct";
+    if (cap.other.includes(taskId)) return "other";
+    if (cap.context.includes(taskId)) return "context";
+    return "";
+  }
+
+  function capabilityUrl(cap, family) {
+    return pagesUrl(`capabilities/${encodeURIComponent(cap.id)}/`) + (family ? `#family-${encodeURIComponent(family.id)}` : "");
+  }
+
+  function directResults(cap, family) {
+    const rows = cap.direct.map((id) => {
+      const receipt = state.receipts.find((r) => r.task_id === id && r.family_id === family.id &&
+        (!family.candidateId || r.candidate_id === family.candidateId) &&
+        (!family.sourceHash || r.source_hash === family.sourceHash) &&
+        (!family.recipeHash || r.recipe_hash === family.recipeHash) &&
+        (!family.cohortAnchor || r.cohort === family.cohortAnchor));
+      // Diagnostic annotations on a receipt do not change its selected grade.
+      const status = normalizeStatus(receipt?.recorded_status || receipt?.status);
+      return { id, receipt, status };
+    });
+    if (!rows.length) return { rows, label: "No active direct test" };
+    if (rows.every(({ status }) => status !== "PASS" && status !== "FAIL")) {
+      return { rows, label: "No measured result" };
+    }
+    const passed = rows.filter(({ status }) => status === "PASS").length;
+    const label = `${passed} of ${rows.length} direct test${rows.length === 1 ? "" : "s"} passed`;
+    return { rows, label };
+  }
+
+  // The interpretation in the guide belongs to this attempt. The final
+  // measurements illustrate its three-check grade, never replace it.
+  function conditionalMisses(receipt) {
+    if (receipt?.attempt_id !== "714c06be0ae94f68a24fa9e4ebf3e928" || receipt.status !== "FAIL") return "";
+    const fid = toNullableNum(receipt.metrics?.arm_b_feature_fid);
+    const ratio = toNullableNum(receipt.metrics?.arm_b_r_v);
+    if (fid == null || ratio == null) return "";
+    return `The large critic passed. The small critic on 256 fixed examples missed two limits. ` +
+      `Final feature FID was ${fid.toFixed(2)} (limit 55) and its overfitting ratio (r_v) was ${ratio.toFixed(3)} (limit 0.55).`;
+  }
+
   const COHORT_PALETTE = ["#4f46e5", "#0284c7", "#059669", "#d97706", "#db2777", "#7c3aed", "#0d9488"];
 
+  function isEnergyStudy(row) {
+    return String(row.evidence_scope || "").includes("study");
+  }
+
+  function energySourceLabel(row) {
+    return isEnergyStudy(row) ? "Study record" : "Receipt summary";
+  }
+
+  function energyLinkLabel(row) {
+    return isEnergyStudy(row) ? "Study JSON" : "Example receipt";
+  }
+
+  function energySourceCounts(rows) {
+    const studies = rows.filter(isEnergyStudy).length;
+    const receipts = rows.length - studies;
+    return `${studies} ${studies === 1 ? "study record" : "study records"} · ${receipts} ${receipts === 1 ? "receipt summary" : "receipt summaries"}`;
+  }
+
   function energyRowPriority(row) {
-    const scope = String(row.evidence_scope || "");
-    const isStudy = scope.includes("study") ? 1 : 0;
+    const isStudy = isEnergyStudy(row) ? 1 : 0;
     const filled =
       (row.r256_joules_per_step != null ? 1 : 0) +
       (row.r256_ms_per_step != null ? 1 : 0) +
@@ -982,7 +1104,7 @@
 
     // When both a dedicated study benchmark and receipt-aggregated row exist for the
     // exact same (candidate_id, hardware_gpu, contended), plot the richer study benchmark
-    // once rather than double-plotting the same candidate on "All Cohorts".
+    // once when the reader selects "All records".
     for (const row of rows || []) {
       const x = row[xKey];
       if (x == null || !Number.isFinite(x)) continue;
@@ -1139,7 +1261,9 @@
       $("prov-git-commit").title = m.gitCommit || "";
     }
     if ($("prov-view")) {
-      $("prov-view").textContent = m.viewRevision != null ? `${m.view} rev ${m.viewRevision}` : m.view;
+      const current = m.declaredViewRevisions[m.view];
+      $("prov-view").textContent = m.view + (m.viewRevision != null ? ` rev ${m.viewRevision}` : "")
+        + (current != null && current !== m.viewRevision ? ` · declared rev ${current}` : "");
     }
     if ($("prov-updated")) {
       $("prov-updated").textContent = m.generatedAt ? m.generatedAt.replace("T", " ").replace("Z", " UTC") : "—";
@@ -1162,6 +1286,16 @@
     const famCount = state.families.length;
     const gifCount = state.receipts.filter((r) => Boolean(r.gif_path)).length;
     const distinctTasks = new Set(state.receipts.map((r) => r.task_id)).size;
+    const critic = state.capabilities.get(CRITIC_CAPABILITY);
+    const unified = state.families.find((f) => f.id === "unified");
+    const button = $("critic-results");
+    button.classList.toggle("hidden", !critic || !unified);
+    if (critic && unified) {
+      const result = directResults(critic, unified).label;
+      button.innerHTML = `<span>Explore ${escapeHtml(unified.candidateId || unified.label)}</span> <span>${escapeHtml(result)} →</span>`;
+      button.dataset.capabilityJump = critic.id;
+      button.dataset.family = unified.id;
+    }
 
     const heldDistinct = m.heldTests ?? new Set(state.receipts.filter((r) => r.role === "held").map((r) => r.task_id)).size;
     const removedDistinct = m.removedTests ?? new Set(state.receipts.filter((r) => r.role === "removed").map((r) => r.task_id)).size;
@@ -1173,57 +1307,32 @@
     $("kpi-view-reqs").textContent = m.countedViewReqs != null ? String(m.countedViewReqs) : "—";
     $("kpi-view-reqs-sub").textContent =
       m.distinctRequiredTests != null
-        ? `Across ${m.distinctRequiredTests} distinct required tests`
+        ? `${m.distinctRequiredTests} distinct tests · shared tests count once per view`
         : "Counted view requirements (shared tests counted per view)";
 
     $("kpi-full-suite").textContent = String(m.fullSuiteTotal ?? 69);
-    $("kpi-full-suite-sub").textContent = m.fullSuiteList
-      ? `${m.fullSuiteList}${m.fullSuiteSha256 ? ` · ${shortHash(m.fullSuiteSha256, 8)}` : ""}`
-      : "Fixed test list · failures included";
+    $("kpi-full-suite-sub").textContent = "Fixed list · each test counts once, including failures";
 
     $("kpi-stretch").textContent = m.stretchAssignments != null ? String(m.stretchAssignments) : String(stretchDistinct || "—");
     $("kpi-stretch-sub").textContent = stretchDistinct
       ? `${stretchDistinct} distinct stretch tests · same protocol`
       : "Extra-credit & frontier tasks";
 
-    $("kpi-held").textContent = `${heldDistinct} held · ${removedDistinct} rem.`;
+    $("kpi-held").textContent = `${heldDistinct} held · ${removedDistinct} removed`;
     $("kpi-held-sub").textContent =
       m.heldAssignments != null && m.removedAssignments != null
-        ? `${m.heldAssignments} held + ${m.removedAssignments} removed view assignments · visible in full-suite`
-        : "Excluded from tier counts; failures remain in full-suite";
+        ? `${m.heldAssignments} held + ${m.removedAssignments} removed view assignments`
+        : "Excluded from required totals";
 
-    $("kpi-receipts").textContent = `${state.receipts.length.toLocaleString()} / ${gifCount}`;
-    $("kpi-receipts-sub").textContent =
-      m.backfillAttempted != null && m.backfillTotal != null
-        ? `${distinctTasks} tasks · backfill ${m.backfillAttempted}/${m.backfillTotal} attempts`
-        : `${distinctTasks} tasks · ${gifCount} with published GIFs`;
+    $("kpi-receipts").textContent = state.receipts.length.toLocaleString();
+    $("kpi-receipts-sub").textContent = `${famCount} families · ${distinctTasks} tasks including diagnostics · ${gifCount} GIFs`;
 
-    const uncontendedEnergy = state.energyBenchmarks.filter((row) => row.contended !== true);
-    const pool = uncontendedEnergy.length > 0 ? uncontendedEnergy : state.energyBenchmarks;
-    const withGrid = pool.filter((row) => row.grid100_j_to_pass != null);
-    const withRing = pool.filter((row) => row.ring16_j_to_pass != null);
-    const withR256 = pool.filter((row) => row.r256_joules_per_step != null);
-    if (withGrid.length > 0) {
-      const bestGrid = [...withGrid].sort((a, b) => a.grid100_j_to_pass - b.grid100_j_to_pass)[0];
-      const bestR256 =
-        withR256.length > 0 ? [...withR256].sort((a, b) => a.r256_joules_per_step - b.r256_joules_per_step)[0] : null;
-      $("kpi-energy").textContent = formatJoules(bestGrid.grid100_j_to_pass);
-      $("kpi-energy-sub").textContent =
-        `${bestGrid.candidate_id} (grid100)` +
-        (bestR256 ? ` · min r256 ${formatNum(bestR256.r256_joules_per_step, 2)} J/step` : "") +
-        ` · ${state.energyBenchmarks.length} cohort rows`;
-    } else if (withRing.length > 0) {
-      const bestRing = [...withRing].sort((a, b) => a.ring16_j_to_pass - b.ring16_j_to_pass)[0];
-      $("kpi-energy").textContent = formatJoules(bestRing.ring16_j_to_pass);
-      $("kpi-energy-sub").textContent = `${bestRing.candidate_id} (ring16) · ${state.energyBenchmarks.length} cohort rows`;
-    } else if (withR256.length > 0) {
-      const bestR256 = [...withR256].sort((a, b) => a.r256_joules_per_step - b.r256_joules_per_step)[0];
-      $("kpi-energy").textContent = `${formatNum(bestR256.r256_joules_per_step, 2)} J/step`;
-      $("kpi-energy-sub").textContent = `${bestR256.candidate_id} (r256) · ${state.energyBenchmarks.length} cohort rows`;
-    } else {
-      $("kpi-energy").textContent = "—";
-      $("kpi-energy-sub").textContent = "Hardware NVML · no energy rows loaded";
-    }
+    // A minimum across different GPUs and workloads would imply a comparison we cannot make.
+    const sources = energySourceCounts(state.energyBenchmarks);
+    $("kpi-energy").textContent = String(state.energyBenchmarks.length);
+    $("kpi-energy-sub").textContent = sources;
+    $("energy-sources").textContent = sources +
+      ". Select Study records to match the Research Portal. A receipt summary groups individual runs and can cover the same recipe and GPU as a study.";
 
     if (m.caveats && m.caveats.length > 0) {
       $("caveat-list").innerHTML = m.caveats.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
@@ -1266,11 +1375,13 @@
         const staleBadge = f.stale
           ? `<span class="badge badge-stale" title="Recorded source measurement is stale; no current qualification">stale</span>`
           : "";
-        const recipeLabel = f.selectedRecipe && f.selectedRecipe !== f.label ? `<code>${escapeHtml(f.selectedRecipe)}</code>` : "";
+        const recipe = f.candidateId || f.selectedRecipe;
+        const recipeLabel = recipe && recipe !== f.label ? `<code>${escapeHtml(recipe)}</code>` : "";
         const sourcePill = f.sourceHash
           ? `<code title="Source hash: ${escapeHtml(f.sourceHash)}">src:${escapeHtml(shortHash(f.sourceHash, 8))}</code>`
           : "";
         const tuningText = [f.qualificationNote, f.tuningBudget].filter(Boolean).join(" · ") || "—";
+        const other = Object.entries(f.fullOtherBreakdown || {}).map(([status, n]) => `${n} ${status}`).join(" · ");
 
         return `
           <tr class="clickable ${selectedCls}" data-family-id="${escapeHtml(f.id)}">
@@ -1283,12 +1394,12 @@
             <td data-col-group="tiers" class="num">${ratioCellHtml(f.t3.pass, f.t3.total, f.t3.notes)}</td>
             <td data-col-group="tiers" class="num">${ratioCellHtml(f.t4.pass, f.t4.total, f.t4.notes)}</td>
             <td data-col-group="tiers" class="num">${ratioCellHtml(f.total_pass, f.total_req, f.totalNotes)}</td>
-            <td data-col-group="full" class="num"><span class="badge badge-pass">${f.full_pass}</span></td>
+            <td data-col-group="full" class="num"><span class="badge badge-pass">${f.full_pass}/${f.full_total}</span></td>
             <td data-col-group="full" class="num"><span class="badge ${f.full_fail > 0 ? "badge-fail" : "badge-muted"}">${f.full_fail}</span></td>
             <td data-col-group="full" class="num">${f.full_not_measured}</td>
-            <td data-col-group="full" class="num">${f.full_other}</td>
+            <td data-col-group="full" class="num">${escapeHtml(other || f.full_other)}</td>
             <td data-col-group="stretch" class="num">${ratioCellHtml(f.stretch_pass, f.stretch_total, f.stretchNotes)}</td>
-            <td data-col-group="full" class="tuning-cell">${escapeHtml(tuningText)}</td>
+            <td data-col-group="full" class="tuning-cell"><details><summary>Policy and budget</summary>${escapeHtml(tuningText)}</details></td>
           </tr>
         `;
       })
@@ -1304,10 +1415,8 @@
       return;
     }
     card.classList.remove("hidden");
-    $("fd-title").textContent = `${fam.label} (${fam.id})`;
-    $("fd-subtitle").textContent = fam.selectedRecipe
-      ? `Selected recipe: ${fam.selectedRecipe}`
-      : "Selected family cohort";
+    $("fd-title").textContent = `${fam.label} · ${fam.candidateId || fam.id}`;
+    $("fd-subtitle").textContent = fam.staleNote || "Selected family cohort";
     $("fd-page-link").href = githubBlobUrl(fam.pagePath);
     if ($("fd-portal-link")) $("fd-portal-link").href = fam.pagesUrl;
 
@@ -1324,7 +1433,7 @@
         `Full-Suite (${fam.full_total || state.meta.fullSuiteTotal})`,
         `${fam.full_pass} PASS · ${fam.full_fail} FAIL · ${fam.full_not_measured} not measured · ${fam.full_other} other`,
       ],
-      ["Held / Not Counted", heldSummary],
+      ["Outside required tiers (including stretch)", heldSummary],
       ["Qualification", fam.qualificationNote || fam.staleNote || "See family report"],
       ["Tuning Budget", fam.tuningBudget || "—"],
     ];
@@ -1392,10 +1501,10 @@
     }
 
     // Dynamic Law Summary Cards
-    const allDefs = [...state.taskDefinitions.values()];
     cardsGrid.innerHTML = state.laws
       .map((law) => {
-        const taggedTasks = allDefs.filter((td) => taskMatchesLaw(td, law.id));
+        const rows = state.receipts.filter((r) => taskMatchesLaw(state.taskDefinitions.get(r.task_id), law.id));
+        const example = exampleCapability(law);
         const subChips = law.sub_laws
           .map(
             (sub) =>
@@ -1411,11 +1520,14 @@
               <h4 class="law-card-title">${escapeHtml(law.short_label)} · ${escapeHtml(law.title)}</h4>
               <a href="${escapeHtml(docUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" title="Read specification">Spec ↗</a>
             </div>
-            <p class="law-card-question">${escapeHtml(law.question)}</p>
+            ${example ? `
+              <p class="law-card-question">Example · <a href="${escapeHtml(capabilityUrl(example))}" target="_blank" rel="noopener noreferrer">${escapeHtml(example.question)} ↗</a></p>
+              <details class="law-card-question"><summary>Full research question</summary>${escapeHtml(law.question)}</details>
+            ` : `<p class="law-card-question">${escapeHtml(law.question)}</p>`}
             ${subChips ? `<div class="law-sub-chips">${subChips}</div>` : ""}
             <div class="law-card-foot">
-              <span>${taggedTasks.length} tagged experiment${taggedTasks.length === 1 ? "" : "s"}</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-filter-law-jump="${escapeHtml(law.id)}">Filter Explorer →</button>
+              <span>${experimentCount(rows)}</span>
+              <button type="button" class="btn btn-ghost btn-sm" data-filter-law-jump="${escapeHtml(law.id)}">View in explorer →</button>
             </div>
           </article>
         `;
@@ -1446,7 +1558,6 @@
               state.selectedLawCell.lawId === law.id
                 ? "active-cell"
                 : "";
-            const mechPreview = entry && entry.mechanism ? entry.mechanism : entry && entry.how_it_works ? entry.how_it_works : "Click to inspect";
             return `
               <td class="heatmap-td">
                 <button
@@ -1454,9 +1565,11 @@
                   class="heatmap-cell status-${escapeHtml(meta.key)} ${active}"
                   data-law-cell-family="${escapeHtml(fam.id)}"
                   data-law-cell-law="${escapeHtml(law.id)}"
+                  aria-expanded="${Boolean(active)}"
+                  aria-controls="law-cell-drawer"
                 >
                   <span class="heatmap-cell-status">${meta.icon} ${escapeHtml(meta.label)}</span>
-                  <span class="heatmap-cell-mech">${escapeHtml(mechPreview)}</span>
+                  <span class="heatmap-cell-mech">Inspect evidence →</span>
                 </button>
               </td>`;
           })
@@ -1535,7 +1648,7 @@
     const descEl = $("four-laws-l4-desc");
     if (descEl) {
       const viewLabel = fl.view_id || (activeVer === "v2" ? "four-laws-adherence-v2" : "four-laws-adherence-v1");
-      descEl.innerHTML = `Matched ${escapeHtml(fl.hardware_gpu || "NVIDIA L4")} hardware cohort (<code>${escapeHtml(viewLabel)}</code>, protocol seed 0, unchanged recipes; research diagnostic telemetry only — separate from ordinary selected-cohort qualification).`;
+      descEl.innerHTML = `These diagnostic tests use unchanged recipes on ${escapeHtml(fl.hardware_gpu || "NVIDIA L4")} with seed 0 (<code>${escapeHtml(viewLabel)}</code>). They stay separate from ordinary qualification.`;
     }
 
     const probes = Array.isArray(fl.probes) ? fl.probes : [];
@@ -1558,7 +1671,7 @@
               <td class="num"><span class="badge badge-blocked">BLOCKED</span></td>
               <td class="num"><span class="badge badge-blocked">${escapeHtml(bgTxt)}</span></td>
               <td class="num">—</td>
-              <td colspan="${Math.max(1, probes.length)}" class="muted">Statically blocked (${escapeHtml(r.blocked_reason || "contract")})</td>
+              <td colspan="${Math.max(1, probes.length)}" class="muted"><span class="blocked-reason">Statically blocked (${escapeHtml(r.blocked_reason || "contract")})</span></td>
             </tr>
           `;
         }
@@ -1639,20 +1752,37 @@
     const entry = fam.law_mechanisms && fam.law_mechanisms[law.id];
     const meta = lawStatusMeta(entry ? entry.status : "unrecorded");
 
-    $("lcd-title").innerHTML = `${escapeHtml(fam.label)} × ${escapeHtml(law.short_label)}: ${escapeHtml(law.title)} <span class="badge ${meta.badgeCls}">${meta.icon} ${escapeHtml(meta.label)}</span>`;
-    $("lcd-subtitle").textContent = law.question || `Candidate: ${fam.candidateId || fam.id}`;
+    $("lcd-title").innerHTML = `${escapeHtml(fam.candidateId || fam.label)} × ${escapeHtml(law.short_label)} · ${escapeHtml(law.title)} <span class="badge ${meta.badgeCls}">${meta.icon} ${escapeHtml(meta.label)}</span>`;
+    $("lcd-subtitle").textContent = fam.candidateId === "unified-v21" && law.id === "law2" && entry?.status === "addressed"
+      ? "Unified limits how sharply the critic’s score changes as a sample moves. The tests check whether its feedback still helps on unfamiliar samples."
+      : law.question;
+    const questions = law.sub_laws.flatMap((sub) => sub.capabilities.map((id) => {
+      const cap = state.capabilities.get(id);
+      if (!cap) return "";
+      return `<li class="capability-result">
+        <div>${escapeHtml(sub.short_label)} · ${escapeHtml(cap.question || cap.title)}</div>
+        <div class="capability-links">
+          ${cap.question ? `<span>${escapeHtml(cap.title)}</span>` : ""}
+          <button type="button" class="btn btn-sm" data-capability-jump="${escapeHtml(id)}" data-family="${escapeHtml(fam.id)}">${escapeHtml(directResults(cap, fam).label)} →</button>
+        </div>
+      </li>`;
+    })).join("");
+    $("lcd-capabilities").classList.toggle("hidden", !questions);
+    $("lcd-capabilities").innerHTML = `<h4>How did ${escapeHtml(fam.candidateId || fam.label)} do on each capability?</h4>
+      <p>Open a count for the tests and their measurements.${fam.stale ? " These results use an older source." : ""}</p>
+      <ul>${questions}</ul>`;
 
     const boxes = [
       ["Mechanism", (entry && entry.mechanism) || "Not explicitly documented for this family snapshot."],
-      ["How It Works (Plain English)", (entry && entry.how_it_works) || "See the family formulation card or report for detailed mechanics."],
-      ["Known Limits & Honest Failure Modes", (entry && entry.known_limits) || "No additional known limits recorded in this snapshot."],
+      ["Implementation", (entry && entry.how_it_works) || "See the family formulation or report."],
+      ["Known limits", (entry && entry.known_limits) || "No additional known limits recorded in this snapshot."],
     ];
     $("lcd-body").innerHTML = boxes
       .map(
         ([label, val]) => `
         <div class="meta-box">
           <div class="meta-box-label">${escapeHtml(label)}</div>
-          <div class="meta-box-value">${escapeHtml(val)}</div>
+          <div class="meta-box-value">${inlineCodeHtml(val)}</div>
         </div>`
       )
       .join("");
@@ -1793,8 +1923,8 @@
     const q = state.energySearch.trim().toLowerCase();
     return state.energyBenchmarks.filter((row) => {
       if (state.energyFilter === "uncontended" && row.contended !== false) return false;
-      if (state.energyFilter === "study" && !row.evidence_scope.includes("study")) return false;
-      if (state.energyFilter === "receipt" && row.evidence_scope.includes("study")) return false;
+      if (state.energyFilter === "study" && !isEnergyStudy(row)) return false;
+      if (state.energyFilter === "receipt" && isEnergyStudy(row)) return false;
       if (q) {
         const hay = `${row.candidate_id} ${row.family_id} ${row.optimizer_family} ${row.hardware_gpu} ${row.source_file} ${row.evidence_scope} ${row.source_commit}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1835,8 +1965,8 @@
     if (subEl) {
       subEl.textContent =
         state.paretoY === "full_suite"
-          ? "Y-axis matches each benchmark row's family full-suite pass rate (separate screening cohort). GPU & contention cohorts remain separated."
-          : "Y-axis shows each row's committed Occam Suite Pass % vs. hardware NVML cost. Each GPU & contention cohort is colored and frontier-traced separately.";
+          ? "Height shows the selected recipe’s full-suite pass rate for that family. The energy record can come from a different recipe or run. Each line groups points by GPU and load."
+          : "Height shows the share of executed Occam tests that passed. Within each GPU and load group, points near the top left combine higher pass rates with lower cost.";
     }
 
     if (points.length === 0) {
@@ -2090,7 +2220,7 @@
       return cmp !== 0 ? cmp : a.candidate_id.localeCompare(b.candidate_id);
     });
 
-    $("energy-count").textContent = `${sorted.length} / ${state.energyBenchmarks.length} benchmarks`;
+    $("energy-count").textContent = `${sorted.length} / ${state.energyBenchmarks.length} records`;
 
     if (sorted.length === 0) {
       tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">No hardware energy benchmark rows match the current filter.</td></tr>`;
@@ -2115,7 +2245,7 @@
             ? `<span class="badge badge-contended">contended</span>`
             : `<span class="badge badge-muted">unknown</span>`;
         const sourceLink = row.source_file
-          ? `<a href="${escapeHtml(githubBlobUrl(row.source_file, row.source_commit || null))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><code>${escapeHtml(row.source_file.split("/").pop())}</code></a>`
+          ? `<a href="${escapeHtml(energyReportUrl(row))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${energyLinkLabel(row)} ↗</a>`
           : "—";
         const commitPill = row.source_commit ? `<code>${escapeHtml(shortHash(row.source_commit, 8))}</code>` : "";
 
@@ -2146,7 +2276,7 @@
               <div style="margin-top:3px">${contendBadge}</div>
             </td>
             <td>
-              <div><span class="badge badge-required">${escapeHtml(row.evidence_scope)}</span></div>
+              <div><span class="badge badge-required">${escapeHtml(energySourceLabel(row))}</span></div>
               <div class="family-meta">${sourceLink} ${commitPill}</div>
             </td>
           </tr>
@@ -2165,10 +2295,11 @@
     }
     card.classList.remove("hidden");
     $("ed-title").textContent = `${row.candidate_id} · Energy Telemetry`;
-    $("ed-subtitle").textContent = `${row.optimizer_family || "—"} · ${row.hardware_gpu || "GPU unrecorded"} · ${row.evidence_scope}`;
+    $("ed-subtitle").textContent = `${row.optimizer_family || "—"} · ${row.hardware_gpu || "GPU unrecorded"} · ${energySourceLabel(row)}`;
     const srcBtn = $("ed-source-link");
     if (row.source_file) {
-      srcBtn.href = githubBlobUrl(row.source_file, row.source_commit || null);
+      srcBtn.href = energyReportUrl(row);
+      srcBtn.textContent = energyLinkLabel(row) + " ↗";
       srcBtn.classList.remove("hidden");
     } else {
       srcBtn.classList.add("hidden");
@@ -2196,7 +2327,9 @@
         ? [["staggered100 J-to-PASS", `${formatJoules(row.staggered100_j_to_pass)} (@ step ${row.staggered100_first_pass_step ?? "—"})`]]
         : []),
       ["Suite Pass (Occam)", row.occam_pass != null && row.occam_executed != null ? `${row.occam_pass} / ${row.occam_executed}` : "— (not in committed readout)"],
-      ["Source Commit", row.source_commit || "—"],
+      ["Run source commit", row.source_commit || "—"],
+      ["Publication commit", state.meta.gitCommit || "—"],
+      ["Evidence scope", row.evidence_scope || "—"],
       ["Source File", row.source_file || "—"],
       ["Evidence Scope", row.evidence_scope || "—"],
     ];
@@ -2244,9 +2377,17 @@
       const prevFam = state.expFilters.family;
       famSelect.innerHTML =
         `<option value="">All families (${state.families.length})</option>` +
-        state.families.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`).join("");
+        state.families.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}${f.candidateId ? ` · ${escapeHtml(f.candidateId)}` : ""}</option>`).join("");
       famSelect.value = prevFam;
     }
+
+    const capSelect = $("filter-capability");
+    capSelect.disabled = !state.capabilities.size;
+    capSelect.innerHTML = `<option value="">All capabilities</option>` +
+      [...state.capabilities.values()].map((cap) =>
+        `<option value="${escapeHtml(cap.id)}">${escapeHtml([cap.question, cap.title].filter(Boolean).join(" · "))}</option>`
+      ).join("");
+    capSelect.value = state.expFilters.capability;
 
     const lawHtml = buildLawFilterOptionsHtml();
     const lawSelect = $("filter-law");
@@ -2274,9 +2415,22 @@
     }
   }
 
+  function selectedCapability() {
+    const { capability, search } = state.expFilters;
+    if (capability) return state.capabilities.get(capability);
+    const q = search.trim().toLowerCase();
+    return q && [...state.capabilities.values()].find((cap) =>
+      [cap.id, cap.title, cap.question].some((term) => term.toLowerCase() === q)
+    );
+  }
+
   function getFilteredReceipts() {
     const f = state.expFilters;
     const q = f.search.trim().toLowerCase();
+    const cap = selectedCapability();
+    const matchingCaps = q ? [...state.capabilities.values()].filter((c) =>
+      `${c.id} ${c.title} ${c.question}`.toLowerCase().includes(q)
+    ) : [];
     return state.receipts.filter((r) => {
       if (f.family && r.family_id !== f.family) return false;
       if (f.tier && String(r.tier) !== f.tier) return false;
@@ -2284,15 +2438,58 @@
       if (f.role && r.role !== f.role) return false;
       if (f.hasGif && !r.gif_path) return false;
       const def = state.taskDefinitions.get(r.task_id);
+      if (cap) {
+        const scope = taskScope(cap, r.task_id);
+        if (!scope || (f.capabilityScope && scope !== f.capabilityScope)) return false;
+      }
       if (f.law && !taskMatchesLaw(def, f.law)) return false;
       if (f.edgeCase && (!def || !Array.isArray(def.edge_cases) || !def.edge_cases.includes(f.edgeCase))) return false;
-      if (q) {
+      if (q && !matchingCaps.some((c) => taskScope(c, r.task_id))) {
         const extra = def ? `${def.title} ${(def.laws || []).join(" ")} ${(def.edge_cases || []).join(" ")} ${def.intuition || ""}` : "";
         const hay = `${r.task_id} ${r.family_id} ${r.family_label} ${r.candidate_id} ${r.status} ${r.role} ${r.reason} ${r.recipe_hash} ${r.source_hash} ${r.attempt_id} ${extra}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+  }
+
+  const SCOPE_LABELS = { direct: "Direct", context: "Contextual", other: "Outside matrix" };
+
+  function measurementLink(receipt, family) {
+    if (!receipt?.cohort || !family) return "";
+    const anchor = `${receipt.cohort}-experiment-${receipt.task_id}`;
+    const url = `${githubBlobUrl(family.pagePath)}#${encodeURIComponent(anchor)}`;
+    const label = ["PASS", "FAIL"].includes(normalizeStatus(receipt.recorded_status || receipt.status))
+      ? "Recorded result" : "View report";
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+  }
+
+  function capabilitySummaryHtml(cap, family) {
+    const heading = `<h3>${escapeHtml(cap.question || cap.title)}</h3>
+      <p><a href="${escapeHtml(capabilityUrl(cap, family))}" target="_blank" rel="noopener noreferrer">${escapeHtml(cap.title)} ↗</a></p>`;
+    const counts = `${cap.direct.length} direct · ${cap.context.length} contextual` +
+      (cap.other.length ? ` · ${cap.other.length} isolating tests outside the matrix` : "");
+    const scope = `<p>${counts}. The matrix counts direct tests only. A contextual test can pass for other reasons.</p>`;
+    if (!family) return heading + scope + "<p>Choose a family to see which tests its recipe passed.</p>";
+
+    const { rows, label } = directResults(cap, family);
+    const results = rows.map(({ id, receipt, status }) => {
+      const title = state.taskDefinitions.get(id)?.title || id;
+      const misses = status === "FAIL" ? conditionalMisses(receipt) : "";
+      const question = " The test required three consecutive passing checks at the end. Why did the small critic struggle when it also received a condition?";
+      return `<li class="capability-result">
+        <div class="capability-links">
+          ${receipt ? statusBadgeHtml(status) : "No receipt"}
+          <button type="button" class="task-link-btn" data-open-experiment="${escapeHtml(id)}">${escapeHtml(title)}</button>
+          ${measurementLink(receipt, family)}
+        </div>
+        ${misses ? `<p>${escapeHtml(misses + question)}</p>` : ""}
+      </li>`;
+    }).join("");
+    return `${heading}
+      <h4>${escapeHtml(family.candidateId || family.label)} · ${label}${family.stale ? " · older source" : ""}</h4>
+      <ul>${results}</ul>${scope}
+      <p class="muted">Additional filters narrow the table below. The count includes every direct test.</p>`;
   }
 
   function renderExplorer() {
@@ -2307,6 +2504,12 @@
       }
     });
 
+    const cap = selectedCapability();
+    const summary = $("capability-summary");
+    summary.classList.toggle("hidden", !cap);
+    summary.innerHTML = cap ? capabilitySummaryHtml(cap, state.families.find((f) => f.id === state.expFilters.family)) : "";
+    $("filter-capability-scope").disabled = !cap;
+    if (!cap) $("filter-capability-scope").value = state.expFilters.capabilityScope = "";
     const filtered = getFilteredReceipts();
     const sorted = [...filtered].sort((a, b) => {
       const k = state.expSort.key;
@@ -2321,7 +2524,7 @@
       return cmp !== 0 ? cmp : a.task_id.localeCompare(b.task_id);
     });
 
-    $("explorer-count").textContent = `${sorted.length.toLocaleString()} / ${state.receipts.length.toLocaleString()} receipts`;
+    $("explorer-count").textContent = `${experimentCount(sorted)} · ${sorted.length.toLocaleString()} of ${state.receipts.length.toLocaleString()} rows`;
 
     if (sorted.length === 0) {
       tbody.innerHTML = `<tr><td colspan="8" class="empty-cell">No receipts match the current filters.</td></tr>`;
@@ -2358,13 +2561,14 @@
                 <code>${escapeHtml(r.task_id)}</code>
                 ${def && def.title && def.title !== r.task_id ? `<span class="task-link-title">${escapeHtml(def.title)}</span>` : ""}
               </button>
+              ${cap ? `<span class="badge badge-muted">${SCOPE_LABELS[taskScope(cap, r.task_id)]}</span>` : ""}
               ${lawTags}
             </td>
+            <td>${statusBadgeHtml(r.status)}</td>
             <td><strong>${escapeHtml(r.family_label)}</strong></td>
             <td class="num">${r.tier > 0 ? `T${r.tier}` : "—"}</td>
             <td>${roleBadgeHtml(r.role)}</td>
-            <td>${statusBadgeHtml(r.status)}</td>
-            <td class="reason-cell">${escapeHtml(r.reason || "—")}</td>
+            <td class="reason-cell">${escapeHtml(conditionalMisses(r) || r.reason || "—")}</td>
             <td>${provPills.length ? `<code>${escapeHtml(provPills.join(" · "))}</code>` : "—"}</td>
             <td class="num">${gifBtn}</td>
           </tr>
@@ -2388,12 +2592,14 @@
     }
     card.classList.remove("hidden");
     $("rd-title").textContent = `${r.task_id} · ${r.family_label}`;
-    $("rd-subtitle").textContent = `Tier ${r.tier || "—"} · ${r.role} · ${r.status}`;
+    $("rd-subtitle").textContent = `Tier ${r.tier || "—"} · ${r.role} · ${statusLabel(r.status)}`;
 
     const def = state.taskDefinitions.get(r.task_id);
     const gifUrl = r.gif_path ? hfResolveUrl(r.gif_path) : null;
+    const family = state.families.find((f) => f.id === r.family_id);
     const metaPairs = [
-      ["Status", r.recorded_status && r.recorded_status !== r.status ? `${r.status} (recorded: ${r.recorded_status})` : r.status],
+      ["Selected result", r.recorded_status || statusLabel(r.status)],
+      ...(r.status === "diag_pass" ? [["Separate diagnostic", "PASS · excluded from qualification"]] : []),
       ["Role / Tier", `${r.role} · Tier ${r.tier || "—"}`],
       ["Candidate ID", r.candidate_id || "—"],
       ["Attempt ID", r.attempt_id || "—"],
@@ -2426,7 +2632,7 @@
       metaPairs.push(["Re-entry Rule", def.re_entry_rule]);
     }
 
-    let html =
+    let html = measurementLink(r, family) +
       `<div class="detail-meta-grid">` +
       metaPairs
         .map(
@@ -2721,7 +2927,7 @@
     const famOptions = ranked
       .map((f, idx) => {
         const rec = receiptByFam.get(f.id);
-        const st = rec ? rec.status : "not_run";
+        const st = statusLabel(rec?.status);
         const gifDot = rec && rec.gif_path ? "● " : "○ ";
         const score = `${f.full_pass}/${f.full_total}`;
         return `<option value="${escapeHtml(f.id)}">${escapeHtml(`${gifDot}#${idx + 1} ${f.label} (${score}) · ${st}`)}</option>`;
@@ -2753,7 +2959,7 @@
 
   function renderGifCard(family, receipt, taskIdOverride = null, { rank = null, slotTag = null } = {}) {
     const taskId = taskIdOverride || state.gifTask;
-    const statusHtml = receipt ? statusBadgeHtml(receipt.status) : `<span class="badge badge-not_run">not_run</span>`;
+    const statusHtml = statusBadgeHtml(receipt?.status);
     const rawGifUrl = receipt && receipt.gif_path ? hfResolveUrl(receipt.gif_path) : null;
     const displayUrl = receipt && receipt.gif_path ? gifDisplayUrl(receipt.gif_path) : null;
     const famPage = githubBlobUrl(family.pagePath);
@@ -2770,7 +2976,7 @@
          </div>`
       : `<div class="gif-placeholder">
            <strong>No training GIF published yet</strong>
-           <span>Recorded status for <code>${escapeHtml(taskId)}</code>: ${escapeHtml(receipt ? receipt.status : "not_run")}.</span>
+           <span><code>${escapeHtml(taskId)}</code> · ${escapeHtml(statusLabel(receipt?.status))}</span>
            ${receipt && receipt.reason ? `<div style="margin-top:6px">${escapeHtml(receipt.reason)}</div>` : ""}
          </div>`;
 
@@ -2877,7 +3083,7 @@
     $("gif-lb-task-id").textContent = `${taskId} · ${index + 1}/${familyIds.length}`;
     const prov = formatGifProvenance(rec);
     $("gif-lb-badges").innerHTML = [
-      rec ? statusBadgeHtml(rec.status) : `<span class="badge badge-not_run">not_run</span>`,
+      statusBadgeHtml(rec?.status),
       `<span class="badge badge-required">Full-Suite ${fam.full_pass}/${fam.full_total}</span>`,
       prov ? `<span class="badge badge-muted">${escapeHtml(prov)}</span>` : "",
       def && def.title ? `<span class="badge badge-evolving">${escapeHtml(def.title)}</span>` : "",
@@ -2895,7 +3101,7 @@
 
     $("gif-lb-media").innerHTML = dispUrl
       ? `<div class="gif-img-wrap is-loading"><img src="${escapeHtml(dispUrl)}" alt="${escapeHtml(fam.label)} training GIF for ${escapeHtml(taskId)}" data-gif-img="1"></div>`
-      : `<div class="gif-placeholder"><strong>No GIF available</strong><span>Status: ${escapeHtml(rec ? rec.status : "not_run")}</span></div>`;
+      : `<div class="gif-placeholder"><strong>No GIF available</strong><span>${escapeHtml(statusLabel(rec?.status))}</span></div>`;
     attachGifHandlers($("gif-lb-media"));
 
     const metaParts = [];
@@ -2944,12 +3150,12 @@
     const gifAvail = ranked.filter((f) => Boolean(byFamily.get(f.id)?.gif_path)).length;
     const passCount = ranked.filter((f) => byFamily.get(f.id)?.status === "PASS").length;
     const failCount = ranked.filter((f) => byFamily.get(f.id)?.status === "FAIL").length;
-    const probLink = `${githubBlobUrl("reports/forge/problems.md")}#${encodeURIComponent(state.gifTask)}`;
+    const reportLink = experimentReportUrl(state.gifTask);
     $("gif-task-meta").innerHTML = `
       <button type="button" class="btn btn-ghost btn-sm" data-open-experiment="${escapeHtml(state.gifTask)}">Deep-Dive: <code>${escapeHtml(state.gifTask)}</code></button>
       <span><strong>${gifAvail}/${ranked.length}</strong> families with GIF · ${passCount} PASS · ${failCount} FAIL ·</span>
-      <a href="${escapeHtml(probLink)}" target="_blank" rel="noopener noreferrer">Problem spec ↗</a>
-      ${def && def.intuition ? `<div class="gif-task-intuition">${escapeHtml(def.intuition)}</div>` : ""}
+      <a href="${escapeHtml(reportLink)}" target="_blank" rel="noopener noreferrer">GitHub experiment report ↗</a>
+      ${def && def.intuition ? `<div class="gif-task-intuition">${inlineCodeHtml(def.intuition)}</div>` : ""}
     `;
 
     // Interactive Family Coverage Strip (leaderboard-ranked)
@@ -2965,7 +3171,7 @@
           const slotMark = isLeft ? `<span class="chip-slot">L</span>` : isRight ? `<span class="chip-slot">R</span>` : "";
           const statusCls = status === "PASS" ? "chip-pass" : status === "FAIL" ? "chip-fail" : "chip-muted";
           const activeCls = isLeft || isRight ? "is-selected" : "";
-          return `<button type="button" class="gif-fam-chip ${statusCls} ${hasGif ? "has-gif" : "no-gif"} ${activeCls}" data-gif-chip-fam="${escapeHtml(f.id)}" title="#${idx + 1} ${escapeHtml(f.label)} (${f.full_pass}/${f.full_total}) · ${escapeHtml(status)} · ${hasGif ? "Click to inspect/compare GIF" : "No GIF published yet"}">
+          return `<button type="button" class="gif-fam-chip ${statusCls} ${hasGif ? "has-gif" : "no-gif"} ${activeCls}" data-gif-chip-fam="${escapeHtml(f.id)}" title="#${idx + 1} ${escapeHtml(f.label)} (${f.full_pass}/${f.full_total}) · ${escapeHtml(statusLabel(status))} · ${hasGif ? "Click to inspect/compare GIF" : "No GIF published yet"}">
             <span class="chip-dot" aria-hidden="true">${hasGif ? "●" : "○"}</span>
             <span class="chip-rank">#${idx + 1}</span>
             <span>${escapeHtml(f.label)}</span>
@@ -3019,7 +3225,10 @@
   }
 
   function openExperimentModal(taskId, { pushHash = true } = {}) {
-    if (!taskId) return;
+    if (!state.taskDefinitions.has(taskId)) {
+      closeExperimentModal({ clearHash: false });
+      return;
+    }
     state.activeExperimentId = taskId;
     const { ranked } = buildFamilyRankMap(state.families);
     state.expModalGifFamilies = pickDefaultGifFamilies(taskId, ranked, state.receipts, 2);
@@ -3055,17 +3264,27 @@
     const modal = $("experiment-modal");
     if (!modal) return;
     const taskId = state.activeExperimentId;
-    if (!taskId) {
-      modal.classList.add("hidden");
-      document.body.classList.remove("modal-open");
+    const def = state.taskDefinitions.get(taskId);
+    if (!def) {
+      closeExperimentModal({ clearHash: false });
       return;
     }
 
-    const def =
-      state.taskDefinitions.get(taskId) ||
-      normalizeTaskDefinition({ task_id: taskId, tier: 0, role: "required" });
     const receiptsForTask = state.receipts.filter((r) => r.task_id === taskId);
     const receiptByFam = new Map(receiptsForTask.map((r) => [r.family_id, r]));
+    const family = state.families.find((f) => f.id === state.expFilters.family);
+    const capabilityLinks = [...def.capabilities.isolates, ...def.capabilities.exercises].map((id) => {
+      const cap = state.capabilities.get(id);
+      if (!cap) return "";
+      return `<li class="capability-result">
+        <div class="capability-links">
+          <span class="badge badge-muted">${SCOPE_LABELS[taskScope(cap, taskId)]}</span>
+          <a href="${escapeHtml(capabilityUrl(cap, family))}" target="_blank" rel="noopener noreferrer">${escapeHtml(cap.title)} ↗</a>
+          <button type="button" class="btn btn-sm" data-capability-jump="${escapeHtml(id)}" data-family="${escapeHtml(family?.id || "")}">See related tests →</button>
+        </div>
+        ${escapeHtml(cap.question)}
+      </li>`;
+    }).join("");
 
     modal.classList.remove("hidden");
     document.body.classList.add("modal-open");
@@ -3073,7 +3292,7 @@
     $("exp-modal-title").textContent = def.title || taskId;
     $("exp-modal-task-id").textContent = taskId;
     $("exp-modal-portal-link").href = def.pages_url || pagesUrl(`experiments/${taskId}/`);
-    $("exp-modal-prob-link").href = `${githubBlobUrl("reports/forge/problems.md")}#${encodeURIComponent(taskId)}`;
+    $("exp-modal-report-link").href = experimentReportUrl(taskId);
 
     const jsonLink = $("exp-modal-json-link");
     if (def.task_config_path) {
@@ -3083,7 +3302,7 @@
       jsonLink.classList.add("hidden");
     }
 
-    const tierBadge = def.tier > 0 ? `<span class="badge badge-required">Tier ${def.tier}</span>` : "";
+    const tierBadge = def.tier > 0 ? `<span class="badge badge-muted">Tier ${def.tier}</span>` : "";
     const lawBadges = (def.laws || [])
       .map(
         (lid) =>
@@ -3096,7 +3315,10 @@
           `<button type="button" class="badge badge-edge" data-modal-filter-edge="${escapeHtml(ec)}">${escapeHtml(ec)}</button>`
       )
       .join("");
-    $("exp-modal-badges").innerHTML = `${tierBadge}${roleBadgeHtml(def.role)}${lawBadges}${edgeBadges}`;
+    const edges = edgeBadges ? `<details class="edge-details">
+      <summary>Edge cases (${def.edge_cases.length})</summary><div class="capability-links">${edgeBadges}</div>
+    </details>` : "";
+    $("exp-modal-badges").innerHTML = `${tierBadge}${roleBadgeHtml(def.role)}${lawBadges}${edges}`;
 
     // Target-Geometry SVG Schematic
     const safeSvg = sanitizeInlineSvg(def.svg_inline);
@@ -3142,7 +3364,7 @@
           rec && rec.energy && rec.energy.joules_to_first_pass != null
             ? formatJoules(rec.energy.joules_to_first_pass)
             : "—";
-        const reason = rec && rec.reason ? rec.reason : "—";
+        const reason = conditionalMisses(rec) || rec?.reason || "—";
         const inPreview = state.expModalGifFamilies.includes(fam.id);
         return `
           <tr class="clickable ${inPreview ? "selected-row" : ""}" data-modal-outcome-fam="${escapeHtml(fam.id)}">
@@ -3150,7 +3372,7 @@
             <td>${statusBadgeHtml(status)}</td>
             <td class="num">${escapeHtml(wall)}</td>
             <td class="num">${escapeHtml(j2p)}</td>
-            <td class="reason-cell">${escapeHtml(reason)}</td>
+            <td class="reason-cell">${escapeHtml(reason)} ${measurementLink(rec, fam)}</td>
             <td class="num">
               <button type="button" class="btn btn-sm ${rec && rec.gif_path ? "btn-primary" : "btn-ghost"}" data-modal-gif-jump="${escapeHtml(fam.id)}">${rec && rec.gif_path ? "Preview GIF" : "Compare"}</button>
             </td>
@@ -3169,30 +3391,33 @@
 
     const body = $("exp-modal-body");
     body.innerHTML = `
+      ${capabilityLinks ? `<div class="capability-panel"><h3>Which capabilities does this test use?</h3>
+        <p>Direct tests isolate a capability. Contextual tests exercise it alongside other skills.</p>
+        <ul>${capabilityLinks}</ul></div>` : ""}
       <div class="exp-context-grid">
         <div class="exp-context-card">
-          <h3>What It Tests (Intuition)</h3>
-          <p>${escapeHtml(def.intuition || "See problem specification and task contract for full details.")}</p>
+          <h3>What does this test measure?</h3>
+          <p>${inlineCodeHtml(def.intuition || "See the task definition for details.")}</p>
         </div>
         <div class="exp-context-card">
-          <h3>Common Failure Mode</h3>
-          <p>${escapeHtml(def.failure_mode || "Naive or incomplete formulations lose modes, oscillate, or diverge under the declared task contract.")}</p>
+          <h3>What can go wrong?</h3>
+          <p>${inlineCodeHtml(def.failure_mode || "See the test’s numerical limits below.")}</p>
         </div>
         <div class="exp-context-card">
-          <h3>Protocol &amp; Serving Contract</h3>
-          <p>${escapeHtml(def.protocol_notes || "Deterministic task-owned initializer, fixed budget, and live evaluation gate.")}</p>
+          <h3>How does the test run?</h3>
+          <p>${inlineCodeHtml(def.protocol_notes || "See the task definition for its training and evaluation settings.")}</p>
         </div>
       </div>
 
       <div class="exp-visuals-grid">
         <div class="exp-visual-card">
           <div class="exp-visual-head">
-            <h3>Target Geometry Schematic</h3>
-            <span class="badge badge-evolving">Target Schematic — not training output</span>
+            <h3>Test design</h3>
+            <span class="badge badge-evolving">Schematic</span>
           </div>
           <div class="svg-schematic-frame">${svgHtml}</div>
           <div class="schematic-caption">
-            <span>Target Schematic — not training output</span>
+            <span>Scroll wide diagrams sideways. The GIFs below show recorded training.</span>
             ${def.svg_relpath ? `<code>${escapeHtml(def.svg_relpath)}</code>` : ""}
           </div>
         </div>
@@ -3225,7 +3450,7 @@
           </div>
           <div class="meta-box">
             <div class="meta-box-label">Views</div>
-            <div class="meta-box-value">${escapeHtml(def.views.length > 0 ? def.views.join(", ") : "Full-suite / diagnostic")}</div>
+            <div class="meta-box-value">${escapeHtml(def.views.length > 0 ? def.views.join(", ") : "No view listed")}</div>
           </div>
         </div>
         ${gatesHtml}
@@ -3259,7 +3484,9 @@
       </div>
 
       <div>
-        <h3 class="exp-section-title">Reproduce This Experiment</h3>
+        <h3 class="exp-section-title">Inspect the task</h3>
+        <p class="muted">This command checks the current configuration without training.
+        Follow a family’s recorded result for the exact recipe and source used in that run.</p>
         <div class="repro-bar">
           <code>${escapeHtml(def.reproduction_cmd)}</code>
           <button type="button" class="btn btn-primary btn-sm" id="exp-modal-copy-cmd">Copy CLI</button>
@@ -3313,6 +3540,9 @@
       ["Declared View Revisions", declaredViewsStr ? `<code>${escapeHtml(declaredViewsStr)}</code>` : `<code>${escapeHtml(m.inputDigest || "—")}</code>`],
     ];
 
+    if (m.backfillAttempted != null && m.backfillTotal != null) {
+      cards.push(["Backfill attempts", `${escapeHtml(m.backfillAttempted)} of ${escapeHtml(m.backfillTotal)}`]);
+    }
     $("provenance-grid").innerHTML = cards
       .map(
         ([label, html]) => `
@@ -3414,22 +3644,27 @@
     }
   }
 
-  function jumpToExplorerWithFilters({ family = null, law = null, edgeCase = null } = {}) {
-    if (family !== null) {
-      state.expFilters.family = family;
-      if ($("filter-family")) $("filter-family").value = family;
-    }
-    if (law !== null) {
-      state.expFilters.law = law;
-      if ($("filter-law")) $("filter-law").value = law;
-    }
-    if (edgeCase !== null) {
-      state.expFilters.edgeCase = edgeCase;
-      if ($("filter-edge-case")) $("filter-edge-case").value = edgeCase;
-    }
+  function filterControl(name) {
+    return $("filter-" + name.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase()));
+  }
+
+  function updateExplorerFilters(filters) {
+    state.expFilters = filters;
     state.expLimit = 100;
+    state.selectedReceiptKey = null;
     renderExplorer();
-    if ($("explorer-section")) $("explorer-section").scrollIntoView({ behavior: "smooth" });
+    renderReceiptDetail();
+  }
+
+  function jumpToExplorerWithFilters(filters = {}) {
+    const next = { ...EMPTY_FILTERS, ...filters };
+    for (const [name, value] of Object.entries(next)) {
+      filterControl(name)[name === "hasGif" ? "checked" : "value"] = value;
+    }
+    updateExplorerFilters(next);
+    const target = $(next.capability ? "capability-summary" : "explorer-section");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: "instant" });
   }
 
   function wireEvents() {
@@ -3474,9 +3709,9 @@
     });
 
     // Leaderboard column modes
-    document.querySelectorAll("[data-lb-mode]").forEach((btn) => {
+    document.querySelectorAll("button[data-lb-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-lb-mode]").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll("button[data-lb-mode]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.lbMode = btn.dataset.lbMode;
         renderLeaderboard();
@@ -3498,6 +3733,7 @@
 
     // Leaderboard row selection
     $("leaderboard-tbody").addEventListener("click", (e) => {
+      if (e.target.closest("details")) return;
       const tr = e.target.closest("tr[data-family-id]");
       if (!tr) return;
       const id = tr.dataset.familyId;
@@ -3543,6 +3779,10 @@
           state.selectedLawCell.lawId === lawId;
         state.selectedLawCell = same ? null : { familyId, lawId };
         renderLawsSection();
+        if (!same) {
+          $("law-cell-drawer").focus({ preventScroll: true });
+          $("law-cell-drawer").scrollIntoView({ behavior: "smooth" });
+        }
         return;
       }
       const pill = e.target.closest("button[data-formulation-family]");
@@ -3645,58 +3885,19 @@
     }
 
     // Explorer filters
-    $("filter-family").addEventListener("change", (e) => {
-      state.expFilters.family = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-law").addEventListener("change", (e) => {
-      state.expFilters.law = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-edge-case").addEventListener("change", (e) => {
-      state.expFilters.edgeCase = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-tier").addEventListener("change", (e) => {
-      state.expFilters.tier = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-status").addEventListener("change", (e) => {
-      state.expFilters.status = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-role").addEventListener("change", (e) => {
-      state.expFilters.role = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-search").addEventListener("input", (e) => {
-      state.expFilters.search = e.target.value;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("filter-has-gif").addEventListener("change", (e) => {
-      state.expFilters.hasGif = e.target.checked;
-      state.expLimit = 100;
-      renderExplorer();
-    });
-    $("btn-reset-filters").addEventListener("click", () => {
-      state.expFilters = { family: "", law: "", edgeCase: "", tier: "", status: "", role: "", search: "", hasGif: false };
-      $("filter-family").value = "";
-      $("filter-law").value = "";
-      $("filter-edge-case").value = "";
-      $("filter-tier").value = "";
-      $("filter-status").value = "";
-      $("filter-role").value = "";
-      $("filter-search").value = "";
-      $("filter-has-gif").checked = false;
-      state.expLimit = 100;
-      renderExplorer();
+    for (const name of Object.keys(EMPTY_FILTERS)) {
+      const control = filterControl(name);
+      control.addEventListener(name === "search" ? "input" : "change", () => {
+        const value = name === "hasGif" ? control.checked : control.value;
+        updateExplorerFilters({ ...state.expFilters, [name]: value });
+      });
+    }
+    $("btn-reset-filters").addEventListener("click", () => jumpToExplorerWithFilters());
+    document.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-capability-jump]");
+      if (!button) return;
+      if (state.activeExperimentId) closeExperimentModal();
+      jumpToExplorerWithFilters({ capability: button.dataset.capabilityJump, family: button.dataset.family || "" });
     });
 
     // Explorer sorting
@@ -3713,7 +3914,7 @@
     });
 
     // Explorer row click + Experiment Deep-Dive + Law inline badge + GIF jump button
-    $("explorer-tbody").addEventListener("click", (e) => {
+    $("explorer-section").addEventListener("click", (e) => {
       const expBtn = e.target.closest("[data-open-experiment]");
       if (expBtn) {
         e.stopPropagation();
@@ -3972,6 +4173,7 @@
           jumpToExplorerWithFilters({ edgeCase: edgeBtn.dataset.modalFilterEdge });
           return;
         }
+        if (e.target.closest("a")) return;
         const famRow = e.target.closest("[data-modal-outcome-fam], [data-modal-gif-jump]");
         if (famRow) {
           const fid = famRow.dataset.modalGifJump || famRow.dataset.modalOutcomeFam;
@@ -4031,16 +4233,28 @@
       normalizeEnergyBenchmark,
       normalizeEnergyObj,
       normalizeStatus,
+      statusLabel,
+      energySourceCounts,
+      energyLinkLabel,
+      energyReportUrl,
+      experimentReportUrl,
+      getFilteredEnergyBenchmarks,
       normalizeRole,
       normalizeGifPath,
       isLocalMode,
       resolveDataUrl,
       hfResolveUrl,
       formatJoules,
+      experimentCount,
+      exampleCapability,
       taskMatchesLaw,
       buildParetoPoints,
       parseExperimentHash,
       getFilteredReceipts,
+      selectedCapability,
+      directResults,
+      capabilitySummaryHtml,
+      lawStatusMeta,
       sanitizeInlineSvg,
       rankFamiliesByPerformance,
       pickDefaultGifTask,

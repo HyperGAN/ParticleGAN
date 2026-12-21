@@ -16,9 +16,11 @@ from experiments.forge.experiment_docs import (
     LAWS_HUB_REL,
     TASK_DOCS_DIR_REL,
     _check_mermaid_balance,
+    _summarize_cell_metrics,
     build_experiment_catalog,
     extract_python_annotations,
     load_laws_registry,
+    render_experiment_page,
     validate_task_documentation,
     write_experiment_docs,
 )
@@ -231,7 +233,14 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
         assert BADGE_TEXT in "".join(root_el.itertext()), f"{tid}.svg missing schematic badge"
 
         md_text = md_path.read_text(encoding="utf-8")
-        instructions = md_text.split("## Reproduce This Experiment", 1)[1].split("## Annotation Provenance", 1)[0]
+        instructions = re.split(r"## (?:Reproduce This Experiment|Inspect the task)", md_text, 1)[1]
+        instructions = instructions.split("## Annotation Provenance", 1)[0]
+        if tid == "cap_cond_finite_sample_memorization":
+            assert "## Inspect the task and plan" in md_text
+            assert "plan unified-v21 --view discriminator_stability" in instructions
+            assert "without training" in instructions
+            table = md_text.split("| Family | Selected Candidate |", 1)[1]
+            assert table.index("**FAIL**") < table.index("`NOT MEASURED`")
         calls = re.findall(r"^python -m experiments\.forge (.+)$", instructions, re.M)
         assert calls
         for call in calls:
@@ -255,6 +264,41 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     assert max(sizes) <= 12000, f"max SVG too large: {max(sizes)}"
 
 
+def test_sublaw_questions_and_theory_follow_the_tasks_actual_capabilities():
+    """Siblings can ask different questions, even under the same law or in the same test."""
+    catalog = build_experiment_catalog(ROOT)
+    questions = json.loads((ROOT / "docs/capability-questions.json").read_text())
+    caps = {c["id"]: c for c in catalog["capabilities_registry"]["capabilities"]}
+    sublaws = {
+        sub["id"]: (law, sub)
+        for law in catalog["laws_registry"]["laws"] for sub in law.get("sub_laws", [])
+    }
+    seen = set()
+    for entry in catalog["experiments"].values():
+        page = render_experiment_page(ROOT, entry, catalog)
+        section = page.split("## Laws & Edge Cases Targeted", 1)[1].split("\n## ", 1)[0]
+        for sid in entry["derived_sub_laws"]:
+            parent, sub = sublaws[sid]
+            row = next(line for line in section.splitlines() if f"LAWS_HUB.md#{sid})" in line)
+            seen.add(sid)
+            assert parent["question"] not in row
+            if sub.get("question"):
+                assert sub["question"] in row
+                continue
+            expected = set()
+            for role in ("isolates", "exercises"):
+                bound = set(entry["capabilities"][role]).intersection(sub["capabilities"])
+                for cid in bound:
+                    prompt = f"[{questions[cid]['question']}](../capabilities/{cid}.md)"
+                    assert prompt in row.split(f"`{role.capitalize()}`", 1)[1].split(" · `", 1)[0]
+                    expected.update(caps[cid]["theory_anchors"])
+            assert expected and all(row.count(target) == 1 for target in expected)
+            if sid == "law2_gen":
+                assert "Can the critic generalize beyond its training examples?" in row
+                assert "#principle-c-empirical-generalization" in row
+    assert seen == sublaws.keys()
+
+
 def test_svg_generation_is_deterministic():
     task = json.loads((TASKS_DIR / "fl_law1_aniso_unequal_modes.json").read_text(encoding="utf-8"))
     doc = json.loads((ROOT / TASK_DOCS_DIR_REL / "fl_law1_aniso_unequal_modes.json").read_text(encoding="utf-8"))
@@ -262,6 +306,18 @@ def test_svg_generation_is_deterministic():
     second = render_task_svg(task, doc)
     assert first == second
     assert BADGE_TEXT in "".join(ET.fromstring(first).itertext())
+
+
+def test_failed_gate_summary_keeps_all_bounds_even_when_the_final_check_passed():
+    task_id = "cap_cond_finite_sample_memorization"
+    bounds = "arm_b_feature_fid <= 55.0, arm_b_r_v <= 0.55"
+    cell = {
+        "task_id": task_id,
+        "status": "FAIL",
+        "reason": f"failed {task_id} thresholds: {bounds}",
+        "metrics": {"final_min_margin": 0.1, "suffix_min_margin": -0.1},
+    }
+    assert bounds in _summarize_cell_metrics(cell)
 
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
@@ -274,6 +330,12 @@ def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
 
     for md_path in md_files:
         text = md_path.read_text(encoding="utf-8")
+        # A numerical failure should take the reader to the measured task
+        # inside the selected cohort, even on pages with several cohorts.
+        results = text.partition("## Recorded Family Results")[2].split("\n##", 1)[0]
+        for row in results.splitlines():
+            if "| **FAIL** |" in row and "../families/" in row:
+                assert f"-experiment-{md_path.stem})" in row, row
         # Check Mermaid balance & no raw brackets inside quoted node labels
         assert not _check_mermaid_balance(text), md_path.name
         for block in re.findall(r"```mermaid\n(.*?)```", text, flags=re.S):

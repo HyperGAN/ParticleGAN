@@ -1,7 +1,8 @@
 # Research glossary
 
 To trace a failure from its experiment to a capability, a proposed explanation
-and the next recipe to test, start with the [agent research loop](docs/forge-hill-climb-process.md).
+and the next recipe to test, start with the [agent research loop](docs/forge-hill-climb-process.md)
+or [browse capabilities by question](reports/forge/capabilities/README.md).
 
 | Term | Meaning |
 |---|---|

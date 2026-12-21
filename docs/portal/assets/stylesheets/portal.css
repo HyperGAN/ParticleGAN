@@ -71,6 +71,34 @@
   border-radius: 8px;
 }
 
+/* Long experiment names and metric keys occur throughout generated reports. */
+.md-typeset :is(h1, h2, h3, h4, summary, details, code) {
+  overflow-wrap: anywhere;
+}
+
+.md-typeset details .md-typeset__scrollwrap {
+  max-width: 100%;
+  margin-inline: 0;
+  overflow-x: auto;
+}
+
+.md-typeset details .md-typeset__table {
+  padding-inline: 0;
+}
+
+/* Keep measured numbers intact while allowing long metric names to wrap. */
+.md-typeset details td:last-child {
+  overflow-wrap: normal;
+}
+
+/* Let a long inline equation scroll without widening the whole report. */
+.md-typeset span.arithmatex {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-x: auto;
+}
+
 .md-typeset mjx-container[display="true"] {
   overflow-x: auto;
   overflow-y: hidden;
@@ -258,6 +286,19 @@
   margin-top: 1.25rem;
 }
 
+.portal-widget-root [id] {
+  scroll-margin-top: 6rem;
+}
+
+.portal-panel-head > *,
+.portal-controls,
+.portal-btn-group,
+.portal-select,
+.portal-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .portal-loading-card,
 .portal-panel {
   background: var(--pg-surface);
@@ -293,9 +334,9 @@
 /* KPI Row */
 .portal-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .portal-kpi {
@@ -338,6 +379,7 @@
 
 .portal-btn-group {
   display: inline-flex;
+  flex-wrap: wrap;
   border: 1px solid var(--pg-border);
   border-radius: 8px;
   overflow: hidden;
@@ -362,7 +404,7 @@
 
 .portal-btn.is-active {
   background: var(--pg-accent);
-  color: #ffffff;
+  color: var(--pg-surface);
 }
 
 .portal-input,
@@ -402,6 +444,20 @@
 }
 
 .portal-table th.is-sortable {
+  padding: 0;
+}
+
+.portal-table [data-sort] {
+  padding: 0.65rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.portal-row-details {
+  color: var(--pg-accent);
+  padding: 0.25rem 0;
+  font-size: 0.72rem;
   cursor: pointer;
 }
 
@@ -458,7 +514,7 @@
 .pg-stack-bar {
   display: flex;
   height: 7px;
-  width: 120px;
+  width: min(105px, 100%);
   border-radius: 999px;
   overflow: hidden;
   background: var(--pg-muted-bg);
@@ -477,6 +533,7 @@
   border-radius: 10px;
   padding: 0.9rem 1rem;
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 .portal-detail-grid {
@@ -538,15 +595,22 @@
   display: inline-block;
 }
 
-/* Laws Coverage Matrix */
-.portal-law-banner {
-  background: var(--pg-accent-soft);
-  border-left: 4px solid var(--pg-accent);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.82rem;
-  color: var(--pg-text);
+/* Working theory and measured capability results */
+.portal-laws th {
+  white-space: normal;
+  min-width: 7.5rem;
+}
+
+.portal-scroll-tip {
+  display: none;
+}
+
+.portal-laws th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 5rem;
+  border-right: 1px solid var(--pg-border);
+  border-bottom: 1px solid var(--pg-border);
 }
 
 .portal-law-cell {
@@ -559,17 +623,40 @@
   font-family: inherit;
 }
 
-.portal-law-cell:hover {
+.portal-law-cell:hover,
+.portal-law-cell[aria-expanded="true"] {
   border-color: var(--pg-accent);
 }
 
 .portal-law-detail {
+  overflow-wrap: anywhere;
   margin-top: 0.9rem;
   background: var(--pg-surface-alt);
   border: 1px solid var(--pg-border);
   border-radius: 10px;
   padding: 0.9rem 1rem;
   font-size: 0.82rem;
+}
+
+.portal-law-detail .portal-panel-head h3 {
+  margin: 0;
+}
+
+.md-typeset .portal-capabilities {
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset ul.portal-capabilities > li {
+  padding: 0.45rem 0;
+  margin: 0;
+  border-top: 1px solid var(--pg-border);
+}
+
+.portal-capabilities span {
+  display: block;
+  color: var(--pg-text-muted);
+  font-size: 0.75rem;
 }
 
 /* Training GIF Comparison & Enhanced Portal UX */
@@ -621,7 +708,7 @@
 .pg-gif-task-pill.is-active {
   background: var(--pg-accent);
   border-color: var(--pg-accent);
-  color: #ffffff;
+  color: var(--pg-surface);
 }
 
 .pg-gif-pill-cnt {
@@ -644,11 +731,11 @@
 }
 
 .pg-gif-search {
-  min-width: 170px;
   flex: 0 1 200px;
 }
 
-.pg-gif-tool-btn {
+.pg-gif-tool-btn,
+.portal-btn[data-back-to-laws] {
   border: 1px solid var(--pg-border);
   border-radius: 8px;
   background: var(--pg-surface-alt);
@@ -656,7 +743,8 @@
   text-decoration: none !important;
 }
 
-.pg-gif-tool-btn:hover {
+.pg-gif-tool-btn:hover,
+.portal-btn[data-back-to-laws]:hover {
   border-color: var(--pg-accent);
   color: var(--pg-accent);
 }
@@ -735,7 +823,7 @@
   padding: 0 0.32rem;
   border-radius: 4px;
   background: var(--pg-accent);
-  color: #ffffff;
+  color: var(--pg-surface);
 }
 
 .portal-gif-grid {
@@ -746,7 +834,7 @@
 }
 
 .portal-gif-grid-all {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
 }
 
 .portal-gif-card {
@@ -915,7 +1003,7 @@
 }
 
 .pg-gif-links {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* Portal Fullscreen GIF Lightbox */
@@ -990,9 +1078,174 @@
   .portal-pareto-layout,
   .portal-gif-grid,
   .portal-detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .portal-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .md-typeset h3[id*="_"] {
+    font-size: 0.95rem;
+  }
+
+  .md-typeset details table:not([class]) :is(th, td) {
+    padding: 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  .portal-kpi,
+  .portal-panel,
+  .portal-pareto-card,
+  .portal-law-detail,
+  .portal-detail-box {
+    padding: 0.65rem;
+  }
+
+  .portal-kpi-grid {
+    gap: 0.45rem;
+  }
+
+  .portal-btn {
+    padding-inline: 0.48rem;
+  }
+
+  .portal-select,
+  .portal-input {
+    width: 100%;
+  }
+
+  .portal-scroll-tip {
+    display: inline;
+  }
+
+  .portal-laws th {
+    min-width: 6rem;
+  }
+
+  .portal-laws th:first-child {
+    min-width: 4rem;
+  }
+
+  .portal-law-cell {
+    padding-inline: 0.2rem;
+  }
+
+  .pg-gif-search {
+    flex-basis: 100%;
+  }
+
+  .portal-pareto-card .portal-table td,
+  .portal-laws :is(td, th) {
+    padding-inline: 0.35rem;
+  }
+
+  /* Keep the verdict and measurement gaps together in each family row. */
+  .portal-scores,
+  .portal-scores :is(thead, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .portal-scores thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .portal-scores [data-sort] {
+    padding: 0.35rem 0.5rem;
+  }
+
+  .portal-scores th[aria-sort] {
+    color: var(--pg-accent);
+    border-color: currentColor;
+  }
+
+  .portal-scores tr[data-family-toggle] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.5rem 0.15rem;
+    padding: 0.85rem 0.2rem;
+    border-bottom: 1px solid var(--pg-border-strong);
+  }
+
+  .portal-scores td {
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+
+  .portal-scores td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--pg-text-muted);
+    font-size: 0.7rem;
+  }
+
+  .portal-scores td:nth-child(-n+3) {
+    grid-column: span 2;
+  }
+
+  .portal-scores td:nth-child(8) {
+    display: flex;
+    gap: 0.35rem;
+    grid-column: 1 / -1;
+  }
+
+  .portal-scores td:nth-child(9) {
+    grid-area: 1 / 3 / 2 / -1;
+    align-self: start;
+  }
+
+  /* Only the recorded family table gets this layout. Diagnostic tables follow it. */
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap {
+    margin-inline: 0;
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap :is(.md-typeset__table, table, tbody) {
+    display: block;
+    padding: 0;
+  }
+
+  .portal-scores th:last-child,
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    padding: 0.65rem;
+    border-bottom: 1px solid var(--pg-border);
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap td {
+    border: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap td:is(:nth-child(2), :nth-child(4)) {
+    grid-column: 1 / -1;
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap td:nth-child(3) {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap td:nth-child(5) a::before {
+    content: "Report · ";
+  }
+
+  #recorded-family-results + .admonition + .md-typeset__scrollwrap td:nth-child(6)::before {
+    content: "Training · ";
   }
 }
