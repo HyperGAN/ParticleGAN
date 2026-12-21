@@ -13,7 +13,7 @@ def device(request):
     return torch.device(request.param)
 
 
-@pytest.fixture(params=["unified_v17", "unified_v21"])
+@pytest.fixture(params=["unified_v17", "unified_v20", "unified_v21"])
 def regularizer(request):
     return get_recipe(
         request.param, batch_size=64, num_particles=64
