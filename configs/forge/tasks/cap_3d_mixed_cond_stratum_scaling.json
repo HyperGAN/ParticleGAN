@@ -1,0 +1,158 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Maintain stationary per-step ATen dispatch work across warmup and discrete stratum cardinality on native 3D [B,3,4] (12D) sequences conditioned on mixed continuous c_cont in R^2 and multi-token discrete c_disc in int64[B,2] (Arm A K=256 strata vs identical-FLOP Arm B K=2 control at B=128) while preserving conditional fidelity (high_k_cont_r2 >= 0.75, high_k_disc_cos >= 0.85, high_k_amp_ratio in [0.75, 1.25], low_k_cont_r2 >= 0.75, low_k_disc_cos >= 0.85, high_k_late_to_early_op_ratio <= 1.50, high_k_over_low_k_op_ratio <= 1.75).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 1024,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_mixed_cond_stratum_scaling",
+    "minimum_stable_checks": 3,
+    "observations": 8,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "7454158f4969e01e471bf039619f99b10e200919f038f53d57bbcca100290489",
+      "experiments/forge/sequence_3d_adapter.py": "ad286c1549ec8fdf0e7d572f806225c1d73d9d69937e2d52228cf36d9c128c80"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "high_k_cont_r2",
+        ">=",
+        0.75
+      ],
+      [
+        "high_k_disc_cos",
+        ">=",
+        0.85
+      ],
+      [
+        "high_k_amp_ratio",
+        ">=",
+        0.75
+      ],
+      [
+        "high_k_amp_ratio",
+        "<=",
+        1.25
+      ],
+      [
+        "low_k_cont_r2",
+        ">=",
+        0.75
+      ],
+      [
+        "low_k_disc_cos",
+        ">=",
+        0.85
+      ],
+      [
+        "high_k_late_to_early_op_ratio",
+        "<=",
+        1.5
+      ],
+      [
+        "high_k_over_low_k_op_ratio",
+        "<=",
+        1.75
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_mixed_cond_stratum_scaling",
+    "host_definition": {
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "case_id": "cap_3d_mixed_cond_stratum_scaling",
+      "eval_samples": 1024,
+      "execution_path": "public_components",
+      "goal": "Maintain stationary per-step ATen dispatch work across warmup and discrete stratum cardinality on native 3D [B,3,4] (12D) sequences conditioned on mixed continuous c_cont in R^2 and multi-token discrete c_disc in int64[B,2] (Arm A K=256 strata vs identical-FLOP Arm B K=2 control at B=128) while preserving conditional fidelity (high_k_cont_r2 >= 0.75, high_k_disc_cos >= 0.85, high_k_amp_ratio in [0.75, 1.25], low_k_cont_r2 >= 0.75, low_k_disc_cos >= 0.85, high_k_late_to_early_op_ratio <= 1.50, high_k_over_low_k_op_ratio <= 1.75).",
+      "kind": "cap_3d_mixed_cond_stratum_scaling",
+      "law": "law5_step",
+      "minimum_stable_checks": 3,
+      "model": {
+        "cont_dim": 2,
+        "family": "mixed_cond_3d_mlp_projection_3x4",
+        "feat_dim": 4,
+        "hidden": 96,
+        "num_classes": 2,
+        "num_prefix_ids": 128,
+        "seq_len": 3
+      },
+      "observations": 8,
+      "paired_arm_scope": "mixed_cont_high_k_256_vs_low_k_2_3d",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 128,
+        "num_particles": 64,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 280,
+      "target": "Paired 3D [B,3,4] (12D) mixed continuous+discrete Gaussian fibers Y = c_cont @ A + mu_{c0} + 0.30*eps (c_cont in R^2, c_disc in int64[B,2]) contrasting Arm A (2 semantic classes x 128 prefix IDs = 256 strata) against identical-FLOP Arm B (2 strata).",
+      "task_id": "cap_3d_mixed_cond_stratum_scaling",
+      "title": "Capability Probe: Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 128,
+      "num_particles": 64,
+      "z_dim": 8
+    },
+    "steps": 280
+  },
+  "id": "cap_3d_mixed_cond_stratum_scaling",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 900
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_mixed_cond_stratum_scaling"
+  ],
+  "schema_version": 1
+}

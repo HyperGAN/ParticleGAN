@@ -15,7 +15,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `high-dim-conditioning-d64` `high-dim-output-d512` `outer-tail-conditional-covariance` `sketched-fiber-bank` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `slider_coverage` / `cap_highd_cond_fiber_bank` |
 | **Prior** | `mog` (sigma=`0.25`, standardize=`False`) |
 | **Update Budget** | `1600` steps |

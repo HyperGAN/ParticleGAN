@@ -23,7 +23,7 @@ A direct test isolates an ability by checking for shortcuts. A contextual test u
 - [Can the model recover both the width and frequency of each cluster?](resolve_multiscale_and_intrinsic_subspace_metric.md) · 1 direct test
 - [Can particles reach clusters across a wide empty gap?](transport_across_beyond_horizon_valleys.md) · 1 direct test
 - [Does each condition get the right range of outputs?](deconfound_conditional_fiber_and_tails.md) · 4 direct tests
-- [Does each unique discrete prompt keep genuine multimodal diversity?](preserve_high_cardinality_discrete_conditional_diversity.md) · 1 direct test
+- [Does each unique or small-stratum discrete prompt keep genuine multimodal diversity and dispersion?](preserve_high_cardinality_discrete_conditional_diversity.md) · 2 direct tests
 - [Can the encoder tell which hidden code likely produced a sample?](invert_bidirectional_encoder_fibers.md) · No active direct test
 - [Does each generated solution minimize its own cost?](recover_cost_conditioned_optima.md) · 1 direct test
 
@@ -52,5 +52,5 @@ A direct test isolates an ability by checking for shortcuts. A contextual test u
 
 ## Time, memory and energy
 
-- [How much time and memory does a useful update cost?](minimize_per_step_compute_and_memory_overhead.md) · 1 direct test
+- [How much time, dispatch work, and memory does a useful update cost?](minimize_per_step_compute_and_memory_overhead.md) · 2 direct tests
 - [How much energy does it take to reach and sustain quality?](minimize_finite_horizon_energy_to_quality.md) · No active direct test

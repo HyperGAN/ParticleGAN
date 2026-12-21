@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `bcap-ada-nsgda--2e9b7b3ea44f23cc2de35a6961d36b523b9043553970dac855544434c4595675` |
-| Distinct full-suite outcomes | **1 PASS** · **0 FAIL** · 83 not measured (of 84 distinct tests; fixed list `technique-inventory-full-suite-2026-12-21`) |
+| Distinct full-suite outcomes | **1 PASS** · **0 FAIL** · 85 not measured (of 86 distinct tests; fixed list `technique-inventory-full-suite-2026-12-21`) |
 | Counted view requirements | Tier 1: 2/34 (32 not run) · Tier 2: 0/72 (72 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 2/113 (111 not run) |
 | DCGAN r256 speed | unknown |
 | Screening status | Measured (0 fails; uncalibrated) |
@@ -156,7 +156,7 @@ Selection: historical_incumbent. Preserve the exact archived revision-5 measurem
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | [1/5 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-2) | [0/2 (2 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-4) | [1/18 (17 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | — |
-| [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [1/17 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [1/48 (47 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/36 (36 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-held) |
+| [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [1/17 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [1/48 (47 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/38 (38 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-held) |
 | [formulation_comparison](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-2) | [0/1 (1 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-4) | [0/16 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-formulation_comparison) | — |
 | [host_profile_transfer](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-2) | [0/1 (1 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-4) | [0/16 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | — |
 | [quality_coverage](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-2) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-4) | [0/15 (15 not run)](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-quality_coverage) | — |
@@ -171,7 +171,7 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_small_strata_dispersion) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_tensor_reshape_and_op_parity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_tensor_reshape_and_op_parity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_transformer_margin_saturation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_transformer_margin_saturation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_cond_carrier_lockdown](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_carrier_lockdown) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
@@ -193,6 +193,7 @@ Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_curved_normal_dissipation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_curved_normal_dissipation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_pure_adversarial_rotation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_pure_adversarial_rotation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_temporal_shock_and_cold_wakeup](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
@@ -241,6 +242,7 @@ Held at this tier (measured and shown, not counted):
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_cond_finite_sample_memorization](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
@@ -306,12 +308,14 @@ These tests keep running and keep this recipe's recorded result, but they do not
 
 | Experiment | Held in | Recorded result | Reason | Summary | Re-entry rule |
 | --- | --- | --- | --- | --- | --- |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Single-draw high-cardinality int64[B,16] multi-token discrete 3D [B,16,16] bimodal diversity probe (n_c=1 a.s.): active frontier awaiting multi-z or conditional-fiber-draw recipes while preserving all exact thresholds. | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_curved_normal_dissipation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_curved_normal_dissipation) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_pure_adversarial_rotation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_pure_adversarial_rotation) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_temporal_shock_and_cold_wakeup](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm 3D [B,16,8] (128D > 64) equilibrium-settling probe comparing 4-class discrete, multi-token int64[B,8] discrete, and unconditional arms to isolate sustain_conditioned_equilibrium_settling (Law 4.2). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired mixed continuous + discrete 3D [B,3,4] probe (K=256 vs identical-FLOP K=2 at B=128) with deterministic ATen dispatch-scaling ratios isolating minimize_per_step_compute_and_memory_overhead (Law 5.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired below-vs-above-1024D 1D-RoPE Sequence Transformer probe ([B=64,48,8] 384D vs [B=64,48,24] 1152D) with batch-normalized critic forward accounting and stateless exact-RoR fidelity isolating minimize_per_step_compute_and_memory_overhead. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1152] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_cond_finite_sample_memorization](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
@@ -877,7 +881,7 @@ No experiments assigned.
 
 **discriminator_stability — revision 28**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 18 / 0 / 14**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **5 / 19 / 0 / 14**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -886,7 +890,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (21 tests)</summary>
+<summary>Tier 1 assignments (22 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -909,8 +913,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_cond_fiber_bipolar_det](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_fiber_bipolar_det) | required | UNKNOWN | recorded definition unavailable |
 | [cap_cond_secant_and_thermal](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_secant_and_thermal) | required | UNKNOWN | recorded definition unavailable |
 | [cap_3d_tensor_reshape_and_op_parity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_tensor_reshape_and_op_parity) | required | UNKNOWN | recorded definition unavailable |
-| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_cond_diversity) | required | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_small_strata_dispersion) | required | UNKNOWN | recorded definition unavailable |
 | [cap_3d_transformer_margin_saturation](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_transformer_margin_saturation) | required | UNKNOWN | recorded definition unavailable |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_cond_diversity) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -919,7 +924,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (47 tests)</summary>
+<summary>Tier 2 assignments (48 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -970,6 +975,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_sparse_critic_revival) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_thermal_settling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_seq_probe_efficiency) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_mixed_cond_stratum_scaling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -1880,14 +1886,14 @@ No experiments assigned.
 
 Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
 
-Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
+Calibration: **provisional**. Focused 9-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
 
 <a name="cohort-cuda-0d83d78027c5-sequence_3d_coverage_rev28-tier-1"></a>
 
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (7 tests)</summary>
+<summary>Tier 1 assignments (9 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -1897,6 +1903,8 @@ Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does no
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_sparse_critic_revival) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_discrete_thermal_settling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_seq_probe_efficiency) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_small_strata_dispersion) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-cap_3d_mixed_cond_stratum_scaling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [seq3d_bytegan_transformer_stretch](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-experiment-seq3d_bytegan_transformer_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -2504,6 +2512,47 @@ Current measurement: mog prior (sigma 0.4); public_prior_without_output_noise; w
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_3d_mixed_cond_stratum_scaling"></a>
+
+### cap_3d_mixed_cond_stratum_scaling
+
+**cap_3d_mixed_cond_stratum_scaling: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_mixed_cond_stratum_scaling.json) · [Experiment page](../experiments/cap_3d_mixed_cond_stratum_scaling.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [sequence_3d_coverage_rev28 / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| high_k_cont_r2 | >= 0.75 |
+| high_k_disc_cos | >= 0.85 |
+| high_k_amp_ratio | >= 0.75 |
+| high_k_amp_ratio | <= 1.25 |
+| low_k_cont_r2 | >= 0.75 |
+| low_k_disc_cos | >= 0.85 |
+| high_k_late_to_early_op_ratio | <= 1.5 |
+| high_k_over_low_k_op_ratio | <= 1.75 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 280 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-cap_3d_seq_probe_efficiency"></a>
 
 ### cap_3d_seq_probe_efficiency
@@ -2544,6 +2593,46 @@ Execution guards: exact optimizer updates = True; finite state = True; mechanism
 Declared budget: 800 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_3d_small_strata_dispersion"></a>
+
+### cap_3d_small_strata_dispersion
+
+**cap_3d_small_strata_dispersion: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_small_strata_dispersion.json) · [Experiment page](../experiments/cap_3d_small_strata_dispersion.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [sequence_3d_coverage_rev28 / Tier 1](bcap-ada-nsgda.md#cohort-cuda-0d83d78027c5-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| cond_mean_cos | >= 0.9 |
+| cond_amp_ratio | >= 0.8 |
+| cond_amp_ratio | <= 1.2 |
+| cond_z_diversity_ratio | >= 0.7 |
+| cond_pairwise_div_ratio | >= 0.75 |
+| cond_pairwise_div_ratio | <= 1.25 |
+| cond_sign_balance | >= 0.3 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 800 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 
@@ -6863,7 +6952,7 @@ Selection: historical_incumbent. Preserve the exact archived revision-7 measurem
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous) | [1/5 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-2) | [0/2 (2 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-4) | [1/18 (17 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-clockfree_continuous) | — |
-| [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability) | [1/17 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [1/48 (47 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/36 (36 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-held) |
+| [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability) | [1/17 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [1/48 (47 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/38 (38 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-held) |
 | [formulation_comparison](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison-tier-2) | [0/1 (1 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison-tier-4) | [0/16 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-formulation_comparison) | — |
 | [host_profile_transfer](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-2) | [0/1 (1 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-4) | [0/16 (16 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-host_profile_transfer) | — |
 | [quality_coverage](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage) | [0/4 (4 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) | [0/11 (11 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage-tier-2) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage-tier-3) | [0/0](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage-tier-4) | [0/15 (15 not run)](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-quality_coverage) | — |
@@ -6878,7 +6967,7 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_small_strata_dispersion) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_tensor_reshape_and_op_parity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_tensor_reshape_and_op_parity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_transformer_margin_saturation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_transformer_margin_saturation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_cond_carrier_lockdown](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_cond_carrier_lockdown) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
@@ -6900,6 +6989,7 @@ Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_curved_normal_dissipation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_curved_normal_dissipation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_pure_adversarial_rotation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_pure_adversarial_rotation) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [cap_temporal_shock_and_cold_wakeup](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
@@ -6948,6 +7038,7 @@ Held at this tier (measured and shown, not counted):
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_cond_finite_sample_memorization](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
@@ -7013,12 +7104,14 @@ These tests keep running and keep this recipe's recorded result, but they do not
 
 | Experiment | Held in | Recorded result | Reason | Summary | Re-entry rule |
 | --- | --- | --- | --- | --- | --- |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_cond_diversity) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Single-draw high-cardinality int64[B,16] multi-token discrete 3D [B,16,16] bimodal diversity probe (n_c=1 a.s.): active frontier awaiting multi-z or conditional-fiber-draw recipes while preserving all exact thresholds. | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_curved_normal_dissipation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_curved_normal_dissipation) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_pure_adversarial_rotation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_pure_adversarial_rotation) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_temporal_shock_and_cold_wakeup](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm 3D [B,16,8] (128D > 64) equilibrium-settling probe comparing 4-class discrete, multi-token int64[B,8] discrete, and unconditional arms to isolate sustain_conditioned_equilibrium_settling (Law 4.2). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired mixed continuous + discrete 3D [B,3,4] probe (K=256 vs identical-FLOP K=2 at B=128) with deterministic ATen dispatch-scaling ratios isolating minimize_per_step_compute_and_memory_overhead (Law 5.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired below-vs-above-1024D 1D-RoPE Sequence Transformer probe ([B=64,48,8] 384D vs [B=64,48,24] 1152D) with batch-normalized critic forward accounting and stateless exact-RoR fidelity isolating minimize_per_step_compute_and_memory_overhead. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1152] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_cond_finite_sample_memorization](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
@@ -7584,7 +7677,7 @@ No experiments assigned.
 
 **discriminator_stability — revision 28**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 18 / 0 / 14**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **5 / 19 / 0 / 14**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -7593,7 +7686,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (21 tests)</summary>
+<summary>Tier 1 assignments (22 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -7616,8 +7709,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_cond_fiber_bipolar_det](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_cond_fiber_bipolar_det) | required | UNKNOWN | recorded definition unavailable |
 | [cap_cond_secant_and_thermal](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_cond_secant_and_thermal) | required | UNKNOWN | recorded definition unavailable |
 | [cap_3d_tensor_reshape_and_op_parity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_tensor_reshape_and_op_parity) | required | UNKNOWN | recorded definition unavailable |
-| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_cond_diversity) | required | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_small_strata_dispersion) | required | UNKNOWN | recorded definition unavailable |
 | [cap_3d_transformer_margin_saturation](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_transformer_margin_saturation) | required | UNKNOWN | recorded definition unavailable |
+| [cap_3d_discrete_cond_diversity](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_cond_diversity) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -7626,7 +7720,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (47 tests)</summary>
+<summary>Tier 2 assignments (48 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -7677,6 +7771,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_sparse_critic_revival) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_thermal_settling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_seq_probe_efficiency) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_mixed_cond_stratum_scaling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -8587,14 +8682,14 @@ No experiments assigned.
 
 Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
 
-Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
+Calibration: **provisional**. Focused 9-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
 
 <a name="cohort-cuda-c195899a64af-sequence_3d_coverage_rev28-tier-1"></a>
 
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (7 tests)</summary>
+<summary>Tier 1 assignments (9 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -8604,6 +8699,8 @@ Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does no
 | [cap_3d_sparse_critic_revival](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_sparse_critic_revival) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_discrete_thermal_settling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_seq_probe_efficiency) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_small_strata_dispersion) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-cap_3d_mixed_cond_stratum_scaling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [seq3d_bytegan_transformer_stretch](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-experiment-seq3d_bytegan_transformer_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -9211,6 +9308,47 @@ Current measurement: mog prior (sigma 0.4); public_prior_without_output_noise; w
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-cap_3d_mixed_cond_stratum_scaling"></a>
+
+### cap_3d_mixed_cond_stratum_scaling
+
+**cap_3d_mixed_cond_stratum_scaling: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_mixed_cond_stratum_scaling.json) · [Experiment page](../experiments/cap_3d_mixed_cond_stratum_scaling.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [sequence_3d_coverage_rev28 / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| high_k_cont_r2 | >= 0.75 |
+| high_k_disc_cos | >= 0.85 |
+| high_k_amp_ratio | >= 0.75 |
+| high_k_amp_ratio | <= 1.25 |
+| low_k_cont_r2 | >= 0.75 |
+| low_k_disc_cos | >= 0.85 |
+| high_k_late_to_early_op_ratio | <= 1.5 |
+| high_k_over_low_k_op_ratio | <= 1.75 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 280 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-cap_3d_seq_probe_efficiency"></a>
 
 ### cap_3d_seq_probe_efficiency
@@ -9251,6 +9389,46 @@ Execution guards: exact optimizer updates = True; finite state = True; mechanism
 Declared budget: 800 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_3d_small_strata_dispersion"></a>
+
+### cap_3d_small_strata_dispersion
+
+**cap_3d_small_strata_dispersion: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_small_strata_dispersion.json) · [Experiment page](../experiments/cap_3d_small_strata_dispersion.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [sequence_3d_coverage_rev28 / Tier 1](bcap-ada-nsgda.md#cohort-cuda-c195899a64af-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| cond_mean_cos | >= 0.9 |
+| cond_amp_ratio | >= 0.8 |
+| cond_amp_ratio | <= 1.2 |
+| cond_z_diversity_ratio | >= 0.7 |
+| cond_pairwise_div_ratio | >= 0.75 |
+| cond_pairwise_div_ratio | <= 1.25 |
+| cond_sign_balance | >= 0.3 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 800 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 

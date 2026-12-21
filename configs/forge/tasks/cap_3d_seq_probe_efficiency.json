@@ -23,8 +23,8 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "41de7488b5ca584876e88df925952eb3c367af2d0fd6b4ee306609f8b2e98634",
-      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+      "benchmarks/toy_audit/api_sequence_3d.py": "7454158f4969e01e471bf039619f99b10e200919f038f53d57bbcca100290489",
+      "experiments/forge/sequence_3d_adapter.py": "ad286c1549ec8fdf0e7d572f806225c1d73d9d69937e2d52228cf36d9c128c80"
     },
     "thresholds": [
       [

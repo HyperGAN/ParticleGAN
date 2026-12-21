@@ -1,0 +1,151 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Preserve full within-class conditional amplitude, pairwise diversity, and bimodal branch balance on native 3D [B,4,6] (24D <= 64) sequences conditioned on K=16 discrete classes at B=64 (mean n_c=4 peers per stratum) without diagonal-leakage repulsion collapse (cond_mean_cos >= 0.90, cond_amp_ratio in [0.80, 1.20], cond_z_diversity_ratio >= 0.70, cond_pairwise_div_ratio in [0.75, 1.25], cond_sign_balance >= 0.30).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 1024,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_small_strata_dispersion",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "7454158f4969e01e471bf039619f99b10e200919f038f53d57bbcca100290489",
+      "experiments/forge/sequence_3d_adapter.py": "ad286c1549ec8fdf0e7d572f806225c1d73d9d69937e2d52228cf36d9c128c80"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "cond_mean_cos",
+        ">=",
+        0.9
+      ],
+      [
+        "cond_amp_ratio",
+        ">=",
+        0.8
+      ],
+      [
+        "cond_amp_ratio",
+        "<=",
+        1.2
+      ],
+      [
+        "cond_z_diversity_ratio",
+        ">=",
+        0.7
+      ],
+      [
+        "cond_pairwise_div_ratio",
+        ">=",
+        0.75
+      ],
+      [
+        "cond_pairwise_div_ratio",
+        "<=",
+        1.25
+      ],
+      [
+        "cond_sign_balance",
+        ">=",
+        0.3
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_small_strata_dispersion",
+    "host_definition": {
+      "capability": "preserve_high_cardinality_discrete_conditional_diversity",
+      "case_id": "cap_3d_small_strata_dispersion",
+      "eval_samples": 1024,
+      "execution_path": "public_components",
+      "goal": "Preserve full within-class conditional amplitude, pairwise diversity, and bimodal branch balance on native 3D [B,4,6] (24D <= 64) sequences conditioned on K=16 discrete classes at B=64 (mean n_c=4 peers per stratum) without diagonal-leakage repulsion collapse (cond_mean_cos >= 0.90, cond_amp_ratio in [0.80, 1.20], cond_z_diversity_ratio >= 0.70, cond_pairwise_div_ratio in [0.75, 1.25], cond_sign_balance >= 0.30).",
+      "kind": "cap_3d_small_strata_dispersion",
+      "law": "law3_cond_fiber",
+      "minimum_stable_checks": 3,
+      "model": {
+        "family": "cond_3d_mlp_projection_4x6",
+        "feat_dim": 6,
+        "hidden": 128,
+        "num_classes": 16,
+        "seq_len": 4
+      },
+      "observations": 16,
+      "paired_arm_scope": "small_discrete_strata_24d_k16_b64",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 64,
+        "num_particles": 128,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 800,
+      "target": "16-class discrete-conditioned continuous bimodal 3D [B,4,6] (24D <= 64) fibers Y|c = mu_c +/- delta_c + 0.30*eps (||mu_c||=1.5, ||delta_c||=1.5, target_rms=2.10) sampled at B=64 so expected stratum multiplicity is n_c=4.",
+      "task_id": "cap_3d_small_strata_dispersion",
+      "title": "Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 64,
+      "num_particles": 128,
+      "z_dim": 8
+    },
+    "steps": 800
+  },
+  "id": "cap_3d_small_strata_dispersion",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 300
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_small_strata_dispersion"
+  ],
+  "schema_version": 1
+}

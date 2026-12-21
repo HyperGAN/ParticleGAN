@@ -50,7 +50,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 84
+    assert payload["summary"]["full_suite_tests"] == 86
     assert payload["summary"]["counted_view_requirements"] == 113
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
@@ -223,8 +223,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert unified["candidate_id"] == "unified-v21"
     assert unified["tier1_pass"] == 31 and unified["tier1_total"] == 34
     assert unified["total_pass"] == 105 and unified["total_required"] == 113
-    assert unified["full_suite_pass"] == 68 and unified["full_suite_total"] == 84
-    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 36
+    assert unified["full_suite_pass"] == 68 and unified["full_suite_total"] == 86
+    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 38
     assert unified["stale"] is False
     assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
@@ -234,8 +234,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert axiom["candidate_id"] == "axiom-v6"
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 34
     assert axiom["total_pass"] == 56 and axiom["total_required"] == 113
-    assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 84
-    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 36
+    assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 86
+    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 38
     # Axiom was measured on rev-26 NVIDIA L4 (prior to rev-27/28 tasks), so stale is True;
     # RTX A6000 study energy must not cross hardware cohorts.
     assert axiom["stale"] is True

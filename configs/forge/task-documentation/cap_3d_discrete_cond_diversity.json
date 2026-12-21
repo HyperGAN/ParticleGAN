@@ -32,7 +32,7 @@
     "law3_cond_fiber",
     "law2_slope"
   ],
-  "protocol_notes": "Public-API Tier-1 paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1200s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API Tier-1 stretch frontier paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1200s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_3d_discrete_cond_diversity",
   "title": "Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity"

@@ -167,6 +167,8 @@ These tasks exercise the capability. A recipe can pass through other behavior, s
 - [Clean Oracle-Free v2 AE + 4-Step DDGAN Gaussian Chain](../experiments/ae_ddgan_gaussian_chain_v2.md)
 - [High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity](../experiments/cap_3d_discrete_cond_diversity.md)
 - [Discrete-Conditioned 3D &#91;B,16,8&#93; (128D) Equilibrium Settling](../experiments/cap_3d_discrete_thermal_settling.md)
+- [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
+- [Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion](../experiments/cap_3d_small_strata_dispersion.md)
 - [Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival](../experiments/cap_3d_sparse_critic_revival.md)
 - [High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D)](../experiments/cap_cond_carrier_lockdown.md)
 - [Conditional critic test](../experiments/cap_cond_finite_sample_memorization.md)

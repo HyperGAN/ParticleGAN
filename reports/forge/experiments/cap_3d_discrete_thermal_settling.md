@@ -15,7 +15,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `discrete-conditioned-equilibrium-settling` `conditioning-modality-invariance-of-cooling` `late-mean-drift-and-step-jitter-chatter` `3d-128d-above-64d-threshold` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_discrete_thermal_settling` |
 | **Prior** | `mog` (sigma=`0.4`, standardize=`False`) |
 | **Update Budget** | `1200` steps |

@@ -1,14 +1,14 @@
 <!-- Generated Forge capability guide -->
 
-# How much time and memory does a useful update cost?
+# How much time, dispatch work, and memory does a useful update cost?
 
 [All questions](README.md) · [Per-Step Compute, Memory-State & Sync Economy](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) · [Law 5.1](../LAWS_HUB.md#law5_step) · [Measuring energy](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)
 
-**Prediction.** Extra matrix operations and temporary copies can make training expensive even when the final weights look identical. Skipping the update can make a timing result look artificially good.
+**Prediction.** Extra matrix operations, discontinuous probe cliffs, per-stratum CPU loops under mixed high-cardinality conditioning, and temporary copies can make training slow or grow cost monotonically even when the final weights look identical. Skipping the update can make a timing result look artificially good.
 
-**What the controls tell us.** The CPU diagnostic requires Adam to reduce mean squared error by at least 10% on a fixed regression task. It compares optimizer time and matrix work with the forward and backward passes, then measures temporary memory and stored optimizer state separately.
+**What the controls tell us.** The CPU diagnostic checks optimizer time, matrix work, temporary memory, and stored state on a regression step, while the sequence probes pair attention forward-count cliffs and high-vs-low-cardinality mixed-conditioning ATen dispatch scaling against non-trivial quality gates.
 
-**Open question.** Which limit does an accurate update reach first — time, temporary memory or stored state?
+**Open question.** Which limit does an accurate update reach first — time, per-stratum compute growth, temporary memory or stored state?
 
 ## Direct tests by family
 
@@ -22,6 +22,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
+- **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-axiom"></a>
@@ -30,6 +31,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`axiom-v6` · NVIDIA L4](../families/axiom.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-wfr_core"></a>
@@ -38,6 +40,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`wfr-core` · NVIDIA L4](../families/wfr_core.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-empf"></a>
@@ -46,6 +49,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`empf-v8` · NVIDIA L4](../families/empf.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-r1r2"></a>
@@ -54,6 +58,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`recipe-prior-refactor-r1r2-v1` · NVIDIA L4](../families/r1r2.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-bcap-pure"></a>
@@ -62,6 +67,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`recipe-prior-refactor-bcap-pure-v1` · NVIDIA L4](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-k3p"></a>
@@ -70,6 +76,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`recipe-prior-refactor-k3p-v1` · NVIDIA L4](../families/k3p.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-ka2"></a>
@@ -78,6 +85,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`recipe-prior-refactor-ka2-v1` · NVIDIA L4](../families/ka2.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-bispf"></a>
@@ -86,6 +94,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`bispf-optimized-quintic-v1` · NVIDIA L4](../families/bispf.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-rhbi"></a>
@@ -94,6 +103,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`rhbi-v12` · NVIDIA L4](../families/rhbi.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-release07-gan-v3"></a>
@@ -102,6 +112,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`recipe-prior-refactor-release07-gan-v3-v1` · NVIDIA L4](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) · Measurements retained from an earlier revision
 
+- **[UNKNOWN](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-atlas"></a>
@@ -110,6 +121,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`atlas-particle-normal-v4` · NVIDIA L4](../families/atlas.md#cohort-cuda-09ccd56831f0)
 
+- **[UNKNOWN](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 <a name="family-e22"></a>
@@ -118,6 +130,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 [`e22` · NVIDIA L4](../families/e22.md#cohort-cuda-09ccd56831f0)
 
+- **[UNKNOWN](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling)** · [Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling](../experiments/cap_3d_mixed_cond_stratum_scaling.md)
 - **[UNKNOWN](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency)** · [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 
 ## Direct tests outside the active matrix

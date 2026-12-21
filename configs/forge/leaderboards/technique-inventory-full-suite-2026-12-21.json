@@ -1,5 +1,5 @@
 {
-  "change": "Add 7 cross-family public-API 3D-tensor and sequence-Transformer tasks from discriminator_stability rev 28 (Tier 1 required: cap_3d_tensor_reshape_and_op_parity, cap_3d_discrete_cond_diversity, cap_3d_transformer_margin_saturation; Tier 2 stretch: cap_3d_sparse_critic_revival, cap_3d_discrete_thermal_settling, cap_3d_seq_probe_efficiency; Tier 4 stretch: seq3d_bytegan_transformer_stretch) to the 77-test 2026-12-16 denominator (77 -> 84). Preserves technique-inventory-full-suite-2026-12-16.json and all prior lists untouched as history.",
+  "change": "Add 9 cross-family public-API 3D-tensor and sequence-Transformer tasks from discriminator_stability rev 28 (Tier 1 required: cap_3d_tensor_reshape_and_op_parity, cap_3d_small_strata_dispersion, cap_3d_transformer_margin_saturation; Tier 1 stretch: cap_3d_discrete_cond_diversity; Tier 2 stretch: cap_3d_sparse_critic_revival, cap_3d_discrete_thermal_settling, cap_3d_seq_probe_efficiency, cap_3d_mixed_cond_stratum_scaling; Tier 4 stretch: seq3d_bytegan_transformer_stretch) to the 77-test 2026-12-16 denominator (77 -> 86). Preserves technique-inventory-full-suite-2026-12-16.json and all prior lists untouched as history.",
   "dated": "2026-12-21",
   "derived_from": {
     "previous_list_sha256": "8eae4d368e4296064a8b1941ff355f0651f59ccde83d723f3ae53d2c588dd722",
@@ -7,7 +7,7 @@
   },
   "id": "technique-inventory-full-suite-2026-12-21",
   "leaderboard": "reports/forge/technique-inventory.md",
-  "policy": "The active quality/capability/frontier denominator is fixed at 84 tests matching discriminator_stability rev 28 (17 Tier-1 required + 4 Tier-1 stretch + 28 Tier-2 required + 18 Tier-2 stretch + 3 Tier-3 required + 14 Tier-4 stretch), adding the 7 cross-family rev-28 3D-tensor and sequence-Transformer probes while keeping unimplemented_backlog empty and preserving technique-inventory-full-suite-2026-12-16.json and all prior lists untouched as history.",
+  "policy": "The active quality/capability/frontier denominator is fixed at 86 tests matching discriminator_stability rev 28 (17 Tier-1 required + 5 Tier-1 stretch + 28 Tier-2 required + 19 Tier-2 stretch + 3 Tier-3 required + 14 Tier-4 stretch), adding the 9 cross-family rev-28 3D-tensor and sequence-Transformer probes while keeping unimplemented_backlog empty and preserving technique-inventory-full-suite-2026-12-16.json and all prior lists untouched as history.",
   "previous_list": "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-16.json",
   "recorded_display_scope": {
     "path": "configs/forge/leaderboards/technique-inventory-full-suite-2026-10-25.json",
@@ -22,7 +22,9 @@
     "bytegan_hypercube8",
     "cap_3d_discrete_cond_diversity",
     "cap_3d_discrete_thermal_settling",
+    "cap_3d_mixed_cond_stratum_scaling",
     "cap_3d_seq_probe_efficiency",
+    "cap_3d_small_strata_dispersion",
     "cap_3d_sparse_critic_revival",
     "cap_3d_tensor_reshape_and_op_parity",
     "cap_3d_transformer_margin_saturation",

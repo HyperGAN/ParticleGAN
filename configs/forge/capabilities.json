@@ -341,16 +341,19 @@
     {
       "id": "preserve_high_cardinality_discrete_conditional_diversity",
       "title": "High-Cardinality Discrete-Conditioned Multimodal Diversity",
-      "description": "Preserve stochastic conditional multimodality and latent z-diversity on high-cardinality multi-token discrete contexts where almost every training row carries a distinct context (singleton strata n_c = 1 per batch), avoiding degeneracy into 1-to-1 paired conditional-mean regression.",
+      "description": "Preserve stochastic conditional multimodality, conditional dispersion amplitude, and latent z-diversity across both singleton-stratum (n_c = 1 per batch) and small-stratum (n_c = 2..20 per batch, across all target dimensions without arbitrary ambient-dimension cutoffs) discrete contexts, avoiding degeneracy into 1-to-1 paired conditional-mean regression or diagonal-leakage repulsion collapse.",
       "domain_scope": "generative",
       "primary_observables": [
         "conditional_z_diversity_ratio",
+        "conditional_fiber_amplitude_ratio",
+        "conditional_pairwise_diversity_ratio",
         "conditional_bimodal_sign_balance",
         "conditional_mode_high_quality_fraction",
         "conditional_template_alignment_cosine"
       ],
       "bypass_risks": [
-        "Low-cardinality discrete labels (K << B) populate each batch with many same-class peers and mask singleton-stratum paired regression collapse.",
+        "Low-cardinality discrete labels (K << B) populate each batch with many same-class peers and mask both singleton-stratum paired regression collapse and small-stratum (n_c = 2..20) diagonal-leakage repulsion collapse.",
+        "Testing only high-dimensional targets (dim > 64) masks dimension-cutoff heuristics that disable hollow self-coupling on dim <= 64 small discrete strata.",
         "Deterministic conditional targets (Var(Y | c) = 0) are satisfied by pointwise conditional-mean regression and never test stochastic z-diversity.",
         "Measuring only unconditional sample diversity passes generators that ignore the discrete context."
       ],
@@ -595,17 +598,20 @@
     {
       "id": "minimize_per_step_compute_and_memory_overhead",
       "title": "Per-Step Compute, Memory-State & Sync Economy",
-      "description": "Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.",
+      "description": "Sustain stationary, high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, large-batch, attention-bound sequence, and mixed continuous + high-cardinality discrete conditioning workloads without excessive host-device synchronizations, avoidable autodiff dispatch overhead, or per-stratum latency growth.",
       "domain_scope": "variational_work",
       "primary_observables": [
         "step_wall_time_ms",
         "optimizer_state_bytes_per_param",
         "peak_device_memory_mib",
         "host_device_sync_count_per_step",
+        "late_to_early_step_compute_ratio",
+        "mixed_cond_stratum_throughput_parity",
         "cohort_isolated_joules_per_step"
       ],
       "bypass_risks": [
         "Low-dimensional toy MLPs mask quadratic autodiff overhead, convolutional state-memory blowups, and GPU host-device sync stalls.",
+        "Single-stratum or low-cardinality (K <= 4) mixed-conditioning tasks mask O(S_batch) per-stratum CPU loops and monotonic warmup latency blowups that emerge when continuous conditioning is paired with high-cardinality discrete strata (K >= 128).",
         "Pure throughput benchmarks without paired quality gates can be gamed by no-op or collapsed updates unless interpreted alongside finite-horizon J-to-Q tasks."
       ],
       "theory_anchors": [
