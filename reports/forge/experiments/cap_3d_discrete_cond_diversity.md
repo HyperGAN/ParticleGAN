@@ -14,7 +14,7 @@
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `high-cardinality-multi-token-discrete-conditioning` `singleton-stratum-paired-regression-collapse` `conditional-bimodal-z-diversity` `3d-sequence-transformer-conditioning` |
-| **Primary View (`discriminator_stability`)** | Tier 1 (required) |
+| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_discrete_cond_diversity` |
 | **Prior** | `mog` (sigma=`0.25`, standardize=`False`) |
@@ -25,7 +25,7 @@
 Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 16 semantic classes x 32^14 unique prefixes so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has unit-scale antipodal modes mu(c) +/- delta(c) (||mu||=2.5, ||delta||=2.0, R_data=3.22, sigma=0.02) separated by 2*||delta||=4.0, decoupling discrete diversity from high-radius margin saturation so conditional averaging collapses onto the midpoint and fails.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-1 paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1200s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-1 stretch frontier paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1200s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -86,7 +86,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `ctx_len=16, d_model=64, family=cond_rope_seq_transformer_16x16, feat_dim=16, n_heads=4, n_layers=2, seq_len=16, vocab_size=32` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T1 required), `sequence_3d_coverage_rev28` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T1 stretch), `sequence_3d_coverage_rev28` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

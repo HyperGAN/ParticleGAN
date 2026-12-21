@@ -14,7 +14,7 @@
 | **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `small-discrete-strata-diagonal-leakage` `dim-le-64-auto-hollow-cutoff-cliff` `within-class-amplitude-contraction` `3d-discrete-conditional-dispersion` |
-| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
+| **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_small_strata_dispersion` |
 | **Prior** | `mog` (sigma=`0.25`, standardize=`False`) |
@@ -25,7 +25,7 @@
 Native 3D [B, 4, 6] (24D <= 64) discrete-conditioned probe with K = 16 classes sampled at B = 64 (mean n_c = 4 peers per stratum), bridging abundant low-cardinality strata (K = 4) and singleton contexts (n_c = 1). Each class carries a continuous bimodal fiber Y|c = mu_c +/- delta_c + 0.30*eps (||mu_c|| = ||delta_c|| = 1.5, target_rms = 2.10), directly exposing diagonal-leakage repulsion collapse whenever hollow self-coupling is gated behind an ambient-dimension cliff.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-2 stretch small-stratum discrete 3D dispersion probe (800 updates, public_components, B=64, K=16, P=128, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 300s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-1 small-stratum discrete 3D dispersion probe (800 updates, public_components, B=64, K=16, P=128, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 300s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -82,7 +82,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=cond_3d_mlp_projection_4x6, feat_dim=6, hidden=128, num_classes=16, seq_len=4` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T2 stretch), `sequence_3d_coverage_rev28` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T1 required), `sequence_3d_coverage_rev28` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

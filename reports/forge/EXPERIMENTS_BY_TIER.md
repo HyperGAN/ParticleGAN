@@ -45,7 +45,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [coupled_player_balance](../../configs/forge/views/coupled_player_balance.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [cpu_step_resources](../../configs/forge/views/cpu_step_resources.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 28 | 17 required, 4 stretch | 28 required, 20 stretch, 1 diagnostic | 3 required | 14 stretch | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 28 | 17 required, 5 stretch | 28 required, 19 stretch, 1 diagnostic | 3 required | 14 stretch | provisional |
 | [encoder_posterior_odds](../../configs/forge/views/encoder_posterior_odds.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -593,7 +593,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 1: smoke
 
-17 required, 4 stretch.
+17 required, 5 stretch.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -616,12 +616,13 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [cap_cond_fiber_bipolar_det](../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) | required | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-fiber-bipolar-det) | slider_coverage / cap_cond_fiber_bipolar_det | 1200 | 600 | — |
 | [cap_cond_secant_and_thermal](../../configs/forge/tasks/cap_cond_secant_and_thermal.json) | required | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-secant-and-thermal) | slider_coverage / cap_cond_secant_and_thermal | 1600 | 600 | — |
 | [cap_3d_tensor_reshape_and_op_parity](../../configs/forge/tasks/cap_3d_tensor_reshape_and_op_parity.json) | required | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-tensor-reshape-and-op-parity) | sequence_3d / cap_3d_tensor_reshape_and_op_parity | 800 | 600 | — |
-| [cap_3d_discrete_cond_diversity](../../configs/forge/tasks/cap_3d_discrete_cond_diversity.json) | required | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-cond-diversity) | sequence_3d / cap_3d_discrete_cond_diversity | 1200 | 1200 | — |
+| [cap_3d_small_strata_dispersion](../../configs/forge/tasks/cap_3d_small_strata_dispersion.json) | required | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-small-strata-dispersion) | sequence_3d / cap_3d_small_strata_dispersion | 800 | 300 | — |
 | [cap_3d_transformer_margin_saturation](../../configs/forge/tasks/cap_3d_transformer_margin_saturation.json) | required | MoGParticlePrior (sigma=0.15) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-transformer-margin-saturation) | sequence_3d / cap_3d_transformer_margin_saturation | 1200 | 900 | — |
+| [cap_3d_discrete_cond_diversity](../../configs/forge/tasks/cap_3d_discrete_cond_diversity.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-cond-diversity) | sequence_3d / cap_3d_discrete_cond_diversity | 1200 | 1200 | — |
 
 ### Tier 2: quality
 
-28 required, 20 stretch, 1 diagnostic.
+28 required, 19 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -672,7 +673,6 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [cap_3d_sparse_critic_revival](../../configs/forge/tasks/cap_3d_sparse_critic_revival.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.2) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-sparse-critic-revival) | sequence_3d / cap_3d_sparse_critic_revival | 1400 | 600 | — |
 | [cap_3d_discrete_thermal_settling](../../configs/forge/tasks/cap_3d_discrete_thermal_settling.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.4) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-thermal-settling) | sequence_3d / cap_3d_discrete_thermal_settling | 1200 | 600 | — |
 | [cap_3d_seq_probe_efficiency](../../configs/forge/tasks/cap_3d_seq_probe_efficiency.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-seq-probe-efficiency) | sequence_3d / cap_3d_seq_probe_efficiency | 800 | 900 | — |
-| [cap_3d_small_strata_dispersion](../../configs/forge/tasks/cap_3d_small_strata_dispersion.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-small-strata-dispersion) | sequence_3d / cap_3d_small_strata_dispersion | 800 | 300 | — |
 | [cap_3d_mixed_cond_stratum_scaling](../../configs/forge/tasks/cap_3d_mixed_cond_stratum_scaling.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-mixed-cond-stratum-scaling) | sequence_3d / cap_3d_mixed_cond_stratum_scaling | 280 | 900 | — |
 
 ### Tier 3: endurance
@@ -6194,6 +6194,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `a401d3b3d66ef06fd7dbd16c38f05294c2ec831875a97d64a8b3fc934c427ba9`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `25feee132ec632f7bcd358fd61019992da2fc2cf6a4dd9163f604929c48314fc`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `0cf0624c53b48e38a9503ff979549e9adb5ad409aaf160ff8e41ab198db75b9a`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `c72574cc064c6d9edf621e7c448425cb5668045e1cadc24eaa8fdaf291aa0999`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

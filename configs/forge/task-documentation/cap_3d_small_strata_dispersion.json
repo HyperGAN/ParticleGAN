@@ -29,7 +29,7 @@
   "laws": [
     "law3_cond_fiber"
   ],
-  "protocol_notes": "Public-API Tier-2 stretch small-stratum discrete 3D dispersion probe (800 updates, public_components, B=64, K=16, P=128, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 300s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API Tier-1 small-stratum discrete 3D dispersion probe (800 updates, public_components, B=64, K=16, P=128, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 300s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_3d_small_strata_dispersion",
   "title": "Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion"

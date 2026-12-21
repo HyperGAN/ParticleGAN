@@ -130,12 +130,12 @@ def test_sequence_3d_tasks_view_rev28_and_focused_view():
     by_task = {a["task"]: a for a in view["assignments"]}
     expected_tiers = {
         "cap_3d_tensor_reshape_and_op_parity": (1, "required"),
-        "cap_3d_discrete_cond_diversity": (1, "required"),
+        "cap_3d_small_strata_dispersion": (1, "required"),
         "cap_3d_transformer_margin_saturation": (1, "required"),
+        "cap_3d_discrete_cond_diversity": (1, "stretch"),
         "cap_3d_sparse_critic_revival": (2, "stretch"),
         "cap_3d_discrete_thermal_settling": (2, "stretch"),
         "cap_3d_seq_probe_efficiency": (2, "stretch"),
-        "cap_3d_small_strata_dispersion": (2, "stretch"),
         "cap_3d_mixed_cond_stratum_scaling": (2, "stretch"),
         "seq3d_bytegan_transformer_stretch": (4, "stretch"),
     }

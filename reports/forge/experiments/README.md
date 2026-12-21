@@ -21,11 +21,12 @@ Complete index of all **119** base Forge benchmark tasks (`86` in the fixed full
 
 ## Browse by Tier (`discriminator_stability` & Specialized Suites)
 
-### Tier 1 (`discriminator_stability`) (21)
+### Tier 1 (`discriminator_stability`) (22)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
-| [`cap_3d_discrete_cond_diversity`](cap_3d_discrete_cond_diversity.md) — Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity | Law 2.1, Law 3.3a | `T1 required` | `1200` | Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B... |
+| [`cap_3d_discrete_cond_diversity`](cap_3d_discrete_cond_diversity.md) — Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity | Law 2.1, Law 3.3a | `T1 stretch` | `1200` | Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B... |
+| [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) — Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion | Law 3.3a | `T1 required` | `800` | Native 3D [B, 4, 6] (24D <= 64) discrete-conditioned probe with K = 16 classes sampled at B = 64 (mean n_c... |
 | [`cap_3d_tensor_reshape_and_op_parity`](cap_3d_tensor_reshape_and_op_parity.md) — Capability Probe: 3D [B,16,16] Conv1d(k=1) vs Flat [B,256] Linear Isomorphic Parity | Law 1.1a, Law 2.1, Law 4.1b | `T1 required` | `800` | Exact isomorphic twin probe pairing a native 3D [B, 16, 16] Conv1d(k=1) + RMSNorm + SiLU generator and crit... |
 | [`cap_3d_transformer_margin_saturation`](cap_3d_transformer_margin_saturation.md) — Capability Probe: 3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation | Law 1.1a, Law 2.1, Law 4.1b | `T1 required` | `1200` | Paired scale-equivariance probe on a pure zero-norm 1D-RoPE Sequence Transformer critic (0 Conv2d, 0 LayerN... |
 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) — Capability Probe: High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D) | Law 2.1, Law 3.3a, Law 4.2 | `T1 required` | `1200` | Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trai... |
@@ -47,7 +48,7 @@ Complete index of all **119** base Forge benchmark tasks (`86` in the fixed full
 | [`t3_iso_scale_mass_8x`](t3_iso_scale_mass_8x.md) — Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) | Law 2.1, Law 3.2 | `T1 required` | `800` | The identity generator exposes the particle cloud directly. The task probes four component widths spanning... |
 | [`zero_tanh_smoke`](zero_tanh_smoke.md) — Origin Point-Mass under Tanh Generator | Law 2.1, Law 4.1a | `T1 required · AL5:prerequisite · AL4:prerequisite · AL3:prerequisite` | `1000` | Tests whether a 2D generator ending in a bounded `tanh` activation can contract cleanly onto the origin Dir... |
 
-### Tier 2 (`discriminator_stability`) (49)
+### Tier 2 (`discriminator_stability`) (48)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
@@ -58,7 +59,6 @@ Complete index of all **119** base Forge benchmark tasks (`86` in the fixed full
 | [`cap_3d_discrete_thermal_settling`](cap_3d_discrete_thermal_settling.md) — Capability Probe: Discrete-Conditioned 3D [B,16,8] (128D) Equilibrium Settling | Law 3.3a, Law 4.2 | `T2 stretch` | `1200` | Three-arm equilibrium-settling invariance probe on low-rank correlated 4D-in-128D 3D [B, 16, 8] (128D > 64)... |
 | [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) — Capability Probe: Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling | Law 3.3a, Law 5.1 | `T2 stretch` | `280` | Paired native 3D [B, 3, 4] (12D) mixed continuous (c_cont in R^2) plus 2-token discrete (c_disc in int64[B,... |
 | [`cap_3d_seq_probe_efficiency`](cap_3d_seq_probe_efficiency.md) — Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency | Law 2.3, Law 4.1b, Law 5.1 | `T2 stretch` | `800` | Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on a 4-class discrete-conditione... |
-| [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) — Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion | Law 3.3a | `T2 stretch` | `800` | Native 3D [B, 4, 6] (24D <= 64) discrete-conditioned probe with K = 16 classes sampled at B = 64 (mean n_c... |
 | [`cap_3d_sparse_critic_revival`](cap_3d_sparse_critic_revival.md) — Capability Probe: Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival | Law 2.1, Law 3.3a | `T2 stretch` | `1400` | Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D > 4096, {0, 1}... |
 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) — Conditional critic memorization on 256 image–condition pairs | Law 2.1, Law 2.4, Law 3.3a | `T2 stretch` | `1600` | Can a critic generalize from 256 image–condition pairs while the generator still follows the requested colo... |
 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) — Critic memorization on 256 fixed images | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `1600` | Can a large critic learn from just 256 images without memorizing them? Compare the large critic on fresh im... |
