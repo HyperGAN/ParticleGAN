@@ -910,7 +910,7 @@ def discrete_cond_fiber_energy_loss(
         w_ff.fill_diagonal_(0.0)
         w_rr = (cr.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1).float()
         w_rr.fill_diagonal_(0.0)
-        if float(w_fr.sum().item()) < 1.0 or float(w_ff.sum().item()) < 1.0 or float(w_rr.sum().item()) < 1.0:
+        if float(torch.stack((w_fr.sum(), w_ff.sum(), w_rr.sum())).amin().item()) < 1.0:
             return x_fake.new_zeros(()), None
 
         w_fr_n = w_fr / w_fr.sum(dim=1, keepdim=True).clamp_min(1.0)
@@ -925,8 +925,7 @@ def discrete_cond_fiber_energy_loss(
         yr_centered = yr.clone()
         for ci in range(n_cls):
             m_c = inv_r == ci
-            if bool(m_c.any()):
-                yr_centered[m_c] = yr[m_c] - yr[m_c].mean(dim=0, keepdim=True)
+            yr_centered[m_c] = yr[m_c] - yr[m_c].mean(dim=0, keepdim=True)
         mu_glob = yr.mean(dim=0)
         if dim <= 64:
             _, inv_l = cholesky_whitener(yr_centered)
@@ -959,8 +958,8 @@ def discrete_cond_fiber_energy_loss(
 
     inv_sd = 1.0 / math.sqrt(float(dim))
     acc = uf.new_zeros(())
-    ed_num = 0.0
-    ed_den = 1.0
+    ed_num_t = uf.new_zeros(())
+    ed_den_t = uf.new_ones(())
     for mult in (0.25, 1.0, 4.0):
         c2 = (mult * ell).square()
         r_fr = (w_fr_n * torch.sqrt(d_fr + c2)).sum()
@@ -969,33 +968,17 @@ def discrete_cond_fiber_energy_loss(
         if mult == 1.0:
             with torch.no_grad():
                 r_rr = (w_rr_n * torch.sqrt(d_rr + c2)).sum()
-                ed_num = float((2.0 * r_fr.detach() - r_ff.detach() - r_rr).item())
-                ed_den = float((0.5 * (r_fr.detach() + 0.5 * (r_ff.detach() + r_rr))).clamp_min(1e-6).item())
+                ed_num_t = 2.0 * r_fr.detach() - r_ff.detach() - r_rr
+                ed_den_t = (0.5 * (r_fr.detach() + 0.5 * (r_ff.detach() + r_rr))).clamp_min(1e-6)
 
     with torch.no_grad():
-        r_ed = ed_num / max(ed_den, 1e-6)
-        r_spread = float(
-            (
-                (w_ff_n * d_ff.detach().clamp_min(0.0).sqrt()).sum()
-                - (w_rr_n * d_rr.clamp_min(0.0).sqrt()).sum()
-            ).item()
-        ) / max(ed_den, 1e-6)
-        mu_sq_acc = 0.0
-        n_valid_cls = 0
-        for ci in range(n_cls):
-            m_r = (cr == uniq_c[ci].unsqueeze(0)).all(dim=-1)
-            m_f = (cf == uniq_c[ci].unsqueeze(0)).all(dim=-1)
-            nr_c = int(m_r.sum().item())
-            nf_c = int(m_f.sum().item())
-            if nr_c >= 4 and nf_c >= 4:
-                uf_c = uf.detach()[m_f]
-                ur_c = ur[m_r]
-                md = (uf_c.mean(dim=0) - ur_c.mean(dim=0)).square().sum()
-                vx = uf_c.var(dim=0, unbiased=True).sum() / float(nf_c)
-                vy = ur_c.var(dim=0, unbiased=True).sum() / float(nr_c)
-                mu_sq_acc += float(((md - vx - vy) / (ed_den * ed_den)).item())
-                n_valid_cls += 1
-        r_mu_sq = 0.16 * (mu_sq_acc / float(max(1, n_valid_cls)))
+        uf_det = uf.detach()
+        spread_num_t = (
+            (w_ff_n * d_ff.detach().clamp_min(0.0).sqrt()).sum()
+            - (w_rr_n * d_rr.clamp_min(0.0).sqrt()).sum()
+        )
+        m_r_all = (cr.unsqueeze(0) == uniq_c.unsqueeze(1)).all(dim=-1)
+        m_f_all = (cf.unsqueeze(0) == uniq_c.unsqueeze(1)).all(dim=-1)
         d_fr_cls = torch.where(w_fr > 0.5, d_fr.detach().clamp_min(0.0).sqrt(), d_fr.new_tensor(float("inf")))
         d_rr_e = torch.where(w_rr > 0.5, d_rr.clamp_min(0.0).sqrt(), d_rr.new_tensor(float("inf")))
         xy_row = d_fr_cls.amin(dim=1)
@@ -1003,14 +986,58 @@ def discrete_cond_fiber_energy_loss(
         yy_loo = d_rr_e.amin(dim=1)
         v_r = torch.isfinite(xy_row)
         v_c = torch.isfinite(xy_col) & torch.isfinite(yy_loo)
-        if bool(v_r.any()) and bool(v_c.any()):
-            r_q90 = float(
-                (10.2 * (torch.quantile(xy_row[v_r], 0.75) - torch.quantile(yy_loo[v_c], 0.75)) / max(ed_den, 1e-6)).item()
+        # Single packed D2H transfer for (ed_num, ed_den, spread_num, has_vr, has_vc, counts_r, counts_f).
+        meta_vals = torch.cat(
+            (
+                torch.stack((ed_num_t, ed_den_t, spread_num_t, v_r.any().float(), v_c.any().float())),
+                m_r_all.sum(dim=1).float(),
+                m_f_all.sum(dim=1).float(),
             )
-            r_hmax = float(
-                ((torch.quantile(xy_col[v_c], 0.90) - torch.quantile(yy_loo[v_c], 0.90)) / max(ed_den, 1e-6)).item()
+        ).tolist()
+        ed_num = float(meta_vals[0])
+        ed_den = float(meta_vals[1])
+        ed_den_safe = max(ed_den, 1e-6)
+        r_ed = ed_num / ed_den_safe
+        r_spread = float(meta_vals[2]) / ed_den_safe
+        has_vr_vc = (meta_vals[3] > 0.5) and (meta_vals[4] > 0.5)
+        counts_r = meta_vals[5 : 5 + n_cls]
+        counts_f = meta_vals[5 + n_cls : 5 + 2 * n_cls]
+
+        mu_terms = []
+        ed_den_sq = ed_den * ed_den
+        for ci in range(n_cls):
+            nr_c = int(round(counts_r[ci]))
+            nf_c = int(round(counts_f[ci]))
+            if nr_c >= 4 and nf_c >= 4:
+                uf_c = uf_det[m_f_all[ci]]
+                ur_c = ur[m_r_all[ci]]
+                md = (uf_c.mean(dim=0) - ur_c.mean(dim=0)).square().sum()
+                vx = uf_c.var(dim=0, unbiased=True).sum() / float(nf_c)
+                vy = ur_c.var(dim=0, unbiased=True).sum() / float(nr_c)
+                mu_terms.append((md - vx - vy) / ed_den_sq)
+        n_valid_cls = len(mu_terms)
+        tail_terms = list(mu_terms)
+        if has_vr_vc:
+            tail_terms.append(
+                10.2 * (torch.quantile(xy_row[v_r], 0.75) - torch.quantile(yy_loo[v_c], 0.75)) / ed_den_safe
             )
+            tail_terms.append(
+                (torch.quantile(xy_col[v_c], 0.90) - torch.quantile(yy_loo[v_c], 0.90)) / ed_den_safe
+            )
+        if tail_terms:
+            tail_vals = torch.stack(tail_terms).tolist()
+            mu_sq_acc = 0.0
+            for mv in tail_vals[:n_valid_cls]:
+                mu_sq_acc += float(mv)
+            r_mu_sq = 0.16 * (mu_sq_acc / float(max(1, n_valid_cls)))
+            if has_vr_vc:
+                r_q90 = float(tail_vals[n_valid_cls])
+                r_hmax = float(tail_vals[n_valid_cls + 1])
+            else:
+                r_q90 = r_ed
+                r_hmax = r_ed
         else:
+            r_mu_sq = 0.0
             r_q90 = r_ed
             r_hmax = r_ed
         res_tuple = (r_ed, r_mu_sq, r_spread, r_q90, r_hmax)

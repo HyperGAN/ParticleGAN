@@ -1250,3 +1250,295 @@ def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
     assert torch.allclose(exp_state_full["fast_rms_e"], exp_state_res["fast_rms_e"], atol=1e-6)
     assert math.isclose(tr_full.opt_d.record.ema_grad_sq, tr_resumed.opt_d.record.ema_grad_sq, rel_tol=1e-6, abs_tol=1e-7)
     assert math.isclose(tr_full.opt_d.record._thermal_scale, tr_resumed.opt_d.record._thermal_scale, rel_tol=1e-6, abs_tol=1e-7)
+
+
+def test_phase8_rmsnorm_disc_pmem_guard_hollow_subspace_vec_nondegen_and_sync_budget():
+    from particlegan._unified_v21.obs_metric import (
+        estimate_intrinsic_subspace as est_sub_v21,
+        subspace_split_transport_loss as sstl_v21,
+    )
+    from particlegan._unified_v22.fibers import discrete_cond_fiber_energy_loss as dcf_v22
+    from particlegan._unified_v22.obs_metric import (
+        estimate_intrinsic_subspace as est_sub_v22,
+        subspace_split_transport_loss as sstl_v22,
+    )
+
+    # 1. Custom *RMSNorm detection in _critic_has_per_sample_norm & uniform Law 2.4 H5 cadence (dim=384 vs dim=1152)
+    class _CustomRMSNorm(nn.Module):
+        def __init__(self, d: int, eps: float = 1e-6):
+            super().__init__()
+            self.weight = nn.Parameter(torch.ones(d))
+            self.eps = eps
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return x * torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps) * self.weight
+
+    class _CustomRMSNormSeqCritic(nn.Module):
+        def __init__(self, seq_len: int, feat_dim: int, d_model: int = 64):
+            super().__init__()
+            self.proj = nn.Linear(feat_dim, d_model)
+            self.norm = _CustomRMSNorm(d_model)
+            self.qkv = nn.Linear(d_model, 3 * d_model)
+            self.out = nn.Linear(d_model, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            h = self.norm(self.proj(x))
+            q, k, v = self.qkv(h).chunk(3, dim=-1)
+            a = F.scaled_dot_product_attention(q.unsqueeze(1), k.unsqueeze(1), v.unsqueeze(1)).squeeze(1)
+            return self.out((h + a).mean(dim=1)).squeeze(-1)
+
+    G_stub = nn.Linear(4, 16)
+    prior_stub = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.1)
+    rec_p8 = get_recipe("unified_v22", batch_size=16)
+    fwds_by_dim = {}
+    for seq_l in (24, 72):  # dim=384 vs dim=1152
+        D_rms = _CustomRMSNormSeqCritic(seq_l, 16, d_model=64)
+        _, opt_rms = rec_p8.make_optimizers(G_stub, D_rms, prior_stub)
+        pen_rms = rec_p8.make_critic_penalty(opt_rms)
+        assert opt_rms.record._critic_has_per_sample_norm is True
+        assert opt_rms.record._critic_has_batchnorm is False
+        # Even when one arm has p_mem=1.0 and the other has p_mem=0.0, Law 2.4 disables H5 skip uniformly on both!
+        opt_rms.record.p_mem = 1.0 if seq_l == 24 else 0.0
+        opt_rms.record.ema_grad_sq = 0.05
+        opt_rms.record.grad_sq_initialized = True
+        xr = torch.randn(16, seq_l, 16)
+        xf = torch.randn(16, seq_l, 16)
+        cnt = [0]
+        h = D_rms.register_forward_pre_hook(lambda _m, inp: cnt.__setitem__(0, cnt[0] + int(inp[0].shape[0])))
+        try:
+            for _ in range(4):
+                _ = D_rms(xr)
+                _ = D_rms(xf)
+                pen_rms(D_rms, xr, xf).backward()
+                D_rms.zero_grad(set_to_none=True)
+        finally:
+            h.remove()
+        fwds_by_dim[seq_l] = cnt[0] / (4.0 * 16.0)
+    assert math.isclose(fwds_by_dim[24], fwds_by_dim[72], rel_tol=1e-6), (
+        f"Custom *RMSNorm Law 2.4 cadence mismatch across dim=384 vs 1152: {fwds_by_dim}"
+    )
+
+    class _InlineNormBlock(nn.Module):
+        def __init__(self, d: int, *, use_norm: bool = True):
+            super().__init__()
+            self.lin = nn.Linear(d, d)
+            if use_norm:
+                self.scale = nn.Parameter(torch.ones(d))
+            else:
+                self.register_parameter("scale", None)
+
+        def _norm(self, x: torch.Tensor) -> torch.Tensor:
+            if self.scale is None:
+                return x
+            return x * x.pow(2).mean(dim=-1, keepdim=True).add(1e-5).rsqrt() * self.scale
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.lin(self._norm(x))
+
+    class _InlineNormCritic(nn.Module):
+        def __init__(self, d: int, *, use_norm: bool):
+            super().__init__()
+            self.blk = _InlineNormBlock(d, use_norm=use_norm)
+            self.out = nn.Linear(d, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.out(self.blk(x).mean(dim=1)).squeeze(-1)
+
+    D_in_on = _InlineNormCritic(32, use_norm=True)
+    D_in_off = _InlineNormCritic(32, use_norm=False)
+    _, opt_in_on = rec_p8.make_optimizers(G_stub, D_in_on, prior_stub)
+    _, opt_in_off = rec_p8.make_optimizers(G_stub, D_in_off, prior_stub)
+    assert opt_in_on.record._critic_has_per_sample_norm is True
+    assert opt_in_off.record._critic_has_per_sample_norm is False
+
+    # 2. Discrete-only p_mem guard (singleton-stratum pr_floor=1.0; dim>64 replicate pr_floor=t1c_ema_ed; dim<=64 & 4D image parity)
+    class _CondDotCritic(nn.Module):
+        def __init__(self, in_dim: int, num_cls: int):
+            super().__init__()
+            self.w = nn.Linear(in_dim, 1)
+            self.emb = nn.Embedding(num_cls, 1)
+            nn.init.zeros_(self.w.weight)
+            nn.init.zeros_(self.w.bias)
+            nn.init.zeros_(self.emb.weight)
+            self.shift = 0.0
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return self.w(x.reshape(x.shape[0], -1)).squeeze(-1) + self.emb(c.long().reshape(-1)).squeeze(-1) + self.shift
+
+    def _run_margin_step(crit: _CondDotCritic, loss_m, x_t: torch.Tensor, c_t: torch.Tensor) -> None:
+        crit.shift = 0.5
+        dr_t = crit(x_t, c_t)
+        crit.shift = -0.5
+        df_t = crit(x_t, c_t)
+        loss_m.d_loss(dr_t, df_t)
+
+    torch.manual_seed(81)
+    # (a) Singleton-stratum discrete conditioning (unique context IDs): p_mem stays 0.0 despite x_f==x_r & margin=2.0
+    D_hc = _CondDotCritic(128, 128)
+    _, opt_hc = rec_p8.make_optimizers(G_stub, D_hc, prior_stub)
+    loss_hc = rec_p8.make_loss()
+    bind_formulation_records(rec_p8, opt_hc, loss_hc)
+    c_uniq = torch.arange(16, dtype=torch.long).unsqueeze(1)
+    x_same = torch.randn(16, 8, 16)
+    for _ in range(40):
+        _run_margin_step(D_hc, loss_hc, x_same, c_uniq)
+    assert opt_hc.record.p_mem == 0.0, f"Singleton discrete conditioning tripped false p_mem={opt_hc.record.p_mem}"
+
+    # (b) High-D replicate discrete conditioning (dim=128 > 64, K=4): guarded while t1c_ema_ed=0.80, unlocks at 0.02
+    D_lc = _CondDotCritic(128, 4)
+    _, opt_lc = rec_p8.make_optimizers(G_stub, D_lc, prior_stub)
+    loss_lc = rec_p8.make_loss()
+    bind_formulation_records(rec_p8, opt_lc, loss_lc)
+    c_rep = (torch.arange(16, dtype=torch.long) % 4).unsqueeze(1)
+    opt_lc.record.t1c_thermal_initialized = True
+    opt_lc.record.t1c_ema_ed = 0.80
+    for _ in range(40):
+        _run_margin_step(D_lc, loss_lc, x_same, c_rep)
+    assert opt_lc.record.p_mem == 0.0, f"Unconverged high-D replicate discrete tripped false p_mem={opt_lc.record.p_mem}"
+    opt_lc.record.t1c_ema_ed = 0.02
+    for _ in range(40):
+        _run_margin_step(D_lc, loss_lc, x_same, c_rep)
+    assert opt_lc.record.p_mem > 0.05, f"Converged high-D replicate discrete failed to unlock p_mem={opt_lc.record.p_mem}"
+
+    # (c) Exact 0.00e+00 parity vs unified_v21 on dim<=64 discrete cGAN and 4D image cGAN
+    rec_v21 = get_recipe("unified_v21", batch_size=16)
+    for shape_t, in_d in (((16, 16), 16), ((16, 3, 8, 8), 192)):
+        D_22 = _CondDotCritic(in_d, 4)
+        D_21 = copy.deepcopy(D_22)
+        _, opt_22 = rec_p8.make_optimizers(G_stub, D_22, prior_stub)
+        _, opt_21 = rec_v21.make_optimizers(G_stub, D_21, prior_stub)
+        l_22, l_21 = rec_p8.make_loss(), rec_v21.make_loss()
+        bind_formulation_records(rec_p8, opt_22, l_22)
+        bind_formulation_records(rec_v21, opt_21, l_21)
+        opt_22.record.t1c_thermal_initialized = True
+        opt_22.record.t1c_ema_ed = 0.80
+        opt_21.record.t1c_thermal_initialized = True
+        opt_21.record.t1c_ema_ed = 0.80
+        x_t = torch.randn(*shape_t)
+        for _ in range(30):
+            _run_margin_step(D_22, l_22, x_t, c_rep)
+            _run_margin_step(D_21, l_21, x_t, c_rep)
+        assert opt_22.record.p_mem > 0.05 and abs(opt_22.record.p_mem - opt_21.record.p_mem) == 0.0, (
+            f"Cohort parity drift on shape={shape_t}: v22={opt_22.record.p_mem} vs v21={opt_21.record.p_mem}"
+        )
+
+    # 3. subspace_split_transport_loss: hollow=True on dim=128 (>64), exact 0.00e+00 parity vs v21 on dim=64 (fl_law5b)
+    torch.manual_seed(82)
+    z2 = torch.randn(32, 2)
+    basis_64 = torch.randn(2, 64)
+    xr_64 = z2 @ basis_64 + 0.02 * torch.randn(32, 64)
+    xf_64 = (torch.randn(32, 2) @ basis_64 + 0.02 * torch.randn(32, 64)).requires_grad_(True)
+    sub_22_64 = est_sub_v22(xr_64)
+    sub_21_64 = est_sub_v21(xr_64)
+    assert sub_22_64 is not None and sub_21_64 is not None
+    t1c_22 = get_recipe("unified_v22", batch_size=32).make_loss().t1c
+    t1c_21 = get_recipe("unified_v21", batch_size=32).make_loss().t1c
+    df_l = torch.zeros(32)
+    dr_l = torch.zeros(32)
+    out_22_64 = sstl_v22(t1c_22, xf_64, xr_64, df_l, dr_l, subspace=sub_22_64, allow_ell_update=False)
+    out_21_64 = sstl_v21(t1c_21, xf_64, xr_64, df_l, dr_l, subspace=sub_21_64, allow_ell_update=False)
+    assert float((out_22_64 - out_21_64).abs().item()) < 1e-6, (
+        f"dim=64 subspace_split_transport_loss drifted vs v21: {out_22_64.item()} vs {out_21_64.item()}"
+    )
+
+    basis_128 = torch.randn(4, 128)
+    xr_128 = torch.randn(32, 4) @ basis_128
+    xf_128 = (torch.randn(32, 4) @ basis_128).requires_grad_(True)
+    sub_128 = est_sub_v22(xr_128)
+    assert sub_128 is not None and sub_128.rank == 4
+    hollow_calls = []
+    orig_sink = t1c_22._sinkhorn_slack
+
+    def _rec_sink(*args, **kwargs):
+        hollow_calls.append(bool(kwargs.get("hollow", False)))
+        return orig_sink(*args, **kwargs)
+
+    t1c_22._sinkhorn_slack = _rec_sink  # type: ignore[assignment]
+    try:
+        _ = sstl_v22(t1c_22, xf_128, xr_128, df_l, dr_l, subspace=sub_128, allow_ell_update=False)
+    finally:
+        t1c_22._sinkhorn_slack = orig_sink  # type: ignore[assignment]
+    assert hollow_calls == [False, True], f"Expected [P_xy hollow=False, P_xx hollow=True] on dim=128, got {hollow_calls}"
+
+    # 4. Vector-calibrated non-degeneracy revival (_NONDEGEN_E_CAP_VEC=0.010, _NONDEGEN_LIP_HI_VEC=0.030; 4D image exact parity)
+    D_nd = _CondDotCritic(128, 4)
+    _, opt_nd22 = rec_p8.make_optimizers(G_stub, D_nd, prior_stub)
+    _, opt_nd21 = rec_v21.make_optimizers(G_stub, copy.deepcopy(D_nd), prior_stub)
+    pen_nd22 = rec_p8.make_critic_penalty(opt_nd22)
+    pen_nd21 = rec_v21.make_critic_penalty(opt_nd21)
+    opt_nd22.record._ema_batch_size = 64.0
+    opt_nd21.record._ema_batch_size = 64.0
+    opt_nd22.record.p_mem = 0.0
+    opt_nd21.record.p_mem = 0.0
+    was_i = torch.tensor(True)
+    fin_s = torch.tensor(True)
+    cvar = torch.tensor(1.0, dtype=torch.float64)
+    # Collapsed lip_unb ~ 0.010 -> vector revival ~ 0.010 (~10x stronger than 4D image cap 0.001)
+    s_col = torch.tensor(1e-4, dtype=torch.float64)
+    lu_vec = pen_nd22.regularizer._compute_nondegen_lam_up(s_col, s_col, was_i, fin_s, cvar, is_vector=True)
+    lu_img = pen_nd22.regularizer._compute_nondegen_lam_up(s_col, s_col, was_i, fin_s, cvar, is_vector=False)
+    lu_v21 = pen_nd21.regularizer._compute_nondegen_lam_up(s_col, s_col, was_i, fin_s, cvar)
+    assert float((lu_vec * s_col).item()) > 0.0085
+    assert float((lu_vec / lu_img).item()) > 8.0
+    assert float((lu_img - lu_v21).abs().item()) == 0.0
+    # Intermediate lip_unb ~ 0.022 -> active on vector, exact 0.0 on 4D image
+    s_mid = torch.tensor(0.022 * 0.022, dtype=torch.float64)
+    assert float(pen_nd22.regularizer._compute_nondegen_lam_up(s_mid, s_mid, was_i, fin_s, cvar, is_vector=True).item()) > 0.0
+    assert float(pen_nd22.regularizer._compute_nondegen_lam_up(s_mid, s_mid, was_i, fin_s, cvar, is_vector=False).item()) == 0.0
+    # Healthy lip_unb ~ 0.045 -> exact 0.0 on both
+    s_ok = torch.tensor(0.045 * 0.045, dtype=torch.float64)
+    assert float(pen_nd22.regularizer._compute_nondegen_lam_up(s_ok, s_ok, was_i, fin_s, cvar, is_vector=True).item()) == 0.0
+
+    # 5. Zero-loop-sync budget & exact subspace equivalence vs v21
+    orig_item = torch.Tensor.item
+    item_cnt = [0]
+
+    def _count_item(self_t, *a, **kw):
+        item_cnt[0] += 1
+        return orig_item(self_t, *a, **kw)
+
+    sub_ref_128 = est_sub_v21(xr_128)
+    assert sub_ref_128 is not None
+    torch.Tensor.item = _count_item  # type: ignore[method-assign]
+    try:
+        item_cnt[0] = 0
+        sub_fast_128 = est_sub_v22(xr_128)
+        sub_syncs = item_cnt[0]
+
+        item_cnt[0] = 0
+        c4_32 = (torch.arange(32, dtype=torch.long) % 4).unsqueeze(1)
+        _ = dcf_v22(xf_128.detach(), xr_128, c4_32, c4_32)
+        fiber_syncs = item_cnt[0]
+    finally:
+        torch.Tensor.item = orig_item  # type: ignore[method-assign]
+
+    assert sub_fast_128 is not None and sub_fast_128.rank == sub_ref_128.rank == 4
+    proj_diff = float(
+        (sub_fast_128.U_par @ sub_fast_128.U_par.T - sub_ref_128.U_par @ sub_ref_128.U_par.T).abs().max().item()
+    )
+    assert proj_diff < 1e-6, f"Packed estimate_intrinsic_subspace drifted vs v21: max_proj_diff={proj_diff}"
+    assert sub_syncs == 0, f"Expected 0 .item() calls in estimate_intrinsic_subspace, got {sub_syncs}"
+    assert fiber_syncs <= 2, f"Expected <= 2 .item() calls in discrete_cond_fiber_energy_loss, got {fiber_syncs}"
+
+    # Full GANTrainer.step sync budget on 3D [16, 8, 16] (dim=128) unconditioned sequence must stay <= 20 .item()/step
+    class _TinySeqG(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.fc = nn.Linear(8, 128)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.fc(z).view(z.shape[0], 8, 16)
+
+    rec_step = get_recipe("unified_v22", batch_size=16, num_particles=16, z_dim=8, training_precision="float32")
+    tr_sync = GANTrainer(rec_step, _TinySeqG(), _CustomRMSNormSeqCritic(8, 16, d_model=32), prior=rec_step.make_prior(), seed=0)
+    batch_sub = (torch.randn(16, 4) @ basis_128).view(16, 8, 16)
+    tr_sync.step(batch_sub)
+    torch.Tensor.item = _count_item  # type: ignore[method-assign]
+    try:
+        item_cnt[0] = 0
+        tr_sync.step(batch_sub)
+        step_syncs = item_cnt[0]
+    finally:
+        torch.Tensor.item = orig_item  # type: ignore[method-assign]
+    assert step_syncs <= 20, f"Full 3D GANTrainer.step exceeded .item() sync budget: {step_syncs} > 20"
+

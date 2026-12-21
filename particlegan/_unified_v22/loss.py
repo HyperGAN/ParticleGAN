@@ -4569,6 +4569,10 @@ class UnifiedV22GANLoss(GANLoss):
             and self.cond_ot_weight > 0.0
         )
         is_multistratum_cond_ot = bool(use_cond_ot and (cond_f is not None or cond_r is not None))
+        is_disc_only_cond = bool(captured and (not eff_cont_cond) and (cond_f is not None or cond_r is not None))
+        has_disc_replicates = (
+            _has_discrete_stratum_replicates(cond_f, cond_r) if is_disc_only_cond else False
+        )
         if rec is not None and hasattr(rec, "observe_margin_and_scale"):
             if is_multistratum_cond_ot:
                 if (
@@ -4597,7 +4601,17 @@ class UnifiedV22GANLoss(GANLoss):
                 else:
                     rec.observe_margin_and_scale(real_logits, fake_logits)
             elif captured:
-                rec.observe_margin_and_scale(real_logits, fake_logits, x_r, x_f)
+                disc_pr_floor = 0.0
+                if is_disc_only_cond and (not _is_2d_image_spatial(x_r)):
+                    if not has_disc_replicates:
+                        disc_pr_floor = 1.0
+                    else:
+                        dim_d_obs = int(x_r[0].numel()) if (x_r.ndim >= 2 and int(x_r.shape[0]) > 0) else 0
+                        if dim_d_obs > 64 and bool(getattr(rec, "t1c_thermal_initialized", False)):
+                            ed_c = float(getattr(rec, "t1c_ema_ed", 0.0))
+                            if math.isfinite(ed_c) and ed_c > 0.0:
+                                disc_pr_floor = ed_c
+                rec.observe_margin_and_scale(real_logits, fake_logits, x_r, x_f, pr_floor=disc_pr_floor)
             else:
                 rec.observe_margin_and_scale(real_logits, fake_logits)
         if self.critic_weight == 0.0 and self.fibre_rel_blend == 0.0:
@@ -4608,12 +4622,11 @@ class UnifiedV22GANLoss(GANLoss):
                 if pair_d is not None:
                     return (1.0 - self.fibre_rel_blend) * base + self.fibre_rel_blend * pair_d
             return base
-        is_disc_only_cond = (not eff_cont_cond) and (cond_f is not None or cond_r is not None)
         disc_paired_slack = bool(
             is_disc_only_cond
             and (
                 self.cond_ot_weight <= 0.0
-                or not _has_discrete_stratum_replicates(cond_f, cond_r)
+                or not has_disc_replicates
             )
         )
         if self.conditional_fibre == "slack" and (eff_cont_cond or disc_paired_slack):
