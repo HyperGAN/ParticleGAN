@@ -105,6 +105,12 @@ _NONDEGEN_LIP_WIDTH: float = 0.0055
 _NONDEGEN_PMEM_LO: float = 0.04
 _NONDEGEN_PMEM_WIDTH: float = 0.10
 _NONDEGEN_E_CAP: float = 0.0010
+# Vector-space (dim > 16, non-image) non-degeneracy calibration: wide conditioned MLPs/Transformers on sparse
+# high-D targets collapse faster under logistic equilibrium weight decay than 4D conv critics, requiring a higher
+# revival knee (0.030) and pointwise energy cap (0.010); 4D image critics retain exact v21 constants.
+_NONDEGEN_LIP_HI_VEC: float = 0.030
+_NONDEGEN_LIP_WIDTH_VEC: float = 0.010
+_NONDEGEN_E_CAP_VEC: float = 0.010
 
 # Law 2.1/2.3 exact degree-0 scale-, translation-, rotation-, and 2D/3D-layout-equivariant whitened-span
 # normalization reference for high-D non-image critics (dim > 16, not 4D image):
@@ -3221,6 +3227,8 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         was_init: torch.Tensor,
         fin_s: torch.Tensor,
         coord_var: torch.Tensor,
+        *,
+        is_vector: bool = False,
     ) -> torch.Tensor:
         """Causal, degree-0 scale-invariant, pointwise-bounded non-degeneracy critic-slope floor (0 host syncs)."""
         rec = self.record
@@ -3239,15 +3247,18 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         var_nd = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
         b_est = max(2.0, float(getattr(rec, "_ema_batch_size", 64.0)))
         sp_cap_nd = float(getattr(rec, "_critic_spatial_cap", 0.0))
+        lip_hi_base = _NONDEGEN_LIP_HI_VEC if is_vector else _NONDEGEN_LIP_HI
+        lip_w_base = _NONDEGEN_LIP_WIDTH_VEC if is_vector else _NONDEGEN_LIP_WIDTH
+        e_cap_base = _NONDEGEN_E_CAP_VEC if is_vector else _NONDEGEN_E_CAP
         if sp_cap_nd > 0.0 and b_est < 8.0:
             u_sb_nd = sp_cap_nd * _smoothstep01((8.0 - b_est) / 6.0)
-            lip_hi_eff = _NONDEGEN_LIP_HI + 0.0065 * u_sb_nd
-            lip_w_eff = _NONDEGEN_LIP_WIDTH + 0.0022 * u_sb_nd
-            e_cap_eff = _NONDEGEN_E_CAP + 0.0010 * u_sb_nd
+            lip_hi_eff = lip_hi_base + 0.0065 * u_sb_nd
+            lip_w_eff = lip_w_base + 0.0022 * u_sb_nd
+            e_cap_eff = e_cap_base + 0.0010 * u_sb_nd
         else:
-            lip_hi_eff = _NONDEGEN_LIP_HI
-            lip_w_eff = _NONDEGEN_LIP_WIDTH
-            e_cap_eff = _NONDEGEN_E_CAP
+            lip_hi_eff = lip_hi_base
+            lip_w_eff = lip_w_base
+            e_cap_eff = e_cap_base
         var_unb = var_nd * (b_est / (b_est - 1.0))
         lip_unb = (s_ref.clamp_min(0.0) * var_unb).sqrt()
         u_low = ((lip_hi_eff - lip_unb) * (1.0 / lip_w_eff)).clamp(0.0, 1.0)
@@ -3515,7 +3526,7 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                         else s_obs.new_full((), 1.0 if bool(_read_rec_host_attr(self.record, "_grad_sq_initialized_val", "grad_sq_initialized", False)) else 0.0) > 0.5
                     )
                     lam_up_vec = self._compute_nondegen_lam_up(
-                        s_ref_v, s_obs, was_init_v, torch.isfinite(s_obs), cv_v
+                        s_ref_v, s_obs, was_init_v, torch.isfinite(s_obs), cv_v, is_vector=True
                     ).to(dtype=torch.float32).detach()
                 lam_cap = self._compute_zero_jensen_hill_lambda(
                     s_batch,

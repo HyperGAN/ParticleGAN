@@ -1051,6 +1051,7 @@ class _UnifiedV22RecordMixin(_T1CouplingRecordMixin):
         x_fake: Optional[torch.Tensor] = None,
         *,
         c_cond: Optional[torch.Tensor] = None,
+        pr_floor: float = 0.0,
     ) -> None:
         """Update checkpointed two-player critic margin, data scale, and pushforward residual EMAs (0 sync)."""
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
@@ -1226,6 +1227,8 @@ class _UnifiedV22RecordMixin(_T1CouplingRecordMixin):
             cema = float(getattr(self, "t1c_cond_ema", 0.0))
             if math.isfinite(cema) and cema > 0.0:
                 pr_val = torch.maximum(pr_val, pr_val.new_full((), 0.30 * cema))
+        if pr_floor > 0.0 and math.isfinite(pr_floor):
+            pr_val = torch.maximum(pr_val, pr_val.new_full((), float(pr_floor)))
         m_val = m_mem_raw if m_mem_raw is not None else m_ema
         m_abs = m_val.abs()
 
@@ -2554,15 +2557,37 @@ _ATTN_CAP_CODE_NAMES: frozenset[str] = frozenset({
     "multi_head_attention_forward",
 })
 
+_PSN_FUNC_CODE_NAMES: frozenset[str] = frozenset({
+    "layer_norm",
+    "rms_norm",
+    "group_norm",
+    "instance_norm",
+})
 
-def _code_has_attn_cap_ops(
+_RSQRT_CODE_NAMES: frozenset[str] = frozenset({"rsqrt"})
+
+_STD_PARAM_LAYER_TYPES: Tuple[type, ...] = (
+    nn.Linear,
+    nn.Conv1d,
+    nn.Conv2d,
+    nn.Conv3d,
+    nn.ConvTranspose1d,
+    nn.ConvTranspose2d,
+    nn.ConvTranspose3d,
+    nn.Embedding,
+    torch.nn.modules.batchnorm._BatchNorm,
+)
+
+
+def _code_has_names(
     fn: Any,
+    target_names: frozenset[str],
     *,
     owner: Optional[nn.Module] = None,
     max_depth: int = 6,
     visited: Optional[set[int]] = None,
 ) -> bool:
-    """Bounded static inspection for attention/SDPA/softmax ops in critic forward methods (0 runtime overhead)."""
+    """Bounded static inspection for op names in module forward methods (0 runtime overhead)."""
     if fn is None or max_depth < 0:
         return False
     code = getattr(fn, "__code__", None)
@@ -2575,7 +2600,7 @@ def _code_has_attn_cap_ops(
         return False
     visited.add(key)
     names = code.co_names
-    if any(name in _ATTN_CAP_CODE_NAMES for name in names):
+    if any(name in target_names for name in names):
         return True
     if max_depth == 0:
         return False
@@ -2586,14 +2611,54 @@ def _code_has_attn_cap_ops(
             if target is not None and callable(target) and getattr(target, "__code__", None) is not None:
                 mod_name = getattr(target, "__module__", "") or ""
                 if not mod_name.startswith("torch."):
-                    if _code_has_attn_cap_ops(target, owner=None, max_depth=max_depth - 1, visited=visited):
+                    if _code_has_names(target, target_names, owner=None, max_depth=max_depth - 1, visited=visited):
                         return True
     if owner is not None:
         owner_cls = type(owner)
         for name in names:
             attr = getattr(owner_cls, name, None)
             if attr is not None and callable(attr) and getattr(attr, "__code__", None) is not None:
-                if _code_has_attn_cap_ops(attr, owner=owner, max_depth=max_depth - 1, visited=visited):
+                if _code_has_names(attr, target_names, owner=owner, max_depth=max_depth - 1, visited=visited):
+                    return True
+    return False
+
+
+def _code_has_attn_cap_ops(
+    fn: Any,
+    *,
+    owner: Optional[nn.Module] = None,
+    max_depth: int = 6,
+    visited: Optional[set[int]] = None,
+) -> bool:
+    """Bounded static inspection for attention/SDPA/softmax ops in critic forward methods (0 runtime overhead)."""
+    return _code_has_names(fn, _ATTN_CAP_CODE_NAMES, owner=owner, max_depth=max_depth, visited=visited)
+
+
+def _detect_per_sample_norm(critic: nn.Module) -> bool:
+    """Detect module, functional (F.rms_norm/layer_norm/group_norm/instance_norm), and inline rsqrt RMSNorm critics."""
+    per_sample_norm_types: Tuple[type, ...] = (
+        nn.GroupNorm,
+        nn.LayerNorm,
+        nn.InstanceNorm1d,
+        nn.InstanceNorm2d,
+        nn.InstanceNorm3d,
+    ) + ((nn.RMSNorm,) if hasattr(nn, "RMSNorm") else ())
+    visited_psn: set[int] = set()
+    for mod in critic.modules():
+        if isinstance(mod, per_sample_norm_types) or ("rmsnorm" in type(mod).__name__.lower()):
+            return True
+        cls_fwd = getattr(type(mod), "forward", None)
+        inst_fwd = mod.__dict__.get("forward")
+        if _code_has_names(cls_fwd, _PSN_FUNC_CODE_NAMES, owner=mod, visited=visited_psn):
+            return True
+        if inst_fwd is not None and _code_has_names(inst_fwd, _PSN_FUNC_CODE_NAMES, owner=mod, visited=visited_psn):
+            return True
+        if not isinstance(mod, _STD_PARAM_LAYER_TYPES):
+            has_1d_scale = any(p.ndim == 1 and int(p.numel()) > 1 for _, p in mod.named_parameters(recurse=False))
+            if has_1d_scale:
+                if _code_has_names(cls_fwd, _RSQRT_CODE_NAMES, owner=mod, visited=set()):
+                    return True
+                if inst_fwd is not None and _code_has_names(inst_fwd, _RSQRT_CODE_NAMES, owner=mod, visited=set()):
                     return True
     return False
 
@@ -2721,17 +2786,7 @@ def _attach_unified_v22_critic_hook(critic: nn.Module | None, record: CriticStep
         isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
         for m in critic.modules()
     )
-    _per_sample_norm_types: Tuple[type, ...] = (
-        nn.GroupNorm,
-        nn.LayerNorm,
-        nn.InstanceNorm1d,
-        nn.InstanceNorm2d,
-        nn.InstanceNorm3d,
-    ) + ((nn.RMSNorm,) if hasattr(nn, "RMSNorm") else ())
-    record._critic_has_per_sample_norm = any(
-        isinstance(m, _per_sample_norm_types)
-        for m in critic.modules()
-    )
+    record._critic_has_per_sample_norm = _detect_per_sample_norm(critic)
     bn_weight_ids = frozenset(
         id(m.weight)
         for m in critic.modules()

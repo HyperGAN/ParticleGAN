@@ -934,7 +934,7 @@ class IntrinsicSubspace(NamedTuple):
 
 
 @torch.no_grad()
-def _orthonormalize_columns(mat: torch.Tensor) -> torch.Tensor:
+def _orthonormalize_columns(mat: torch.Tensor, *, check_fallback: bool = True) -> torch.Tensor:
     """Zero-`svd`/`eigh`/`qr` FP64 column orthonormalization via Cholesky with MGS fallback."""
     k = int(mat.shape[1])
     gram = mat.T @ mat
@@ -942,6 +942,8 @@ def _orthonormalize_columns(mat: torch.Tensor) -> torch.Tensor:
     diag_mean = gram.diagonal().mean().clamp_min(1e-30)
     eye = torch.eye(k, device=mat.device, dtype=_F64)
     chol, info = torch.linalg.cholesky_ex(gram + (1e-13 * diag_mean) * eye, check_errors=False)
+    if not check_fallback:
+        return torch.linalg.solve_triangular(chol, mat.T, upper=False).T
     if int(info.item()) == 0:
         q = torch.linalg.solve_triangular(chol, mat.T, upper=False).T
         if bool(torch.isfinite(q).all()):
@@ -980,6 +982,7 @@ def estimate_intrinsic_subspace(
 
     Returns ``None`` whenever ``d < min_dim``, ``d > max_dim``, or there is no significant
     spectral gap above the isotropic bulk (leaving low-D and full-rank clouds untouched).
+    Uses a single packed D2H transfer for ``(trace, ray)`` and zero per-iteration host syncs.
     """
     if y_flat.ndim != 2:
         return None
@@ -994,25 +997,39 @@ def estimate_intrinsic_subspace(
     yu = (yc / sc).double()
     cov = (yu.T @ yu) / float(b_r)
     cov = 0.5 * (cov + cov.T)
-    tr = float(cov.diagonal().sum().item())
-    if tr <= 1e-24 or not math.isfinite(tr):
-        return None
 
     r_cap = min(int(max_rank), dim - 2, max(1, b_r // 4))
     k_blk = min(r_cap + 2, dim - 1)
     idx_d = torch.arange(1, dim + 1, device=y_flat.device, dtype=_F64).unsqueeze(1)
     idx_k = torch.arange(1, k_blk + 1, device=y_flat.device, dtype=_F64).unsqueeze(0)
-    q = _orthonormalize_columns(torch.remainder(idx_d * _PHI1 + idx_k * _PHI2, 1.0) - 0.5)
+    q_init = torch.remainder(idx_d * _PHI1 + idx_k * _PHI2, 1.0) - 0.5
+    q = _orthonormalize_columns(q_init, check_fallback=False)
     for _ in range(10):
-        q = _orthonormalize_columns(cov @ q)
+        q = _orthonormalize_columns(cov @ q, check_fallback=False)
 
-    # Extract sorted top-r_cap eigenpairs of tiny k_blk x k_blk Rayleigh matrix via deflated power iteration.
+    # Single packed D2H transfer of trace + tiny k_blk x k_blk Rayleigh matrix (<= 101 FP64 scalars).
     ray = q.T @ (cov @ q)
     ray = 0.5 * (ray + ray.T)
-    work = ray.clone()
-    lams = []
+    ray_pack_cpu = torch.cat((cov.diagonal().sum().reshape(1), ray.reshape(-1))).cpu()
+    tr = float(ray_pack_cpu[0])
+    if tr <= 1e-24 or not math.isfinite(tr):
+        return None
+    ray_cpu = ray_pack_cpu[1:].reshape(k_blk, k_blk)
+    if not bool(torch.isfinite(ray_cpu).all()):
+        q = _orthonormalize_columns(q_init, check_fallback=True)
+        for _ in range(10):
+            q = _orthonormalize_columns(cov @ q, check_fallback=True)
+        ray = q.T @ (cov @ q)
+        ray = 0.5 * (ray + ray.T)
+        ray_cpu = ray.cpu()
+        if not bool(torch.isfinite(ray_cpu).all()):
+            return None
+
+    # Extract sorted top-r_cap eigenpairs of tiny k_blk x k_blk Rayleigh matrix on CPU (0 GPU syncs, 0 .item()).
+    work = ray_cpu.clone()
+    lam_tensors = []
     vecs_small = []
-    idx_s = torch.arange(1, k_blk + 1, device=y_flat.device, dtype=_F64)
+    idx_s = torch.arange(1, k_blk + 1, dtype=_F64)
     for j in range(r_cap):
         v = torch.remainder(idx_s * _PHI1 + float(j + 0.5) * _PHI2, 1.0) - 0.5
         for prev in vecs_small:
@@ -1023,13 +1040,12 @@ def estimate_intrinsic_subspace(
             for prev in vecs_small:
                 wv = wv - torch.dot(prev, wv) * prev
             nrm = wv.norm()
-            if float(nrm.item()) <= 1e-20:
-                break
-            v = wv / nrm
-        lam = float(torch.dot(v, ray @ v).clamp_min(0.0).item())
-        lams.append(lam)
+            v = torch.where(nrm > 1e-20, wv / nrm.clamp_min(1e-20), v)
+        lam_t = torch.dot(v, ray_cpu @ v).clamp_min(0.0)
+        lam_tensors.append(lam_t)
         vecs_small.append(v)
-        work = work - lam * torch.outer(v, v)
+        work = work - lam_t * torch.outer(v, v)
+    lams = [float(x) for x in torch.stack(lam_tensors).tolist()]
 
     # Identify signal rank r where lam_j > gap_lo * mean_bulk_remaining(j).
     eff_dim = min(dim, max(2, b_r - 1))
@@ -1053,7 +1069,7 @@ def estimate_intrinsic_subspace(
     g_sub = float(_smoothstep01((best_ratio - gap_lo) / max(gap_hi - gap_lo, 1e-6)))
     if g_sub <= 1e-4:
         return None
-    w_mat = torch.stack(vecs_small[:best_r], dim=1)  # [k_blk, r]
+    w_mat = torch.stack(vecs_small[:best_r], dim=1).to(device=y_flat.device)  # [k_blk, r]
     u_par = (q @ w_mat).float()
     return IntrinsicSubspace(mu=mu, U_par=u_par, rank=best_r, gap_ratio=best_ratio, g_sub=g_sub)
 
@@ -1294,7 +1310,8 @@ def subspace_split_transport_loss(
     if discrete_step and b_f > 1:
         diag_f = torch.eye(b_f, dtype=_BOOL, device=z_f.device)
         eff_mask_xx = (c_hat_xx > 1e-12) | diag_f
-    P_xx = t1c._sinkhorn_slack(c_hat_xx, zeros_f, zeros_f, hollow=False, pair_mask=eff_mask_xx)
+    use_hollow_sub = bool((not discrete_step) and b_f > 1 and int(x_fake[0].numel()) > 64)
+    P_xx = t1c._sinkhorn_slack(c_hat_xx, zeros_f, zeros_f, hollow=use_hollow_sub, pair_mask=eff_mask_xx)
 
     P_xy_act = P_xy[:b_f, :b_r]
     P_xy_rslack = P_xy[:b_f, b_r]
