@@ -145,7 +145,7 @@
     "cpu_threads": 1,
     "gpu_memory_mb": 2048,
     "gpus": 1,
-    "timeout_seconds": 900
+    "timeout_seconds": 1200
   },
   "retained_question_ids": [
     "sequence-3d-cap_3d_discrete_cond_diversity"

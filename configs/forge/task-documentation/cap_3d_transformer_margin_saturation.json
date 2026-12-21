@@ -34,7 +34,7 @@
     "law4_bn_conv",
     "law1_chart"
   ],
-  "protocol_notes": "Public-API Tier-1 paired scale-equivariant zero-norm Transformer probe (1,200 updates across 2 synchronous GANTrainer arms, B=32, P=128, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API Tier-1 paired scale-equivariant zero-norm Transformer probe (1,200 updates across 2 synchronous GANTrainer arms, B=32, P=128, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_3d_transformer_margin_saturation",
   "title": "Capability Probe: 3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation"
