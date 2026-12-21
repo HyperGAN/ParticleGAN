@@ -33,7 +33,7 @@
     "law2_deriv",
     "law4_bn_conv"
   ],
-  "protocol_notes": "Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous 4-class discrete-conditioned public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous 4-class discrete-conditioned public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_3d_seq_probe_efficiency",
   "title": "Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency"

@@ -386,7 +386,7 @@ SPECS: dict[str, dict[str, Any]] = {
             "ctx_len": 8,
         },
         "steps": 1200,
-        "eval_samples": 512,
+        "eval_samples": 2048,
         "observations": 16,
         "minimum_stable_checks": 3,
         "sampling_law": "public_prior_without_output_noise",
@@ -648,7 +648,7 @@ def _stateless_penalty_ror_fidelity(
     cond: torch.Tensor | None = None,
     *,
     seed: int,
-    num_probes: int = 12,
+    num_probes: int = 32,
 ) -> tuple[float, float]:
     """Read-only forked-RNG comparison of penalty parameter gradient vs exact RoR (cos, Euler norm ratio)."""
     if penalty is None or not callable(penalty):
@@ -1257,7 +1257,7 @@ class _RoPETransformerBlock(nn.Module):
 
 
 class _SeqTransformerGenerator(nn.Module):
-    """3D [B, L, D] sequence generator with per-position latent/ctx projection and 1D-RoPE blocks."""
+    """3D [B, L, D] sequence generator: shared (z, c) base + residual 1D-RoPE Transformer refinement."""
 
     def __init__(
         self,
@@ -1278,52 +1278,46 @@ class _SeqTransformerGenerator(nn.Module):
         self.feat_dim = int(feat_dim)
         self.d_model = int(d_model)
         self.out_scale = float(out_scale)
-        self.seq_bottleneck = max(8, self.d_model // 4)
-        self.z_to_seq = nn.Sequential(
-            nn.Linear(int(z_dim), self.d_model),
-            nn.SiLU(),
-            nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck),
-        )
-        self.in_lift = nn.Linear(self.seq_bottleneck, self.d_model)
-        self.pos_emb = nn.Parameter(torch.empty(1, self.seq_len, self.d_model))
+        self.tr_alpha = 0.15
         self.vocab_size = int(vocab_size)
         self.ctx_len = int(ctx_len)
+        in_d = int(z_dim)
         if self.vocab_size > 0:
-            self.tok_emb = nn.Embedding(self.vocab_size, self.d_model)
-            self.ctx_pos = nn.Parameter(torch.empty(1, max(1, self.ctx_len), self.d_model))
-            self.ctx_mlp = nn.Sequential(
-                nn.Linear(self.d_model, self.d_model),
-                nn.SiLU(),
-                nn.Linear(self.d_model, self.d_model),
-                nn.SiLU(),
-            )
-            self.ctx_to_seq = nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck)
-            self.ctx_scale = nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck)
+            emb_d = 16
+            self.tok_emb = nn.Embedding(self.vocab_size, emb_d)
+            self.ctx_pos = nn.Parameter(torch.empty(1, max(1, self.ctx_len), emb_d))
+            in_d += emb_d
         else:
             self.tok_emb = None
             self.register_parameter("ctx_pos", None)
-            self.ctx_mlp = None
-            self.ctx_to_seq = None
-            self.ctx_scale = None
+        hidden = max(128, self.d_model * 2)
+        self.stem = nn.Sequential(
+            nn.Linear(in_d, hidden),
+            nn.SiLU(),
+            nn.Linear(hidden, hidden),
+            nn.SiLU(),
+        )
+        self.base_head = nn.Linear(hidden, self.seq_len * self.feat_dim)
+        self.in_proj = nn.Linear(self.feat_dim, self.d_model)
+        self.pos_emb = nn.Parameter(torch.empty(1, self.seq_len, self.d_model))
         self.blocks = nn.ModuleList([_RoPETransformerBlock(self.d_model, n_heads, use_norm=use_norm) for _ in range(n_layers)])
         self.out_head = nn.Linear(self.d_model, self.feat_dim)
 
     def forward(self, z: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         b = int(z.shape[0])
-        h_seq = self.z_to_seq(z).reshape(b, self.seq_len, self.seq_bottleneck)
-        if cond_ids is not None and self.tok_emb is not None and self.ctx_to_seq is not None and self.ctx_mlp is not None and self.ctx_scale is not None:
+        if cond_ids is not None and self.tok_emb is not None and self.ctx_pos is not None:
             cid = cond_ids.long().reshape(b, -1)
             c_len = int(cid.shape[1])
             ce = self.tok_emb(cid) + self.ctx_pos[:, :c_len, :]
             c_vec = ce[:, 0, :] + (0.5 * ce[:, 1, :] if c_len >= 2 else 0.0) + 0.1 * ce.mean(dim=1)
-            c_h = self.ctx_mlp(c_vec)
-            scale = self.ctx_scale(c_h).reshape(b, self.seq_len, self.seq_bottleneck)
-            shift = self.ctx_to_seq(c_h).reshape(b, self.seq_len, self.seq_bottleneck)
-            h_seq = h_seq * (1.0 + scale) + shift
-        h = self.in_lift(h_seq) + self.pos_emb
+            inp = torch.cat((z, c_vec), dim=-1)
+        else:
+            inp = z
+        base = self.base_head(self.stem(inp)).reshape(b, self.seq_len, self.feat_dim)
+        h = self.in_proj(base) + self.pos_emb
         for blk in self.blocks:
             h = blk(h)
-        return self.out_head(h) * self.out_scale
+        return (base + self.tr_alpha * self.out_head(h)) * self.out_scale
 
 
 class _SeqTransformerCritic(nn.Module):
@@ -1507,15 +1501,15 @@ init.register(
 init.register(
     _SeqTransformerGenerator,
     lambda m: {
-        "pos_emb": init.Normal(0.0, 0.35),
-        **({"ctx_pos": init.Normal(0.0, 0.20)} if getattr(m, "ctx_pos", None) is not None else {}),
+        "pos_emb": init.Normal(0.0, 0.05),
+        **({"ctx_pos": init.Normal(0.0, 0.10)} if getattr(m, "ctx_pos", None) is not None else {}),
     },
 )
 init.register(
     _SeqTransformerCritic,
     lambda m: {
-        "pos_emb": init.Normal(0.0, 0.25),
-        **({"ctx_pos": init.Normal(0.0, 0.20)} if getattr(m, "ctx_pos", None) is not None else {}),
+        "pos_emb": init.Normal(0.0, 0.05),
+        **({"ctx_pos": init.Normal(0.0, 0.10)} if getattr(m, "ctx_pos", None) is not None else {}),
     },
 )
 for _iso_cls in (
@@ -2991,7 +2985,7 @@ class _SeqProbeEfficiency3DFixture:
             self.b_arm.G.train(wb)
         cos_ror, norm_ratio = _stateless_penalty_ror_fidelity(
             self.a_arm.D, self.a_arm.penalty, xa_r[:8], ga[:8], ca_r[:8],
-            seed=_seed_int("t6_ror", seed), num_probes=12,
+            seed=_seed_int("t6_ror", seed), num_probes=32,
         )
         assert self.a_arm.d_fwd_counter is not None and self.b_arm.d_fwd_counter is not None
         return score_cap_3d_seq_probe_efficiency(

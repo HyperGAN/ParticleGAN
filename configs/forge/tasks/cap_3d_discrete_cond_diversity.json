@@ -23,7 +23,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "fc7d8295d16607d0461c1a81fe455b3df7490c0a5348d246804a8658c0d89f42",
+      "benchmarks/toy_audit/api_sequence_3d.py": "8e2088824a8795f106397b462b26165a1827b16a85394b7daf633cd12bc1670f",
       "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
     },
     "thresholds": [
@@ -145,7 +145,7 @@
     "cpu_threads": 1,
     "gpu_memory_mb": 2048,
     "gpus": 1,
-    "timeout_seconds": 600
+    "timeout_seconds": 900
   },
   "retained_question_ids": [
     "sequence-3d-cap_3d_discrete_cond_diversity"
