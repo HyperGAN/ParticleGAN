@@ -74,11 +74,17 @@ def test_burg_retry_rebuilds_from_whitened_input(device):
 
 
 def test_pullback_uses_same_loss_and_returns_float32(device):
-    # A singular 2-D generator Jacobian after whitening.
-    mu = torch.zeros((3, 2), device=device)
+    # A singular 2x4 generator Jacobian after whitening: W @ W.T has entries
+    # 4 * 512**2 = 2**20 = 1024**2 (an exact FP32 square), so 1e-3 rounds away
+    # and FP32 Cholesky fails deterministically on both CPU and CUDA.
+    mu = torch.zeros((3, 4), device=device)
     cov = torch.eye(2, device=device).expand(3, 2, 2)
     factor = _cholesky_spd_safe(cov)[0, 0, 0]
-    weight = (torch.full((2, 2), 512.0, device=device) * factor).requires_grad_()
+    weight = (torch.full((2, 4), 512.0, device=device) * factor).requires_grad_()
+    rounded = reference(weight.detach() / factor)
+    eye2 = torch.eye(2, device=device)
+    assert torch.equal(rounded + 1e-3 * eye2, rounded)
+    assert torch.linalg.cholesky_ex(rounded + 1e-3 * eye2).info != 0
     loss, err = _whitened_burg_pullback_v21(
         lambda p: p @ weight.T, mu, 1.0, cov, torch.ones(3, device=device)
     )
@@ -93,16 +99,13 @@ def test_pullback_uses_same_loss_and_returns_float32(device):
     torch.testing.assert_close(loss, expected.float())
     grad = torch.autograd.grad(loss, weight)[0]
     ref = torch.autograd.grad(expected, weight)[0]
-    # For W = 512 * ones(2, 2), the nonzero eigenvalue of W @ W.T
-    # is 4 * 512**2. Check the derivative against this closed form too.
+    # For W = 512 * ones(2, 4), the nonzero eigenvalue of W @ W.T
+    # is 8 * 512**2. Check the derivative against this closed form too.
     v = 512.0
-    scale = 4.5 * v * (1.0 - 1.0 / (4 * v**2 + 1e-3))
+    scale = 4.5 * v * (1.0 - 1.0 / (8 * v**2 + 1e-3))
     exact = scale / factor.double() / (1.0 + 0.5 * burg.detach()).sqrt()
     torch.testing.assert_close(ref, exact.float().expand_as(ref), atol=2e-6, rtol=2e-6)
-    # Condition number above 1e9. On CUDA the Cholesky backward can
-    # differ from the closed form by ~4 ppm in the final FP32 gradient.
-    rtol = 1e-5 if device.type == "cuda" else 2e-6
-    torch.testing.assert_close(grad, ref, atol=2e-6, rtol=rtol)
+    torch.testing.assert_close(grad, ref, atol=2e-6, rtol=2e-6)
 
 
 def test_burg_rejects_genuinely_invalid_input(device):
