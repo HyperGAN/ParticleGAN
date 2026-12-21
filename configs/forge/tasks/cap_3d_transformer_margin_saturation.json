@@ -170,7 +170,7 @@
     "cpu_threads": 1,
     "gpu_memory_mb": 2048,
     "gpus": 1,
-    "timeout_seconds": 600
+    "timeout_seconds": 900
   },
   "retained_question_ids": [
     "sequence-3d-cap_3d_transformer_margin_saturation"

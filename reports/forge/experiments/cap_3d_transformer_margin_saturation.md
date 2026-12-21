@@ -25,7 +25,7 @@
 Paired scale-equivariance probe on a pure zero-norm 1D-RoPE Sequence Transformer critic (0 Conv2d, 0 LayerNorm/RMSNorm/BatchNorm) over 16 orthogonal Walsh-Hadamard bipolar 3D [B, 32, 16] (512D) motifs. Arm A operates at native bipolar radius R_data = sqrt(512) = 22.63 while Arm B rescales the identical problem and input/output coordinates to unit radius R_data = 1.0, isolating whether the critic slope law enforces dimension-radius scale equivariance without normalization layers.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-1 paired scale-equivariant zero-norm Transformer probe (1,200 updates across 2 synchronous GANTrainer arms, B=32, P=128, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-1 paired scale-equivariant zero-norm Transformer probe (1,200 updates across 2 synchronous GANTrainer arms, B=32, P=128, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
