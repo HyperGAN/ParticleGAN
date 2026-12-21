@@ -74,11 +74,18 @@ def test_burg_retry_rebuilds_from_whitened_input(device):
 
 
 def test_pullback_uses_same_loss_and_returns_float32(device):
-    # A singular 2-D generator Jacobian after whitening.
+    # Make the whitening factor exactly 2 including the covariance ridge.
+    # Duplicate [512, 0] rows then have an exactly representable first
+    # pivot. With [512, 512] the rounding of sqrt(2) can leave a positive
+    # second pivot on some CPUs, bypassing the retry under test.
     mu = torch.zeros((3, 2), device=device)
-    cov = torch.eye(2, device=device).expand(3, 2, 2)
+    cov = (torch.eye(2, device=device) * (4.0 / 1.0001)).expand(3, 2, 2)
     factor = _cholesky_spd_safe(cov)[0, 0, 0]
-    weight = (torch.full((2, 2), 512.0, device=device) * factor).requires_grad_()
+    assert factor.item() == 2.0
+    w = torch.tensor([[512.0, 0.0], [512.0, 0.0]], device=device)
+    weight = (w * factor).requires_grad_()
+    rounded = reference(w) + 1e-3 * torch.eye(2, device=device)
+    assert torch.linalg.cholesky_ex(rounded).info.item() == 2
     loss, err = _whitened_burg_pullback_v21(
         lambda p: p @ weight.T, mu, 1.0, cov, torch.ones(3, device=device)
     )
@@ -93,14 +100,12 @@ def test_pullback_uses_same_loss_and_returns_float32(device):
     torch.testing.assert_close(loss, expected.float())
     grad = torch.autograd.grad(loss, weight)[0]
     ref = torch.autograd.grad(expected, weight)[0]
-    # For W = 512 * ones(2, 2), the nonzero eigenvalue of W @ W.T
-    # is 4 * 512**2. Check the derivative against this closed form too.
-    v = 512.0
-    scale = 4.5 * v * (1.0 - 1.0 / (4 * v**2 + 1e-3))
+    # The sole nonzero eigenvalue of W @ W.T is 2 * 512**2.
+    # Check every derivative against its closed form too.
+    scale = 4.5 * w.double() * (1.0 - 1.0 / (2 * 512.0**2 + 1e-3))
     exact = scale / factor.double() / (1.0 + 0.5 * burg.detach()).sqrt()
-    torch.testing.assert_close(ref, exact.float().expand_as(ref), atol=2e-6, rtol=2e-6)
-    # Condition number above 1e9. On CUDA the Cholesky backward can
-    # differ from the closed form by ~4 ppm in the final FP32 gradient.
+    torch.testing.assert_close(ref, exact.float(), atol=2e-6, rtol=2e-6)
+    # Allow for CUDA Cholesky backward rounding at condition number >5e8.
     rtol = 1e-5 if device.type == "cuda" else 2e-6
     torch.testing.assert_close(grad, ref, atol=2e-6, rtol=rtol)
 
