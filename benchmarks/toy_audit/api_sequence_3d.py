@@ -23,9 +23,13 @@ Tier 2 Stretch:
      (128D > 64) equilibrium settling across low-card, multi-token, and uncond arms (Law 4.2).
   6. ``cap_3d_seq_probe_efficiency`` -- Finding 5 [P2]: Attention-bound 1D-RoPE Transformer
      probe-count cliff below vs above 1024D with stateless exact-RoR fidelity (Law 5.1 / 2.3).
+  7. ``cap_3d_small_strata_dispersion`` -- Small discrete strata (n_c = 4, K = 16, B = 64)
+     on 3D [B,4,6] (24D <= 64) isolating diagonal-leakage repulsion collapse (Law 3.3a / Principle B).
+  8. ``cap_3d_mixed_cond_stratum_scaling`` -- Mixed continuous + high-cardinality discrete
+     conditioning (K = 256 vs K = 2 on 3D [B,3,4]) isolating O(S_batch) op-dispatch blowup (Law 5.1).
 
 Tier 4 Stretch:
-  7. ``seq3d_bytegan_transformer_stretch`` -- Compound mini-ParticleLLM 3D [B,32,16]
+  9. ``seq3d_bytegan_transformer_stretch`` -- Compound mini-ParticleLLM 3D [B,32,16]
      zero-norm 1D-RoPE Transformer ByteGAN with int64[B,32] multi-token conditioning.
 """
 from __future__ import annotations
@@ -41,6 +45,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
+from torch.utils._python_dispatch import TorchDispatchMode
 
 from particlegan import (
     GANTrainer,
@@ -72,6 +77,8 @@ TASKS: tuple[str, ...] = (
     "cap_3d_sparse_critic_revival",
     "cap_3d_discrete_thermal_settling",
     "cap_3d_seq_probe_efficiency",
+    "cap_3d_small_strata_dispersion",
+    "cap_3d_mixed_cond_stratum_scaling",
     "seq3d_bytegan_transformer_stretch",
 )
 
@@ -188,6 +195,29 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["a_penalty_grad_norm_ratio", "<=", 2.00],
         ["a_d_forwards_per_step", "<=", 8.5],
         ["cliff_d_forward_ratio", "<=", 1.25],
+    ],
+    "cap_3d_small_strata_dispersion": [
+        ["finite_fraction", "==", 1.0],
+        ["output_shape_preserved", "==", 1.0],
+        ["cond_mean_cos", ">=", 0.90],
+        ["cond_amp_ratio", ">=", 0.80],
+        ["cond_amp_ratio", "<=", 1.20],
+        ["cond_z_diversity_ratio", ">=", 0.70],
+        ["cond_pairwise_div_ratio", ">=", 0.75],
+        ["cond_pairwise_div_ratio", "<=", 1.25],
+        ["cond_sign_balance", ">=", 0.30],
+    ],
+    "cap_3d_mixed_cond_stratum_scaling": [
+        ["finite_fraction", "==", 1.0],
+        ["output_shape_preserved", "==", 1.0],
+        ["high_k_cont_r2", ">=", 0.75],
+        ["high_k_disc_cos", ">=", 0.85],
+        ["high_k_amp_ratio", ">=", 0.75],
+        ["high_k_amp_ratio", "<=", 1.25],
+        ["low_k_cont_r2", ">=", 0.75],
+        ["low_k_disc_cos", ">=", 0.85],
+        ["high_k_late_to_early_op_ratio", "<=", 1.50],
+        ["high_k_over_low_k_op_ratio", "<=", 1.75],
     ],
     "seq3d_bytegan_transformer_stretch": [
         ["finite_fraction", "==", 1.0],
@@ -433,6 +463,85 @@ SPECS: dict[str, dict[str, Any]] = {
         "sampling_law": "public_prior_without_output_noise",
         "view_kind": "image",
     },
+    "cap_3d_small_strata_dispersion": {
+        "task_id": "cap_3d_small_strata_dispersion",
+        "case_id": "cap_3d_small_strata_dispersion",
+        "kind": "cap_3d_small_strata_dispersion",
+        "law": "law3_cond_fiber",
+        "capability": "preserve_high_cardinality_discrete_conditional_diversity",
+        "title": "Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion",
+        "goal": (
+            "Preserve full within-class conditional amplitude, pairwise diversity, and bimodal "
+            "branch balance on native 3D [B,4,6] (24D <= 64) sequences conditioned on K=16 discrete "
+            "classes at B=64 (mean n_c=4 peers per stratum) without diagonal-leakage repulsion "
+            "collapse (cond_mean_cos >= 0.90, cond_amp_ratio in [0.80, 1.20], "
+            "cond_z_diversity_ratio >= 0.70, cond_pairwise_div_ratio in [0.75, 1.25], "
+            "cond_sign_balance >= 0.30)."
+        ),
+        "target": (
+            "16-class discrete-conditioned continuous bimodal 3D [B,4,6] (24D <= 64) fibers "
+            "Y|c = mu_c +/- delta_c + 0.30*eps (||mu_c||=1.5, ||delta_c||=1.5, target_rms=2.10) "
+            "sampled at B=64 so expected stratum multiplicity is n_c=4."
+        ),
+        "execution_path": "public_components",
+        "paired_arm_scope": "small_discrete_strata_24d_k16_b64",
+        "resources": {"num_particles": 128, "z_dim": 8, "batch_size": 64},
+        "prior": {"kind": "mog", "sigma": 0.25, "standardize": False},
+        "model": {
+            "family": "cond_3d_mlp_projection_4x6",
+            "seq_len": 4,
+            "feat_dim": 6,
+            "hidden": 128,
+            "num_classes": 16,
+        },
+        "steps": 800,
+        "eval_samples": 1024,
+        "observations": 16,
+        "minimum_stable_checks": 3,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
+    "cap_3d_mixed_cond_stratum_scaling": {
+        "task_id": "cap_3d_mixed_cond_stratum_scaling",
+        "case_id": "cap_3d_mixed_cond_stratum_scaling",
+        "kind": "cap_3d_mixed_cond_stratum_scaling",
+        "law": "law5_step",
+        "capability": "minimize_per_step_compute_and_memory_overhead",
+        "title": "Capability Probe: Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling",
+        "goal": (
+            "Maintain stationary per-step ATen dispatch work across warmup and discrete stratum "
+            "cardinality on native 3D [B,3,4] (12D) sequences conditioned on mixed continuous "
+            "c_cont in R^2 and multi-token discrete c_disc in int64[B,2] (Arm A K=256 strata vs "
+            "identical-FLOP Arm B K=2 control at B=128) while preserving conditional fidelity "
+            "(high_k_cont_r2 >= 0.75, high_k_disc_cos >= 0.85, high_k_amp_ratio in [0.75, 1.25], "
+            "low_k_cont_r2 >= 0.75, low_k_disc_cos >= 0.85, high_k_late_to_early_op_ratio <= 1.50, "
+            "high_k_over_low_k_op_ratio <= 1.75)."
+        ),
+        "target": (
+            "Paired 3D [B,3,4] (12D) mixed continuous+discrete Gaussian fibers "
+            "Y = c_cont @ A + mu_{c0} + 0.30*eps (c_cont in R^2, c_disc in int64[B,2]) contrasting "
+            "Arm A (2 semantic classes x 128 prefix IDs = 256 strata) against identical-FLOP Arm B (2 strata)."
+        ),
+        "execution_path": "public_components",
+        "paired_arm_scope": "mixed_cont_high_k_256_vs_low_k_2_3d",
+        "resources": {"num_particles": 64, "z_dim": 8, "batch_size": 128},
+        "prior": {"kind": "mog", "sigma": 0.25, "standardize": False},
+        "model": {
+            "family": "mixed_cond_3d_mlp_projection_3x4",
+            "seq_len": 3,
+            "feat_dim": 4,
+            "hidden": 96,
+            "cont_dim": 2,
+            "num_classes": 2,
+            "num_prefix_ids": 128,
+        },
+        "steps": 280,
+        "eval_samples": 1024,
+        "observations": 8,
+        "minimum_stable_checks": 3,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
     "seq3d_bytegan_transformer_stretch": {
         "task_id": "seq3d_bytegan_transformer_stretch",
         "case_id": "seq3d_bytegan_transformer_stretch",
@@ -479,7 +588,7 @@ SPECS: dict[str, dict[str, Any]] = {
 
 
 def list_cases() -> list[dict[str, Any]]:
-    """Expose all 7 3D-tensor & sequence-Transformer tasks to the toy_audit API inventory."""
+    """Expose all 9 3D-tensor & sequence-Transformer tasks to the toy_audit API inventory."""
     rows: list[dict[str, Any]] = []
     for tid in TASKS:
         spec = SPECS[tid]
@@ -1067,17 +1176,19 @@ class _ComponentArm:
     def step(
         self,
         real_d: torch.Tensor,
-        cond_d: torch.Tensor | None,
+        cond_d: torch.Tensor | tuple[torch.Tensor, ...] | None,
         real_g: torch.Tensor,
-        cond_g: torch.Tensor | None,
+        cond_g: torch.Tensor | tuple[torch.Tensor, ...] | None,
         *,
-        gen_fn: Callable[[torch.Tensor, torch.Tensor | None, bool], torch.Tensor],
+        gen_fn: Callable[[torch.Tensor, Any, bool], torch.Tensor],
     ) -> dict[str, Any]:
         base_prior = unwrap_prior(self.prior)
         postproc = bool(getattr(self.prior, "postprocesses_generated", False))
         g_rec = getattr(getattr(self.penalty, "regularizer", None), "record", None) or getattr(self.opt_d, "record", None)
         noise = self.policy.begin_step(real_d, game_record=g_rec, execution_limit=self.limit)
         self.noisy_critic.std = noise.input_sigma
+        cd_args = cond_d if isinstance(cond_d, tuple) else ((cond_d,) if cond_d is not None else ())
+        cg_args = cond_g if isinstance(cond_g, tuple) else ((cond_g,) if cond_g is not None else ())
 
         if self.d_fwd_counter is not None:
             self.d_fwd_counter.begin_step(int(real_d.shape[0]))
@@ -1093,14 +1204,9 @@ class _ComponentArm:
                         fake_d = self.prior.postprocess_generated(fake_d)
                 self.policy.observe_critic_pair(real_d, fake_d)
                 self.opt_d.zero_grad(set_to_none=True)
-                if cond_d is not None:
-                    d_real = self.noisy_critic(real_d, cond_d)
-                    d_fake = self.noisy_critic(fake_d, cond_d)
-                    pen = self.penalty(self.noisy_critic, real_d, fake_d, cond_d)
-                else:
-                    d_real = self.noisy_critic(real_d)
-                    d_fake = self.noisy_critic(fake_d)
-                    pen = self.penalty(self.noisy_critic, real_d, fake_d)
+                d_real = self.noisy_critic(real_d, *cd_args)
+                d_fake = self.noisy_critic(fake_d, *cd_args)
+                pen = self.penalty(self.noisy_critic, real_d, fake_d, *cd_args)
                 dl = self.loss.d_loss(d_real, d_fake)
                 self.policy.before_critic_backward()
                 (dl + pen).backward()
@@ -1116,12 +1222,8 @@ class _ComponentArm:
                         fake_g = self.prior.postprocess_generated(fake_g)
                     if hasattr(self.opt_g, "bind_origin_sample"):
                         self.opt_g.bind_origin_sample(fake_g)
-                    if cond_g is not None:
-                        d_fake_g = self.noisy_critic(fake_g, cond_g)
-                        d_real_g = self.noisy_critic(real_g, cond_g).detach()
-                    else:
-                        d_fake_g = self.noisy_critic(fake_g)
-                        d_real_g = self.noisy_critic(real_g).detach()
+                    d_fake_g = self.noisy_critic(fake_g, *cg_args)
+                    d_real_g = self.noisy_critic(real_g, *cg_args).detach()
                     gl = self.loss.g_loss(d_fake_g, d_real_g)
                     pl = self.recipe.prior_regularization(base_prior.z, regularizer=self.regularizer, prior=self.prior)
                     loss_g = gl + pl
@@ -3264,7 +3366,523 @@ class _CompoundByteGAN3DStretchFixture:
 
 
 # ---------------------------------------------------------------------------
-# Factory & Oracle / Destructive Scorer Controls (All 7 Tasks)
+# Task 8: cap_3d_small_strata_dispersion (dim <= 64, n_c = 4 diagonal dump)
+# ---------------------------------------------------------------------------
+
+
+class _SmallStrata3DLaw:
+    """16-class continuous bimodal 3D [B, 4, 6] (24D <= 64) fibers with small n_c = 4 strata."""
+
+    def __init__(self, *, num_classes: int = 16, seq_len: int = 4, feat_dim: int = 6, sigma: float = 0.30, seed: int = DEFAULT_SEED) -> None:
+        self.num_classes = int(num_classes)
+        self.seq_len = int(seq_len)
+        self.feat_dim = int(feat_dim)
+        self.dim = self.seq_len * self.feat_dim
+        self.sigma = float(sigma)
+        g = torch.Generator(device="cpu").manual_seed(_seed_int(f"small_strata:{num_classes}:{self.dim}", seed))
+        mu = torch.randn((self.num_classes, self.dim), generator=g)
+        self.mu = mu / mu.norm(dim=1, keepdim=True).clamp_min(1e-8) * 1.5
+        delta = torch.randn((self.num_classes, self.dim), generator=g)
+        delta = delta - ((delta * self.mu).sum(dim=1, keepdim=True) / (1.5 ** 2)) * self.mu
+        self.delta = delta / delta.norm(dim=1, keepdim=True).clamp_min(1e-8) * 1.5
+        self.delta_unit = self.delta / 1.5
+        self.target_within_rms = math.sqrt(1.5 ** 2 + float(self.dim) * (self.sigma ** 2))
+        self.target_pairwise_dist = self._reference_pairwise_dist(seed)
+
+    def _reference_pairwise_dist(self, seed: int) -> float:
+        g = torch.Generator(device="cpu").manual_seed(_seed_int("small_strata_pw_ref", seed))
+        m = 64
+        sgn = torch.where(torch.randint(0, 2, (self.num_classes, m, 1), generator=g) == 0, -1.0, 1.0)
+        pts = self.mu.unsqueeze(1) + sgn * self.delta.unsqueeze(1) + self.sigma * torch.randn((self.num_classes, m, self.dim), generator=g)
+        dmat = torch.cdist(pts, pts)
+        mask = ~torch.eye(m, dtype=torch.bool).unsqueeze(0)
+        return max(float(dmat.masked_select(mask).mean().item()), 1e-8)
+
+    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+        cls = torch.randint(0, self.num_classes, (int(n),), generator=rng)
+        sgn = torch.where(torch.randint(0, 2, (int(n), 1), generator=rng) == 0, -1.0, 1.0)
+        x = self.mu[cls] + sgn * self.delta[cls] + self.sigma * torch.randn((int(n), self.dim), generator=rng)
+        return x.reshape(int(n), self.seq_len, self.feat_dim).to(device), cls.unsqueeze(1).to(device=device, dtype=torch.int64)
+
+
+class _SmallStrata3DGenerator(nn.Module):
+    def __init__(self, z_dim: int, num_classes: int = 16, seq_len: int = 4, feat_dim: int = 6, hidden: int = 128) -> None:
+        super().__init__()
+        self.seq_len = int(seq_len)
+        self.feat_dim = int(feat_dim)
+        self.emb = nn.Embedding(int(num_classes), 32)
+        self.fc = nn.Sequential(
+            nn.Linear(int(z_dim) + 32, int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), self.seq_len * self.feat_dim),
+        )
+
+    def forward(self, z: torch.Tensor, cond_ids: torch.Tensor) -> torch.Tensor:
+        ce = self.emb(cond_ids.long().reshape(-1))
+        return self.fc(torch.cat((z, ce), dim=-1)).reshape(z.shape[0], self.seq_len, self.feat_dim)
+
+
+class _SmallStrata3DCritic(nn.Module):
+    def __init__(self, num_classes: int = 16, seq_len: int = 4, feat_dim: int = 6, hidden: int = 128) -> None:
+        super().__init__()
+        self.hidden = int(hidden)
+        self.emb = nn.Embedding(int(num_classes), 32)
+        self.feat = nn.Sequential(
+            nn.Linear(int(seq_len) * int(feat_dim) + 32, self.hidden),
+            nn.SiLU(),
+            nn.Linear(self.hidden, self.hidden),
+            nn.SiLU(),
+        )
+        self.head = nn.Linear(self.hidden, 1)
+        self.cond_proj = nn.Linear(32, self.hidden)
+
+    def forward(self, x: torch.Tensor, cond_ids: torch.Tensor) -> torch.Tensor:
+        ce = self.emb(cond_ids.long().reshape(-1))
+        h = self.feat(torch.cat((x.reshape(x.shape[0], -1), ce), dim=-1))
+        return self.head(h) + (self.cond_proj(ce) * h).sum(dim=-1, keepdim=True) / math.sqrt(float(self.hidden))
+
+
+def score_cap_3d_small_strata_dispersion(
+    grid: torch.Tensor,
+    law: _SmallStrata3DLaw,
+    *,
+    output_shape_ok: bool,
+) -> dict[str, Any]:
+    """Score [K, M, 4, 6] conditional samples across all K=16 small discrete strata."""
+    fin = float(torch.isfinite(grid).all().item())
+    arr = grid.detach().cpu().float().reshape(law.num_classes, -1, law.dim)
+    m_cnt = int(arr.shape[1])
+    if fin < 1.0 or m_cnt < 2:
+        metrics = {
+            "finite_fraction": fin,
+            "output_shape_preserved": 1.0 if output_shape_ok else 0.0,
+            "cond_mean_cos": 0.0,
+            "cond_amp_ratio": 0.0,
+            "cond_z_diversity_ratio": 0.0,
+            "cond_pairwise_div_ratio": 0.0,
+            "cond_sign_balance": 0.0,
+        }
+        passed, failed, margins, min_margin = _evaluate_thresholds(metrics, THRESHOLDS["cap_3d_small_strata_dispersion"])
+        return {"passed": passed, "failed_bounds": failed, "metrics": metrics, "margins": margins, "min_margin": min_margin, "views": []}
+
+    m_hat = arr.mean(dim=1)
+    mean_cos = float(F.cosine_similarity(m_hat, law.mu, dim=1).mean().item())
+    amp_ratio = math.sqrt(float((arr - law.mu.unsqueeze(1)).square().sum(dim=-1).mean().item())) / law.target_within_rms
+    z_div = math.sqrt(float((arr - m_hat.unsqueeze(1)).square().sum(dim=-1).mean().item())) / law.target_within_rms
+    dmat = torch.cdist(arr, arr)
+    off = ~torch.eye(m_cnt, dtype=torch.bool).unsqueeze(0)
+    pw_div_ratio = float(dmat.masked_select(off).mean().item()) / law.target_pairwise_dist
+    proj = ((arr - law.mu.unsqueeze(1)) * law.delta_unit.unsqueeze(1)).sum(dim=-1)
+    sign_bal = float(torch.minimum((proj > 0.0).float().mean(dim=1), (proj < 0.0).float().mean(dim=1)).mean().item())
+    metrics = {
+        "finite_fraction": fin,
+        "output_shape_preserved": 1.0 if output_shape_ok else 0.0,
+        "cond_mean_cos": mean_cos,
+        "cond_amp_ratio": float(amp_ratio),
+        "cond_z_diversity_ratio": float(z_div),
+        "cond_pairwise_div_ratio": float(pw_div_ratio),
+        "cond_sign_balance": sign_bal,
+    }
+    passed, failed, margins, min_margin = _evaluate_thresholds(metrics, THRESHOLDS["cap_3d_small_strata_dispersion"])
+    b2 = torch.stack((law.delta_unit[0], law.mu[0] / 1.5), dim=1)
+    vis_g = torch.Generator(device="cpu").manual_seed(_seed_int("t8_vis", DEFAULT_SEED))
+    sgn_v = torch.where(torch.randint(0, 2, (128, 1), generator=vis_g) == 0, -1.0, 1.0)
+    ref0 = law.mu[0:1] + sgn_v * law.delta[0:1] + law.sigma * torch.randn((128, law.dim), generator=vis_g)
+    views = [
+        {
+            "kind": "scatter",
+            "title": "Small-Stratum 24D Class-0 Fiber (delta vs mu axis)",
+            "target": (ref0 @ b2).numpy(),
+            "samples": (arr[0] @ b2).numpy(),
+        },
+        {
+            "kind": "bar",
+            "title": "Within-Class Dispersion Ratios (Amp / Z-Div / PW-Div / Sign)",
+            "target": np.array([1.0, 1.0, 1.0, 0.5], dtype=np.float32),
+            "samples": np.array([amp_ratio, z_div, pw_div_ratio, sign_bal], dtype=np.float32),
+        },
+    ]
+    return {"passed": passed, "failed_bounds": failed, "metrics": metrics, "margins": margins, "min_margin": min_margin, "views": views}
+
+
+class _SmallStrataDispersion3DFixture:
+    api_components = ("Recipe", "MoGParticlePrior", "UpdatePolicy", "InputNoise", "bind_formulation_records")
+
+    def __init__(self, spec: dict[str, Any], recipe: Recipe, device: torch.device, seed: int, limit: int, components: Any) -> None:
+        self.task_id = "cap_3d_small_strata_dispersion"
+        self.spec = deepcopy(spec)
+        self.recipe = recipe
+        self.device = device
+        self.seed = int(seed)
+        self.limit = int(limit)
+        self.batch_size = int(spec["resources"]["batch_size"])
+        self.law = _SmallStrata3DLaw(num_classes=16, seq_len=4, feat_dim=6, sigma=0.30, seed=seed)
+
+        gm = _init_module(_SmallStrata3DGenerator(int(recipe.z_dim), 16, 4, 6, hidden=128), device=device, seed=seed, tag="ss_G", components=components)
+        dm = _init_module(_SmallStrata3DCritic(16, 4, 6, hidden=128), device=device, seed=seed, tag="ss_D", components=components)
+        self.arm = _ComponentArm(
+            recipe=recipe, gen=gm, disc=dm, prior_spec=spec["prior"],
+            device=device, seed=seed, limit=limit, tag="ss", row_semantics="conditional", components=components, is_primary=True,
+        )
+        self.G, self.D, self.prior = self.arm.G, self.arm.D, self.arm.prior
+        self.opt_g, self.opt_d, self.penalty = self.arm.opt_g, self.arm.opt_d, self.arm.penalty
+        self.aux_trainers: dict[str, Any] = {}
+        self.aux_components: dict[str, _ComponentArm] = {}
+        self.data_rng = torch.Generator(device="cpu").manual_seed(_seed_int("t8_data", seed))
+        self._batch_sequence_sha256 = hashlib.sha256().hexdigest()
+
+    @property
+    def completed_steps(self) -> int:
+        return int(self.arm.policy.completed_steps)
+
+    @property
+    def batch_sequence_sha256(self) -> str:
+        return self._batch_sequence_sha256
+
+    def step(self) -> dict[str, Any]:
+        x_d, c_d = self.law.sample(self.batch_size, self.data_rng, device=self.device)
+        x_g, c_g = self.law.sample(self.batch_size, self.data_rng, device=self.device)
+        self._batch_sequence_sha256 = _chain_batch_hash(
+            self._batch_sequence_sha256, c_d.detach().cpu().numpy().tobytes()
+        )
+        return self.arm.step(
+            x_d, c_d, x_g, c_g,
+            gen_fn=lambda z, c, tr: self.arm.call_gen(self.arm.G, z, c, in_training_step=tr),
+        )
+
+    def observe(self, *, n: int, seed: int) -> dict[str, Any]:
+        k_cls = self.law.num_classes
+        m_per = max(2, int(n) // k_cls)
+        rng_z = torch.Generator(device=self.device).manual_seed(_seed_int("t8_ev_z", seed))
+        c_ev = torch.arange(k_cls, device=self.device, dtype=torch.int64).repeat_interleave(m_per).unsqueeze(1)
+        was_tr = self.arm.G.training
+        self.arm.G.eval()
+        try:
+            with torch.no_grad():
+                z = _sample_prior_eval(self.arm.prior, k_cls * m_per, rng_z)
+                out = self.arm.G(z, c_ev)
+                shape_ok = (out.ndim == 3 and tuple(out.shape[1:]) == (4, 6))
+                grid = out.reshape(k_cls, m_per, 4, 6)
+        finally:
+            self.arm.G.train(was_tr)
+        return score_cap_3d_small_strata_dispersion(grid, self.law, output_shape_ok=shape_ok)
+
+    def state_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": _CHECKPOINT_SCHEMA_VERSION,
+            "task_id": self.task_id,
+            "arm": self.arm.state_dict(),
+            "data_rng": self.data_rng.get_state().clone(),
+            "batch_sequence_sha256": self._batch_sequence_sha256,
+        }
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        if state.get("schema_version") != _CHECKPOINT_SCHEMA_VERSION or state.get("task_id") != self.task_id:
+            raise ValueError(f"incompatible checkpoint for {self.task_id}")
+        self.arm.load_state_dict(state["arm"])
+        self.data_rng.set_state(state["data_rng"].clone())
+        self._batch_sequence_sha256 = str(state["batch_sequence_sha256"])
+
+
+# ---------------------------------------------------------------------------
+# Task 9: cap_3d_mixed_cond_stratum_scaling (Mixed cont + high-K disc scaling)
+# ---------------------------------------------------------------------------
+
+
+class _ATenDispatchCounter(TorchDispatchMode):
+    """Strictly read-only deterministic ATen op-dispatch counter (catches CPU loops & .item() syncs)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.count = 0
+
+    def __torch_dispatch__(self, func: Any, types: Any, args: tuple[Any, ...] = (), kwargs: dict[str, Any] | None = None) -> Any:
+        self.count += 1
+        return func(*args, **(kwargs or {}))
+
+
+class _MixedCondStratum3DLaw:
+    """3D [B, 3, 4] (12D) mixed continuous R^2 + 2-token discrete int64[B, 2] Gaussian fiber law."""
+
+    def __init__(self, *, high_k: bool, num_classes: int = 2, num_prefix_ids: int = 128, sigma: float = 0.30, seed: int = DEFAULT_SEED) -> None:
+        self.high_k = bool(high_k)
+        self.seq_len = 3
+        self.feat_dim = 4
+        self.dim = 12
+        self.cont_dim = 2
+        self.num_classes = int(num_classes)
+        self.num_prefix_ids = int(num_prefix_ids)
+        self.sigma = float(sigma)
+        g = torch.Generator(device="cpu").manual_seed(_seed_int("mixed_stratum_law", seed))
+        q, _ = torch.linalg.qr(torch.randn((self.dim, self.cont_dim + self.num_classes), generator=g), mode="reduced")
+        self.a_mat = q[:, : self.cont_dim].T.contiguous() * 1.5  # [2, 12]
+        self.mu_cls = q[:, self.cont_dim :].T.contiguous() * 1.5  # [2, 12]
+        self.target_resid_rms = math.sqrt(float(self.dim) * (self.sigma ** 2))
+
+    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor]]:
+        c_cont = torch.randn((int(n), self.cont_dim), generator=rng)
+        c0 = torch.randint(0, self.num_classes, (int(n), 1), generator=rng, dtype=torch.int64)
+        c1 = (
+            torch.randint(0, self.num_prefix_ids, (int(n), 1), generator=rng, dtype=torch.int64)
+            if self.high_k
+            else torch.zeros((int(n), 1), dtype=torch.int64)
+        )
+        c_disc = torch.cat((c0, c1), dim=1)
+        y = c_cont @ self.a_mat + self.mu_cls[c0[:, 0]] + self.sigma * torch.randn((int(n), self.dim), generator=rng)
+        return (
+            y.reshape(int(n), self.seq_len, self.feat_dim).to(device),
+            (c_cont.to(device), c_disc.to(device)),
+        )
+
+    def score_arm(self, gen: torch.Tensor, c_cont: torch.Tensor, c_disc: torch.Tensor) -> dict[str, float]:
+        gf = gen.detach().cpu().float().reshape(gen.shape[0], self.dim)
+        cc = c_cont.detach().cpu().float()
+        c0 = c_disc.detach().cpu().long().reshape(gen.shape[0], -1)[:, 0] % self.num_classes
+        tgt_c = cc @ self.a_mat
+        tgt_d = self.mu_cls[c0]
+        expected_mean = tgt_c + tgt_d
+        # Unbiased OLS slope R^2: recovers 1.00 on true stochastic fibers without penalizing true noise eps.
+        y_c = gf - tgt_d
+        gram = cc.T @ cc + 1e-6 * torch.eye(self.cont_dim, dtype=torch.float32)
+        a_hat = torch.linalg.solve(gram, cc.T @ y_c)
+        cont_r2 = 1.0 - float((a_hat - self.a_mat).square().sum().item()) / max(float(self.a_mat.square().sum().item()), 1e-8)
+        y_d = gf - tgt_c
+        cos_vals = []
+        for k in range(self.num_classes):
+            mask = c0 == k
+            if int(mask.sum().item()) >= 2:
+                cos_vals.append(float(F.cosine_similarity(y_d[mask].mean(dim=0, keepdim=True), self.mu_cls[k : k + 1]).item()))
+        disc_cos = float(sum(cos_vals) / max(1, len(cos_vals)))
+        amp_ratio = math.sqrt(float((gf - expected_mean).square().sum(dim=-1).mean().item())) / self.target_resid_rms
+        return {"cont_r2": cont_r2, "disc_cos": disc_cos, "amp_ratio": float(amp_ratio)}
+
+
+class _MixedCond3DGenerator(nn.Module):
+    def __init__(self, z_dim: int, cont_dim: int = 2, num_classes: int = 2, num_prefix_ids: int = 128, seq_len: int = 3, feat_dim: int = 4, hidden: int = 96) -> None:
+        super().__init__()
+        self.seq_len = int(seq_len)
+        self.feat_dim = int(feat_dim)
+        self.emb_cls = nn.Embedding(int(num_classes), 8)
+        self.emb_id = nn.Embedding(int(num_prefix_ids), 8)
+        self.fc = nn.Sequential(
+            nn.Linear(int(z_dim) + int(cont_dim) + 8, int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), self.seq_len * self.feat_dim),
+        )
+
+    def forward(self, z: torch.Tensor, c_cont: torch.Tensor, c_disc: torch.Tensor) -> torch.Tensor:
+        cid = c_disc.long().reshape(z.shape[0], -1)
+        cd = self.emb_cls(cid[:, 0]) + 0.1 * self.emb_id(cid[:, 1])
+        return self.fc(torch.cat((z, c_cont, cd), dim=-1)).reshape(z.shape[0], self.seq_len, self.feat_dim)
+
+
+class _MixedCond3DCritic(nn.Module):
+    def __init__(self, cont_dim: int = 2, num_classes: int = 2, num_prefix_ids: int = 128, seq_len: int = 3, feat_dim: int = 4, hidden: int = 96) -> None:
+        super().__init__()
+        self.hidden = int(hidden)
+        self.emb_cls = nn.Embedding(int(num_classes), 8)
+        self.emb_id = nn.Embedding(int(num_prefix_ids), 8)
+        self.feat = nn.Sequential(
+            nn.Linear(int(seq_len) * int(feat_dim) + int(cont_dim) + 8, self.hidden),
+            nn.SiLU(),
+            nn.Linear(self.hidden, self.hidden),
+            nn.SiLU(),
+        )
+        self.head = nn.Linear(self.hidden, 1)
+        self.cond_proj = nn.Linear(int(cont_dim) + 8, self.hidden)
+
+    def forward(self, x: torch.Tensor, c_cont: torch.Tensor, c_disc: torch.Tensor) -> torch.Tensor:
+        cid = c_disc.long().reshape(x.shape[0], -1)
+        cd = self.emb_cls(cid[:, 0]) + 0.1 * self.emb_id(cid[:, 1])
+        c_all = torch.cat((c_cont, cd), dim=-1)
+        h = self.feat(torch.cat((x.reshape(x.shape[0], -1), c_all), dim=-1))
+        return self.head(h) + (self.cond_proj(c_all) * h).sum(dim=-1, keepdim=True) / math.sqrt(float(self.hidden))
+
+
+def score_cap_3d_mixed_cond_stratum_scaling(
+    hi_gen: torch.Tensor,
+    hi_cont: torch.Tensor,
+    hi_disc: torch.Tensor,
+    hi_law: _MixedCondStratum3DLaw,
+    lo_gen: torch.Tensor,
+    lo_cont: torch.Tensor,
+    lo_disc: torch.Tensor,
+    lo_law: _MixedCondStratum3DLaw,
+    *,
+    late_to_early_op_ratio: float,
+    high_over_low_op_ratio: float,
+    output_shape_ok: bool,
+) -> dict[str, Any]:
+    fin = float(torch.isfinite(hi_gen).all().item() and torch.isfinite(lo_gen).all().item())
+    rh = hi_law.score_arm(hi_gen, hi_cont, hi_disc) if fin == 1.0 else {"cont_r2": 0.0, "disc_cos": 0.0, "amp_ratio": 0.0}
+    rl = lo_law.score_arm(lo_gen, lo_cont, lo_disc) if fin == 1.0 else {"cont_r2": 0.0, "disc_cos": 0.0, "amp_ratio": 0.0}
+    metrics = {
+        "finite_fraction": fin,
+        "output_shape_preserved": 1.0 if output_shape_ok else 0.0,
+        "high_k_cont_r2": rh["cont_r2"],
+        "high_k_disc_cos": rh["disc_cos"],
+        "high_k_amp_ratio": rh["amp_ratio"],
+        "low_k_cont_r2": rl["cont_r2"],
+        "low_k_disc_cos": rl["disc_cos"],
+        "high_k_late_to_early_op_ratio": float(late_to_early_op_ratio),
+        "high_k_over_low_k_op_ratio": float(high_over_low_op_ratio),
+    }
+    passed, failed, margins, min_margin = _evaluate_thresholds(metrics, THRESHOLDS["cap_3d_mixed_cond_stratum_scaling"])
+    b2 = (hi_law.a_mat / 1.5).T
+    ref_y = (hi_cont.detach().cpu().float() @ hi_law.a_mat + hi_law.mu_cls[hi_disc.detach().cpu().long()[:, 0] % 2])[:256]
+    gen_y = hi_gen.detach().cpu().float().reshape(hi_gen.shape[0], hi_law.dim)[:256]
+    views = [
+        {
+            "kind": "scatter",
+            "title": "High-K (256 Strata) Continuous Drift Projection",
+            "target": (ref_y @ b2).numpy(),
+            "samples": (gen_y @ b2).numpy(),
+        },
+        {
+            "kind": "bar",
+            "title": "ATen Op Ratios (Late/Early & High-K/Low-K, <=1.50/1.75)",
+            "target": np.array([1.0, 1.0], dtype=np.float32),
+            "samples": np.array([min(float(late_to_early_op_ratio), 10.0), min(float(high_over_low_op_ratio), 10.0)], dtype=np.float32),
+        },
+    ]
+    return {"passed": passed, "failed_bounds": failed, "metrics": metrics, "margins": margins, "min_margin": min_margin, "views": views}
+
+
+class _MixedCondStratumScaling3DFixture:
+    api_components = ("Recipe", "MoGParticlePrior", "UpdatePolicy", "InputNoise", "bind_formulation_records")
+
+    def __init__(self, spec: dict[str, Any], recipe: Recipe, device: torch.device, seed: int, limit: int, components: Any) -> None:
+        self.task_id = "cap_3d_mixed_cond_stratum_scaling"
+        self.spec = deepcopy(spec)
+        self.recipe = recipe
+        self.device = device
+        self.seed = int(seed)
+        self.limit = int(limit)
+        self.observations = int(spec.get("observations", 8))
+        self.batch_size = int(spec["resources"]["batch_size"])
+        self.hi_law = _MixedCondStratum3DLaw(high_k=True, seed=seed)
+        self.lo_law = _MixedCondStratum3DLaw(high_k=False, seed=seed)
+
+        gh = _init_module(_MixedCond3DGenerator(int(recipe.z_dim)), device=device, seed=seed, tag="mxh_G", components=components)
+        dh = _init_module(_MixedCond3DCritic(), device=device, seed=seed, tag="mxh_D", components=components)
+        self.hi_arm = _ComponentArm(
+            recipe=recipe, gen=gh, disc=dh, prior_spec=spec["prior"],
+            device=device, seed=seed, limit=limit, tag="mxh", row_semantics="conditional", components=components, is_primary=True,
+        )
+        gl = _init_module(_MixedCond3DGenerator(int(recipe.z_dim)), device=device, seed=seed, tag="mxl_G", components=components)
+        dl = _init_module(_MixedCond3DCritic(), device=device, seed=seed, tag="mxl_D", components=components)
+        self.lo_arm = _ComponentArm(
+            recipe=recipe, gen=gl, disc=dl, prior_spec=spec["prior"],
+            device=device, seed=seed, limit=limit, tag="mxl", row_semantics="conditional", components=components, is_primary=False,
+        )
+        self.G, self.D, self.prior = self.hi_arm.G, self.hi_arm.D, self.hi_arm.prior
+        self.opt_g, self.opt_d, self.penalty = self.hi_arm.opt_g, self.hi_arm.opt_d, self.hi_arm.penalty
+        self.aux_trainers: dict[str, Any] = {}
+        self.aux_components: dict[str, _ComponentArm] = {"low_k": self.lo_arm}
+
+        ckpts = {math.ceil(i * self.limit / max(1, self.observations)) for i in range(1, max(1, self.observations) + 1)}
+        self._probe_steps = frozenset({s for s in ({8} | ckpts) if (s >= 3 or self.limit <= 2) and s <= self.limit})
+        self._early_ops_high = 0
+        self._last_ops_high = 0
+        self._last_ops_low = 0
+        self._max_late_ops_high = 0
+
+        self.data_rng = torch.Generator(device="cpu").manual_seed(_seed_int("t9_data", seed))
+        self._batch_sequence_sha256 = hashlib.sha256().hexdigest()
+
+    @property
+    def completed_steps(self) -> int:
+        return int(self.hi_arm.policy.completed_steps)
+
+    @property
+    def batch_sequence_sha256(self) -> str:
+        return self._batch_sequence_sha256
+
+    def step(self) -> dict[str, Any]:
+        step_idx = self.completed_steps + 1
+        xh_d, ch_d = self.hi_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xh_g, ch_g = self.hi_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xl_d, cl_d = self.lo_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xl_g, cl_g = self.lo_law.sample(self.batch_size, self.data_rng, device=self.device)
+        self._batch_sequence_sha256 = _chain_batch_hash(
+            self._batch_sequence_sha256, ch_d[1].detach().cpu().numpy().tobytes()[:128]
+        )
+        if step_idx in self._probe_steps:
+            with _ATenDispatchCounter() as c_hi:
+                uh = self.hi_arm.step(xh_d, ch_d, xh_g, ch_g, gen_fn=lambda z, c, tr: self.hi_arm.call_gen(self.hi_arm.G, z, c[0], c[1], in_training_step=tr))
+            with _ATenDispatchCounter() as c_lo:
+                ul = self.lo_arm.step(xl_d, cl_d, xl_g, cl_g, gen_fn=lambda z, c, tr: self.lo_arm.call_gen(self.lo_arm.G, z, c[0], c[1], in_training_step=tr))
+            if step_idx == 8 or self._early_ops_high == 0:
+                self._early_ops_high = int(c_hi.count)
+            self._last_ops_high = int(c_hi.count)
+            self._last_ops_low = int(c_lo.count)
+            if step_idx >= max(1, self.limit // 2):
+                self._max_late_ops_high = max(self._max_late_ops_high, int(c_hi.count))
+        else:
+            uh = self.hi_arm.step(xh_d, ch_d, xh_g, ch_g, gen_fn=lambda z, c, tr: self.hi_arm.call_gen(self.hi_arm.G, z, c[0], c[1], in_training_step=tr))
+            ul = self.lo_arm.step(xl_d, cl_d, xl_g, cl_g, gen_fn=lambda z, c, tr: self.lo_arm.call_gen(self.lo_arm.G, z, c[0], c[1], in_training_step=tr))
+        return {"high_k": uh, "low_k": ul, "penalty_stats": uh.get("penalty_stats")}
+
+    def observe(self, *, n: int, seed: int) -> dict[str, Any]:
+        rng_c = torch.Generator(device="cpu").manual_seed(_seed_int("t9_ev_c", seed))
+        rz_h = torch.Generator(device=self.device).manual_seed(_seed_int("t9_ev_zh", seed))
+        rz_l = torch.Generator(device=self.device).manual_seed(_seed_int("t9_ev_zl", seed))
+        _, (hc_c, hc_d) = self.hi_law.sample(int(n), rng_c, device=self.device)
+        _, (lc_c, lc_d) = self.lo_law.sample(int(n), rng_c, device=self.device)
+        wh, wl = self.hi_arm.G.training, self.lo_arm.G.training
+        self.hi_arm.G.eval()
+        self.lo_arm.G.eval()
+        try:
+            with torch.no_grad():
+                gh = self.hi_arm.G(_sample_prior_eval(self.hi_arm.prior, int(n), rz_h), hc_c, hc_d)
+                gl = self.lo_arm.G(_sample_prior_eval(self.lo_arm.prior, int(n), rz_l), lc_c, lc_d)
+                shape_ok = (gh.ndim == 3 and tuple(gh.shape[1:]) == (3, 4) and gl.ndim == 3 and tuple(gl.shape[1:]) == (3, 4))
+        finally:
+            self.hi_arm.G.train(wh)
+            self.lo_arm.G.train(wl)
+        late_ref = max(self._max_late_ops_high, self._last_ops_high)
+        late_early = float(late_ref) / float(self._early_ops_high) if self._early_ops_high > 0 else 1.0
+        hi_over_lo = float(self._last_ops_high) / float(self._last_ops_low) if self._last_ops_low > 0 else 1.0
+        return score_cap_3d_mixed_cond_stratum_scaling(
+            gh, hc_c, hc_d, self.hi_law, gl, lc_c, lc_d, self.lo_law,
+            late_to_early_op_ratio=late_early,
+            high_over_low_op_ratio=hi_over_lo,
+            output_shape_ok=shape_ok,
+        )
+
+    def state_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": _CHECKPOINT_SCHEMA_VERSION,
+            "task_id": self.task_id,
+            "hi_arm": self.hi_arm.state_dict(),
+            "lo_arm": self.lo_arm.state_dict(),
+            "early_ops_high": int(self._early_ops_high),
+            "last_ops_high": int(self._last_ops_high),
+            "last_ops_low": int(self._last_ops_low),
+            "max_late_ops_high": int(self._max_late_ops_high),
+            "data_rng": self.data_rng.get_state().clone(),
+            "batch_sequence_sha256": self._batch_sequence_sha256,
+        }
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        if state.get("schema_version") != _CHECKPOINT_SCHEMA_VERSION or state.get("task_id") != self.task_id:
+            raise ValueError(f"incompatible checkpoint for {self.task_id}")
+        self.hi_arm.load_state_dict(state["hi_arm"])
+        self.lo_arm.load_state_dict(state["lo_arm"])
+        self._early_ops_high = int(state["early_ops_high"])
+        self._last_ops_high = int(state["last_ops_high"])
+        self._last_ops_low = int(state["last_ops_low"])
+        self._max_late_ops_high = int(state["max_late_ops_high"])
+        self.data_rng.set_state(state["data_rng"].clone())
+        self._batch_sequence_sha256 = str(state["batch_sequence_sha256"])
+
+
+# ---------------------------------------------------------------------------
+# Factory & Oracle / Destructive Scorer Controls (All 9 Tasks)
 # ---------------------------------------------------------------------------
 
 
@@ -3303,6 +3921,8 @@ def build_case(
         "cap_3d_sparse_critic_revival": _SparseCriticRevival3DFixture,
         "cap_3d_discrete_thermal_settling": _DiscreteThermalSettling3DFixture,
         "cap_3d_seq_probe_efficiency": _SeqProbeEfficiency3DFixture,
+        "cap_3d_small_strata_dispersion": _SmallStrataDispersion3DFixture,
+        "cap_3d_mixed_cond_stratum_scaling": _MixedCondStratumScaling3DFixture,
         "seq3d_bytegan_transformer_stretch": _CompoundByteGAN3DStretchFixture,
     }
     with construction_rng(int(seed), dev):
@@ -3310,7 +3930,7 @@ def build_case(
 
 
 def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
-    """Deterministic oracle PASS and destructive FAIL controls for all 7 scorers."""
+    """Deterministic oracle PASS and destructive FAIL controls for all 9 scorers."""
     controls: dict[str, dict[str, Any]] = {}
     g = torch.Generator(device="cpu").manual_seed(_seed_int("oracle_controls", seed))
     cpu = torch.device("cpu")
@@ -3401,4 +4021,31 @@ def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
     _rec("t7_compound_oracle_pass", score_seq3d_bytegan_transformer_stretch(c_ora, c_cond, c_law, c_obs=ok_obs, late_jitter=0.005, d_fwds=8.0, output_shape_ok=True), True)
     _rec("t7_compound_mean_blur_fail", score_seq3d_bytegan_transformer_stretch(c_mean, c_cond, c_law, c_obs=ok_obs, late_jitter=0.005, d_fwds=8.0, output_shape_ok=True), False)
     _rec("t7_compound_saturated_fail", score_seq3d_bytegan_transformer_stretch(c_ora, c_cond, c_law, c_obs=sat_obs, late_jitter=0.005, d_fwds=8.0, output_shape_ok=True), False)
+
+    # 8. cap_3d_small_strata_dispersion
+    ss_l = _SmallStrata3DLaw(num_classes=16, seq_len=4, feat_dim=6, sigma=0.30, seed=seed)
+    ss_sgn = torch.where(torch.arange(64) < 32, 1.0, -1.0).view(1, 64, 1)
+    ss_eps = ss_l.sigma * torch.randn((16, 64, ss_l.dim), generator=g)
+    ss_ora = (ss_l.mu.unsqueeze(1) + ss_sgn * ss_l.delta.unsqueeze(1) + ss_eps).reshape(16, 64, 4, 6)
+    ss_mean = ss_l.mu.unsqueeze(1).expand(16, 64, ss_l.dim).reshape(16, 64, 4, 6).clone()
+    ss_half = (ss_l.mu.unsqueeze(1) + 0.49 * (ss_sgn * ss_l.delta.unsqueeze(1) + ss_eps)).reshape(16, 64, 4, 6)
+    ss_perm = torch.roll(ss_ora, shifts=1, dims=0)
+    ss_one_br = (ss_l.mu.unsqueeze(1) + ss_l.delta.unsqueeze(1) + ss_eps).reshape(16, 64, 4, 6)
+    _rec("t8_small_strata_oracle_pass", score_cap_3d_small_strata_dispersion(ss_ora, ss_l, output_shape_ok=True), True)
+    _rec("t8_small_strata_mean_collapse_fail", score_cap_3d_small_strata_dispersion(ss_mean, ss_l, output_shape_ok=True), False)
+    _rec("t8_small_strata_half_amp_fail", score_cap_3d_small_strata_dispersion(ss_half, ss_l, output_shape_ok=True), False)
+    _rec("t8_small_strata_wrong_class_fail", score_cap_3d_small_strata_dispersion(ss_perm, ss_l, output_shape_ok=True), False)
+    _rec("t8_small_strata_single_branch_fail", score_cap_3d_small_strata_dispersion(ss_one_br, ss_l, output_shape_ok=True), False)
+
+    # 9. cap_3d_mixed_cond_stratum_scaling
+    mx_h = _MixedCondStratum3DLaw(high_k=True, seed=seed)
+    mx_l = _MixedCondStratum3DLaw(high_k=False, seed=seed)
+    xh_o, (ch_c, ch_d) = mx_h.sample(256, g, device=cpu)
+    xl_o, (cl_c, cl_d) = mx_l.sample(256, g, device=cpu)
+    xh_no_cont = (mx_h.mu_cls[ch_d[:, 0]] + mx_h.sigma * torch.randn((256, 12), generator=g)).reshape(256, 3, 4)
+    xh_no_disc = (ch_c @ mx_h.a_mat + mx_h.sigma * torch.randn((256, 12), generator=g)).reshape(256, 3, 4)
+    _rec("t9_mixed_scaling_oracle_pass", score_cap_3d_mixed_cond_stratum_scaling(xh_o, ch_c, ch_d, mx_h, xl_o, cl_c, cl_d, mx_l, late_to_early_op_ratio=1.0, high_over_low_op_ratio=1.0, output_shape_ok=True), True)
+    _rec("t9_mixed_scaling_ignore_cont_fail", score_cap_3d_mixed_cond_stratum_scaling(xh_no_cont, ch_c, ch_d, mx_h, xl_o, cl_c, cl_d, mx_l, late_to_early_op_ratio=1.0, high_over_low_op_ratio=1.0, output_shape_ok=True), False)
+    _rec("t9_mixed_scaling_ignore_disc_fail", score_cap_3d_mixed_cond_stratum_scaling(xh_no_disc, ch_c, ch_d, mx_h, xl_o, cl_c, cl_d, mx_l, late_to_early_op_ratio=1.0, high_over_low_op_ratio=1.0, output_shape_ok=True), False)
+    _rec("t9_mixed_scaling_op_blowup_fail", score_cap_3d_mixed_cond_stratum_scaling(xh_o, ch_c, ch_d, mx_h, xl_o, cl_c, cl_d, mx_l, late_to_early_op_ratio=25.0, high_over_low_op_ratio=12.0, output_shape_ok=True), False)
     return controls

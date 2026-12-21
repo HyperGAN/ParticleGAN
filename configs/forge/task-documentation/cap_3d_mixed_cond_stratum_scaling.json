@@ -1,0 +1,39 @@
+{
+  "capabilities": {
+    "exercises": [
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "minimize_per_step_compute_and_memory_overhead"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "mixed-continuous-and-high-cardinality-discrete-conditioning",
+    "per-stratum-cpu-loop-latency-blowup",
+    "nonstationary-ring-warmup-dispatch-growth",
+    "hardware-invariant-aten-dispatch-scaling"
+  ],
+  "failure_mode": "Recipes that maintain per-stratum CPU float64 conditional operator loops or growing ring buffers when continuous conditioning is paired with high-cardinality discrete strata (K = 256 >> 64) experience monotonic 10x–150x ATen dispatch and wall-time growth as strata warm up, failing high_k_late_to_early_op_ratio <= 1.50 and high_k_over_low_k_op_ratio <= 1.75 relative to the identical-FLOP K = 2 control.",
+  "intuition": "Paired native 3D [B, 3, 4] (12D) mixed continuous (c_cont in R^2) plus 2-token discrete (c_disc in int64[B, 2]) probe comparing Arm A (K = 256 unique strata: 2 semantic classes x 128 prefix IDs) against an identical-FLOP Arm B control (K = 2 strata) at B = 128 over 280 steps. A strictly read-only deterministic TorchDispatchMode counter on scheduled probe steps checks that ATen dispatch work stays stationary across warmup and cardinality without sacrificing continuous slope R^2, discrete cosine, or fiber amplitude.",
+  "isolation_metrics": {
+    "minimize_per_step_compute_and_memory_overhead": [
+      "high_k_late_to_early_op_ratio",
+      "high_k_over_low_k_op_ratio",
+      "high_k_cont_r2",
+      "high_k_disc_cos",
+      "high_k_amp_ratio",
+      "low_k_cont_r2",
+      "low_k_disc_cos"
+    ]
+  },
+  "laws": [
+    "law5_step",
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API Tier-2 stretch paired mixed-conditioning stratum-scaling probe (280 updates across 2 synchronous public_components arms, B=128, P=64, z_dim=8, MoG prior sigma=0.25, 8 checkpoints, min_stable=3, 900s timeout, deterministic TorchDispatchMode ATen op ratios, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_mixed_cond_stratum_scaling",
+  "title": "Capability Probe: Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling"
+}

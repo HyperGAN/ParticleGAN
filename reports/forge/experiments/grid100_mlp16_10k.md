@@ -14,7 +14,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `deep-spectral-contraction` `16-layer-mlp` `100-modes` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `native100` / `native_accuracy` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `10000` steps |

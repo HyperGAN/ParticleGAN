@@ -15,7 +15,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `zero-norm-1d-rope-transformer-critic` `high-euclidean-radius-margin-saturation` `dimension-radius-scale-equivariance` `conv2d-only-spatial-cap-blind-spot` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
-| **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_transformer_margin_saturation` |
 | **Prior** | `mog` (sigma=`0.15`, standardize=`False`) |
 | **Update Budget** | `1200` steps |

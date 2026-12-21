@@ -1243,7 +1243,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "373a846a00abed985cb2bbc5486ccedc05af6f5f",
+      "git_blob": "3cc9f765ab7960febca05dcd5c136fa5c7715d17",
       "path": "benchmarks/toy_audit/api_sequence_3d.py",
       "role": "support",
       "suggested_tiers": []
@@ -8688,7 +8688,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "eb7dc058e47ff38fad5c7e3a80941fecbd1e019f",
+      "git_blob": "295b33044b5abe9a68f9abead600c18ae8304932",
       "path": "experiments/forge/sequence_3d_adapter.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8863,7 +8863,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "82bc046404474af92180fc0e3a11470f95f037c5",
+      "git_blob": "e1bac7c5f47b3bc14479f218dda5a9817177f15a",
       "path": "experiments/forge/views.py",
       "role": "engine_support",
       "suggested_tiers": []

@@ -4,7 +4,7 @@
 
 # ParticleGAN Forge Experiment Catalog
 
-Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
+Complete index of all **119** base Forge benchmark tasks (`86` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
 
 > [!NOTE]
 > **Provisional & Evolving Laws:** This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.
@@ -15,9 +15,9 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | --- | --- | ---: | --- |
 | **[Law 1: Representational & Chart Economy](../LAWS_HUB.md#law1)** | Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation? | 65 | [Laws Hub](../LAWS_HUB.md#law1) |
 | **[Law 2: Potential Force & Dissipation Geometry](../LAWS_HUB.md#law2)** | Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation? | 55 | [Laws Hub](../LAWS_HUB.md#law2) |
-| **[Law 3: Observation, Metric & Fiber Identifiability](../LAWS_HUB.md#law3)** | Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers? | 48 | [Laws Hub](../LAWS_HUB.md#law3) |
+| **[Law 3: Observation, Metric & Fiber Identifiability](../LAWS_HUB.md#law3)** | Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers? | 50 | [Laws Hub](../LAWS_HUB.md#law3) |
 | **[Law 4: Realizable, Conditioned, Contractive Dynamics](../LAWS_HUB.md#law4)** | Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion? | 66 | [Laws Hub](../LAWS_HUB.md#law4) |
-| **[Law 5: Finite-Action Physical Work Efficiency](../LAWS_HUB.md#law5)** | Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity? | 13 | [Laws Hub](../LAWS_HUB.md#law5) |
+| **[Law 5: Finite-Action Physical Work Efficiency](../LAWS_HUB.md#law5)** | Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity? | 14 | [Laws Hub](../LAWS_HUB.md#law5) |
 
 ## Browse by Tier (`discriminator_stability` & Specialized Suites)
 
@@ -47,7 +47,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | [`t3_iso_scale_mass_8x`](t3_iso_scale_mass_8x.md) — Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) | Law 2.1, Law 3.2 | `T1 required` | `800` | The identity generator exposes the particle cloud directly. The task probes four component widths spanning... |
 | [`zero_tanh_smoke`](zero_tanh_smoke.md) — Origin Point-Mass under Tanh Generator | Law 2.1, Law 4.1a | `T1 required · AL5:prerequisite · AL4:prerequisite · AL3:prerequisite` | `1000` | Tests whether a 2D generator ending in a bounded `tanh` activation can contract cleanly onto the origin Dir... |
 
-### Tier 2 (`discriminator_stability`) (47)
+### Tier 2 (`discriminator_stability`) (49)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
@@ -56,7 +56,9 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) — DCGAN quality and speed with batch normalization and batches of 256 | Law 2.1, Law 3.2, Law 4.1b, Law 4.3, Law 5.1 | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `1200` | Can a BatchNorm DCGAN learn all ten classes of 32×32 RGB scenes in 1,200 updates? Compare its generated ima... |
 | [`bytegan_hypercube8`](bytegan_hypercube8.md) — ByteGAN: 256-Mode 8D Binary Hypercube Codebook | Law 1.1a, Law 1.2 | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `4000` | Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at the corners of {-1, +1}^8 u... |
 | [`cap_3d_discrete_thermal_settling`](cap_3d_discrete_thermal_settling.md) — Capability Probe: Discrete-Conditioned 3D [B,16,8] (128D) Equilibrium Settling | Law 3.3a, Law 4.2 | `T2 stretch` | `1200` | Three-arm equilibrium-settling invariance probe on low-rank correlated 4D-in-128D 3D [B, 16, 8] (128D > 64)... |
+| [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) — Capability Probe: Mixed Continuous + High-Cardinality Discrete 3D Stratum Compute Scaling | Law 3.3a, Law 5.1 | `T2 stretch` | `280` | Paired native 3D [B, 3, 4] (12D) mixed continuous (c_cont in R^2) plus 2-token discrete (c_disc in int64[B,... |
 | [`cap_3d_seq_probe_efficiency`](cap_3d_seq_probe_efficiency.md) — Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency | Law 2.3, Law 4.1b, Law 5.1 | `T2 stretch` | `800` | Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on a 4-class discrete-conditione... |
+| [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) — Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion | Law 3.3a | `T2 stretch` | `800` | Native 3D [B, 4, 6] (24D <= 64) discrete-conditioned probe with K = 16 classes sampled at B = 64 (mean n_c... |
 | [`cap_3d_sparse_critic_revival`](cap_3d_sparse_critic_revival.md) — Capability Probe: Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival | Law 2.1, Law 3.3a | `T2 stretch` | `1400` | Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D > 4096, {0, 1}... |
 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) — Conditional critic memorization on 256 image–condition pairs | Law 2.1, Law 2.4, Law 3.3a | `T2 stretch` | `1600` | Can a critic generalize from 256 image–condition pairs while the generator still follows the requested colo... |
 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) — Critic memorization on 256 fixed images | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `1600` | Can a large critic learn from just 256 images without memorizing them? Compare the large critic on fresh im... |
@@ -308,6 +310,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `16-layer-mlp` | 1 | [`grid100_mlp16_10k`](grid100_mlp16_10k.md) |
 | `3d-128d-above-64d-threshold` | 1 | [`cap_3d_discrete_thermal_settling`](cap_3d_discrete_thermal_settling.md) |
 | `3d-curved-surface` | 1 | [`interp_saddle_barycentric`](interp_saddle_barycentric.md) |
+| `3d-discrete-conditional-dispersion` | 1 | [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) |
 | `3d-sequence-tensor-shape-preservation` | 1 | [`cap_3d_tensor_reshape_and_op_parity`](cap_3d_tensor_reshape_and_op_parity.md) |
 | `3d-sequence-transformer-conditioning` | 1 | [`cap_3d_discrete_cond_diversity`](cap_3d_discrete_cond_diversity.md) |
 | `4d-subspace` | 1 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) |
@@ -360,6 +363,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `deep-critic-16l` | 1 | [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) |
 | `dense-convergence-gate` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
 | `deterministic-conditional-edit` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |
+| `dim-le-64-auto-hollow-cutoff-cliff` | 1 | [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) |
 | `dimension-radius-scale-equivariance` | 1 | [`cap_3d_transformer_margin_saturation`](cap_3d_transformer_margin_saturation.md) |
 | `direct-ot-bypass-closed` | 1 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) |
 | `discontinuous-normal-cone-jumps` | 1 | [`global_minima_lp_polytope`](global_minima_lp_polytope.md) |
@@ -383,6 +387,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `fwad-probe-count-dim-cliff-1024` | 1 | [`cap_3d_seq_probe_efficiency`](cap_3d_seq_probe_efficiency.md) |
 | `haar-rotated-64d` | 1 | [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `hard-routing` | 1 | [`model_vae_hard`](model_vae_hard.md) |
+| `hardware-invariant-aten-dispatch-scaling` | 1 | [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) |
 | `healthy-reference-drift` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
 | `high-cardinality-int64-32-context` | 1 | [`seq3d_bytegan_transformer_stretch`](seq3d_bytegan_transformer_stretch.md) |
 | `high-cardinality-multi-token-discrete-conditioning` | 1 | [`cap_3d_discrete_cond_diversity`](cap_3d_discrete_cond_diversity.md) |
@@ -418,6 +423,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `matched-input-hidden-trajectory` | 1 | [`operator_parity_residual_rmsnorm_v1`](operator_parity_residual_rmsnorm_v1.md) |
 | `matched-observation-noise` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
 | `matched-terminal-functions` | 1 | [`functional_trust_trajectory`](functional_trust_trajectory.md) |
+| `mixed-continuous-and-high-cardinality-discrete-conditioning` | 1 | [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) |
 | `mixed-derivative-bias` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |
 | `mode-consistency` | 1 | [`ring16_bigan_continuous`](ring16_bigan_continuous.md) |
 | `mode-retention` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
@@ -430,6 +436,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `non-axis-aligned` | 1 | [`rotated100`](rotated100.md) |
 | `non-degeneracy-revival-above-transport-dim-cap` | 1 | [`cap_3d_sparse_critic_revival`](cap_3d_sparse_critic_revival.md) |
 | `non-stationary-scale-shock` | 1 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) |
+| `nonstationary-ring-warmup-dispatch-growth` | 1 | [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) |
 | `normal-orbit-cycles` | 1 | [`fl_law2_pure_adversarial_codim1`](fl_law2_pure_adversarial_codim1.md) |
 | `nvfp4` | 1 | [`precision_gaussian_nvfp4`](precision_gaussian_nvfp4.md) |
 | `nvfp4-4bit-quantization` | 1 | [`fl_law4_cond_scale_shock_and_nvfp4`](fl_law4_cond_scale_shock_and_nvfp4.md) |
@@ -445,6 +452,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `paired-unit-change` | 1 | [`cap_paired_scale_critic`](cap_paired_scale_critic.md) |
 | `partial-observability` | 1 | [`fl_law3_obs_indep_mask_v2`](fl_law3_obs_indep_mask_v2.md) |
 | `peak-norm-freeze` | 1 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) |
+| `per-stratum-cpu-loop-latency-blowup` | 1 | [`cap_3d_mixed_cond_stratum_scaling`](cap_3d_mixed_cond_stratum_scaling.md) |
 | `permuted-pair-interiors` | 1 | [`interp_paired_arc`](interp_paired_arc.md) |
 | `permuted-query-correspondence` | 1 | [`operator_parity_residual_rmsnorm_v1`](operator_parity_residual_rmsnorm_v1.md) |
 | `photometric-intensity` | 1 | [`img_intensity2`](img_intensity2.md) |
@@ -484,6 +492,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `small-batch-b2-b4` | 1 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
 | `small-batch-b2-finite-n64` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `small-batch-starvation` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
+| `small-discrete-strata-diagonal-leakage` | 1 | [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) |
 | `small-edit-over-large-carrier` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
 | `smooth-silu-sdpa` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |
 | `sparse-bipolar-sequence-bimodality` | 1 | [`seq3d_bytegan_transformer_stretch`](seq3d_bytegan_transformer_stretch.md) |
@@ -514,6 +523,7 @@ Complete index of all **117** base Forge benchmark tasks (`84` in the fixed full
 | `whitened-slope-band` | 1 | [`fl_law2_deriv_gn_vit_sprites_v3`](fl_law2_deriv_gn_vit_sprites_v3.md) |
 | `whole-layer-expansion` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
 | `wide-channels` | 1 | [`dcgan_performance_w128`](dcgan_performance_w128.md) |
+| `within-class-amplitude-contraction` | 1 | [`cap_3d_small_strata_dispersion`](cap_3d_small_strata_dispersion.md) |
 | `within-class-variance` | 1 | [`cgan_overlapping_classes`](cgan_overlapping_classes.md) |
 | `zero-covariance-nullspace` | 1 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) |
 | `zero-fiber-variance-target` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |

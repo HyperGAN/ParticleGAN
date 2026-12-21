@@ -118,11 +118,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "cap_3d_transformer_margin_saturation",
     ]
     assert len(smoke) == 17
-    # Revision 28 adds 7 cross-family 3D-tensor & sequence-Transformer tasks (3 Tier 1 required, 3 Tier 2 stretch, 1 Tier 4 stretch).
+    # Revision 28 adds 9 cross-family 3D-tensor & sequence-Transformer tasks (3 Tier 1 required, 5 Tier 2 stretch, 1 Tier 4 stretch).
     assert stability["revision"] == 28 and stability["previous_revision"]["revision"] == 27
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [17, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 18, 0, 14])):
+    for role, counts in (("required", [17, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 20, 0, 14])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())

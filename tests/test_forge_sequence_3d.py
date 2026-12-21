@@ -52,7 +52,7 @@ def _prefix_task(task_id: str, *, steps: int = 2, observations: int = 1, eval_sa
 
 def test_sequence_3d_oracle_and_destructive_controls():
     controls = s3d.oracle_controls()
-    assert len(controls) == 23
+    assert len(controls) == 32
     for name, entry in controls.items():
         assert entry["passed"] is entry["expected_pass"], f"oracle control mismatch {name}: {entry}"
 
@@ -135,25 +135,27 @@ def test_sequence_3d_tasks_view_rev28_and_focused_view():
         "cap_3d_sparse_critic_revival": (2, "stretch"),
         "cap_3d_discrete_thermal_settling": (2, "stretch"),
         "cap_3d_seq_probe_efficiency": (2, "stretch"),
+        "cap_3d_small_strata_dispersion": (2, "stretch"),
+        "cap_3d_mixed_cond_stratum_scaling": (2, "stretch"),
         "seq3d_bytegan_transformer_stretch": (4, "stretch"),
     }
     for tid, (tier, importance) in expected_tiers.items():
         assert by_task[tid]["qualification_tier"] == tier
         assert by_task[tid]["importance"] == importance
 
-    # Focused diagnostic view holds all 7 new tasks at Tier 1 diagnostic.
+    # Focused diagnostic view holds all 9 new tasks at Tier 1 diagnostic.
     focused = load_view(ROOT, "sequence_3d_coverage_rev28")
     assert focused["evidence_scope"] == "research_diagnostic"
     assert [a["task"] for a in focused["assignments"]] == list(s3d.TASKS)
 
-    # Dated full-suite fixed list advances 77 -> 84 while preserving 2026-12-16 untouched.
+    # Dated full-suite fixed list advances 77 -> 86 while preserving 2026-12-16 untouched.
     fixed = load_fixed_test_list(ROOT)
     prior_1216 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-16.json")
-    assert fixed is not None and fixed["dated"] == "2026-12-21" and len(fixed["tests"]) == 84
+    assert fixed is not None and fixed["dated"] == "2026-12-21" and len(fixed["tests"]) == 86
     assert prior_1216 is not None and prior_1216["dated"] == "2026-12-16" and len(prior_1216["tests"]) == 77
     assert set(fixed["tests"]) - set(prior_1216["tests"]) == set(s3d.TASKS)
 
-    # Public-API toy registry exposes all 7 cases and validates under api_contract.
+    # Public-API toy registry exposes all 9 cases and validates under api_contract.
     case_map = {row["id"]: row for row in api_conditionals.list_cases()}
     for tid in s3d.TASKS:
         assert tid in case_map
@@ -230,6 +232,8 @@ def test_sequence_3d_preflight_and_grade_fail_closed():
         ("cap_3d_sparse_critic_revival", "unified-v21"),
         ("cap_3d_discrete_thermal_settling", "unified-v21"),
         ("cap_3d_seq_probe_efficiency", "unified-v21"),
+        ("cap_3d_small_strata_dispersion", "unified-v21"),
+        ("cap_3d_mixed_cond_stratum_scaling", "unified-v21"),
         ("seq3d_bytegan_transformer_stretch", "unified-v21"),
     ],
 )
@@ -303,6 +307,8 @@ def test_sequence_3d_exact_checkpoint_continuation():
             "cap_3d_transformer_margin_saturation",
             "cap_3d_discrete_thermal_settling",
             "cap_3d_seq_probe_efficiency",
+            "cap_3d_small_strata_dispersion",
+            "cap_3d_mixed_cond_stratum_scaling",
         ):
             f_full = s3d.build_case(tid, recipe_name="unified_v21", device="cpu", seed=0, max_steps=10)
             f_full.step()
@@ -331,7 +337,7 @@ def test_sequence_3d_fresh_process_import_isolation():
         "before_recipe = get_recipe().to_dict(); "
         "import benchmarks.toy_audit.api_sequence_3d as s3d; "
         "import experiments.forge.sequence_3d_adapter as adp; "
-        "assert len(s3d.TASKS) == 7 and adp.ADAPTER == 'sequence_3d'; "
+        "assert len(s3d.TASKS) == 9 and adp.ADAPTER == 'sequence_3d'; "
         "assert torch.equal(before_rng, torch.get_rng_state()); "
         "assert get_recipe().to_dict() == before_recipe; "
         "print('FRESH_IMPORT_OK')"

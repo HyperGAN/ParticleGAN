@@ -15,7 +15,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `sparse-onehot-highd-3d-4608d` `sparse-onehot-flat-1152d-pm1` `background-mean-flat-critic-saddle` `non-degeneracy-revival-above-transport-dim-cap` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_sparse_critic_revival` |
 | **Prior** | `mog` (sigma=`0.2`, standardize=`False`) |
 | **Update Budget** | `1400` steps |

@@ -100,7 +100,7 @@ def test_slider_coverage_tasks_view_rev27_and_studies(monkeypatch):
     # All 3 matched L4 study configs load cleanly and plan with eligible tasks.
     monkeypatch.setattr("experiments.forge.sources._gpu_models", lambda: (("NVIDIA L4", 23034, "8.9"),))
     study_specs = (
-        ("unified-v21-rev27-l4", "unified-v21", "discriminator_stability", 4, 85),
+        ("unified-v21-rev27-l4", "unified-v21", "discriminator_stability", 4, 87),
         ("unified-v21-aligned-laws-v5-l4", "unified-v21", "aligned-laws-v5", 1, 27),
         ("unified-v20-rev27-new7-l4", "unified-v20", "slider_coverage_rev27", 1, 7),
     )

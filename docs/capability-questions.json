@@ -162,10 +162,10 @@
     "next_question": "Does either loss stop improving when its weight becomes the smaller one?"
   },
   "minimize_per_step_compute_and_memory_overhead": {
-    "question": "How much time and memory does a useful update cost?",
-    "prediction": "Extra matrix operations and temporary copies can make training expensive even when the final weights look identical. Skipping the update can make a timing result look artificially good.",
-    "control": "The CPU diagnostic requires Adam to reduce mean squared error by at least 10% on a fixed regression task. It compares optimizer time and matrix work with the forward and backward passes, then measures temporary memory and stored optimizer state separately.",
-    "next_question": "Which limit does an accurate update reach first — time, temporary memory or stored state?"
+    "question": "How much time, dispatch work, and memory does a useful update cost?",
+    "prediction": "Extra matrix operations, discontinuous probe cliffs, per-stratum CPU loops under mixed high-cardinality conditioning, and temporary copies can make training slow or grow cost monotonically even when the final weights look identical. Skipping the update can make a timing result look artificially good.",
+    "control": "The CPU diagnostic checks optimizer time, matrix work, temporary memory, and stored state on a regression step, while the sequence probes pair attention forward-count cliffs and high-vs-low-cardinality mixed-conditioning ATen dispatch scaling against non-trivial quality gates.",
+    "next_question": "Which limit does an accurate update reach first — time, per-stratum compute growth, temporary memory or stored state?"
   },
   "minimize_finite_horizon_energy_to_quality": {
     "question": "How much energy does it take to reach and sustain quality?",
@@ -180,10 +180,10 @@
     "next_question": "Does the model choose poorly for the prices it sees, or does it avoid generating the difficult prices altogether?"
   },
   "preserve_high_cardinality_discrete_conditional_diversity": {
-    "question": "Does each unique discrete prompt keep genuine multimodal diversity?",
-    "prediction": "When almost every row in a batch has a distinct token prefix, exact-match pairing removes fake-to-fake repulsion and pulls the generator toward the average of valid continuations.",
-    "control": "The sequence test gives each multi-token prompt two separated valid branches whose average lies in an empty valley. Returning the exact conditional mean passes mean alignment but fails diversity and branch quality.",
-    "next_question": "When the model hits the right prompt template, does it generate both branches in balance or collapse to one side or their midpoint?"
+    "question": "Does each unique or small-stratum discrete prompt keep genuine multimodal diversity and dispersion?",
+    "prediction": "When discrete contexts form singleton strata (n_c = 1) or small strata (n_c = 2..20) inside a batch, exact-match pairing or non-hollow diagonal mass leakage strips away fake-to-fake repulsion and contracts each conditional fiber toward the mean of valid outputs.",
+    "control": "The high-cardinality multi-token test checks antipodal branch diversity at n_c = 1, while the 24D small-stratum probe checks conditional amplitude and pairwise diversity ratios at K = 16, B = 64 (n_c = 4). Returning the conditional mean or a 0.49x-contracted cloud fails amplitude and diversity.",
+    "next_question": "When the model hits the right prompt template, does it preserve full conditional amplitude and both branches or collapse toward the midpoint?"
   },
   "prevent_sparse_highd_critic_collapse": {
     "question": "Can the critic stay active and escape a background-mean trap on sparse sequences?",

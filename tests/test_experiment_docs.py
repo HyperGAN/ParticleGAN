@@ -156,6 +156,8 @@ REVIEW_20261221_SEQ3D_REV28 = frozenset({
     "cap_3d_sparse_critic_revival",
     "cap_3d_discrete_thermal_settling",
     "cap_3d_seq_probe_efficiency",
+    "cap_3d_small_strata_dispersion",
+    "cap_3d_mixed_cond_stratum_scaling",
     "seq3d_bytegan_transformer_stretch",
 })
 
@@ -188,7 +190,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     task_paths = _all_base_task_paths()
     task_ids = {path.stem for path in task_paths}
     assert POST_AUDIT_DIAGNOSTICS <= task_ids
-    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 105
+    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 107
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -494,7 +496,7 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
     assert set(catalog["experiments"]) == {p.stem for p in _all_base_task_paths()}
-    assert catalog["full_suite_count"] == 84
+    assert catalog["full_suite_count"] == 86
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256

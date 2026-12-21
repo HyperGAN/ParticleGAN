@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `wfr-core` |
-| Distinct full-suite outcomes | **19 PASS** · **42 FAIL** · 21 not measured · 1 blocked · 1 incomplete (of 84 distinct tests; fixed list `technique-inventory-full-suite-2026-12-21`) |
+| Distinct full-suite outcomes | **19 PASS** · **42 FAIL** · 23 not measured · 1 blocked · 1 incomplete (of 86 distinct tests; fixed list `technique-inventory-full-suite-2026-12-21`) |
 | Counted view requirements | Tier 1: 18/34 (6 not run) · Tier 2: 29/72 (1 not run) · Tier 3: 0/7 (3 not run) · Tier 4: 0/0 · Total: 47/113 (10 not run) |
 | DCGAN r256 speed | 41.67 ms/step |
 | Screening status | Measured (42 fails) |
@@ -114,7 +114,7 @@ These mechanisms describe the recipe's design. Check the test results to see whe
 - [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-wfr_core)
 - [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-wfr_core)
 - [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-wfr_core)
-- [Does each unique discrete prompt keep genuine multimodal diversity?](../capabilities/preserve_high_cardinality_discrete_conditional_diversity.md#family-wfr_core)
+- [Does each unique or small-stratum discrete prompt keep genuine multimodal diversity and dispersion?](../capabilities/preserve_high_cardinality_discrete_conditional_diversity.md#family-wfr_core)
 - [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-wfr_core)
 
 **Recipe details**
@@ -157,7 +157,7 @@ These mechanisms describe the recipe's design. Check the test results to see whe
 
 **Check the evidence**
 
-- [How much time and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md#family-wfr_core)
+- [How much time, dispatch work, and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md#family-wfr_core)
 - [How much energy does it take to reach and sustain quality?](../capabilities/minimize_finite_horizon_energy_to_quality.md#family-wfr_core)
 
 **Recipe details**
@@ -298,7 +298,7 @@ Selection: recorded_source_measurement. Recorded source-bound original measureme
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [4/5](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [5/11](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (1 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [9/18 (1 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/17 (6 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [9/28 (1 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (2 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [14/48 (9 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/36 (12 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-held) |
+| [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/17 (6 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [9/28 (1 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (2 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [14/48 (9 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/38 (14 not run)](wfr_core.md#cohort-cuda-09ccd56831f0-held) |
 | [formulation_comparison](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [3/4](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [5/11](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [8/16](wfr_core.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
 | [host_profile_transfer](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [3/4](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [5/11](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [8/16](wfr_core.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
 | [quality_coverage](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage) | [3/4](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [5/11](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [8/15](wfr_core.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
@@ -383,7 +383,9 @@ Held at this tier (measured and shown, not counted):
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [cap_3d_discrete_thermal_settling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_small_strata_dispersion) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_3d_sparse_critic_revival](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_cond_finite_sample_memorization](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | matches recorded run |
@@ -454,7 +456,9 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [t3_iso_beyond_horizon_init](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
 | [cap_3d_discrete_thermal_settling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm 3D [B,16,8] (128D > 64) equilibrium-settling probe comparing 4-class discrete, multi-token int64[B,8] discrete, and unconditional arms to isolate sustain_conditioned_equilibrium_settling (Law 4.2). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_3d_mixed_cond_stratum_scaling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired mixed continuous + discrete 3D [B,3,4] probe (K=256 vs identical-FLOP K=2 at B=128) with deterministic ATen dispatch-scaling ratios isolating minimize_per_step_compute_and_memory_overhead (Law 5.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_seq_probe_efficiency](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired below-vs-above-1024D 1D-RoPE Sequence Transformer probe ([B=64,48,8] 384D vs [B=64,48,24] 1152D) with batch-normalized critic forward accounting and stateless exact-RoR fidelity isolating minimize_per_step_compute_and_memory_overhead. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_3d_small_strata_dispersion](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_small_strata_dispersion) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Small-stratum (dim <= 64, K=16, B=64, mean n_c=4) 3D [B,4,6] discrete conditional bimodal dispersion probe isolating preserve_high_cardinality_discrete_conditional_diversity against diagonal-leakage repulsion collapse (Law 3.3a). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_3d_sparse_critic_revival](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1152] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_cond_finite_sample_memorization](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_finite_sample_critic_memorization](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
@@ -1019,7 +1023,7 @@ No experiments assigned.
 
 **discriminator_stability — revision 28**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 18 / 0 / 14**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **17 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 20 / 0 / 14**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -1061,7 +1065,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (47 tests)</summary>
+<summary>Tier 2 assignments (49 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -1112,6 +1116,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_3d_sparse_critic_revival](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_small_strata_dispersion) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -2022,14 +2028,14 @@ No experiments assigned.
 
 Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
 
-Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
+Calibration: **provisional**. Focused 9-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.
 
 <a name="cohort-cuda-09ccd56831f0-sequence_3d_coverage_rev28-tier-1"></a>
 
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (7 tests)</summary>
+<summary>Tier 1 assignments (9 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -2039,6 +2045,8 @@ Calibration: **provisional**. Focused 7-task 3D-sequence diagnostic view does no
 | [cap_3d_sparse_critic_revival](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_discrete_thermal_settling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [cap_3d_seq_probe_efficiency](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_small_strata_dispersion](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_small_strata_dispersion) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_3d_mixed_cond_stratum_scaling](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [seq3d_bytegan_transformer_stretch](wfr_core.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -2794,6 +2802,47 @@ Current measurement: mog prior (sigma 0.4); public_prior_without_output_noise; w
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_3d_mixed_cond_stratum_scaling"></a>
+
+### cap_3d_mixed_cond_stratum_scaling
+
+**cap_3d_mixed_cond_stratum_scaling: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_mixed_cond_stratum_scaling.json) · [Experiment page](../experiments/cap_3d_mixed_cond_stratum_scaling.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [sequence_3d_coverage_rev28 / Tier 1](wfr_core.md#cohort-cuda-09ccd56831f0-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| high_k_cont_r2 | >= 0.75 |
+| high_k_disc_cos | >= 0.85 |
+| high_k_amp_ratio | >= 0.75 |
+| high_k_amp_ratio | <= 1.25 |
+| low_k_cont_r2 | >= 0.75 |
+| low_k_disc_cos | >= 0.85 |
+| high_k_late_to_early_op_ratio | <= 1.5 |
+| high_k_over_low_k_op_ratio | <= 1.75 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 280 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-cap_3d_seq_probe_efficiency"></a>
 
 ### cap_3d_seq_probe_efficiency
@@ -2834,6 +2883,46 @@ Execution guards: exact optimizer updates = True; finite state = True; mechanism
 Declared budget: 800 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_3d_small_strata_dispersion"></a>
+
+### cap_3d_small_strata_dispersion
+
+**cap_3d_small_strata_dispersion: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_3d_small_strata_dispersion.json) · [Experiment page](../experiments/cap_3d_small_strata_dispersion.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+**Recorded outcome** · No recorded result for this selected configuration and source.
+
+Recorded test definition unavailable; compatibility with today's declaration cannot be checked.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](wfr_core.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [sequence_3d_coverage_rev28 / Tier 1](wfr_core.md#cohort-cuda-09ccd56831f0-sequence_3d_coverage_rev28-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| output_shape_preserved | == 1 |
+| cond_mean_cos | >= 0.9 |
+| cond_amp_ratio | >= 0.8 |
+| cond_amp_ratio | <= 1.2 |
+| cond_z_diversity_ratio | >= 0.7 |
+| cond_pairwise_div_ratio | >= 0.75 |
+| cond_pairwise_div_ratio | <= 1.25 |
+| cond_sign_balance | >= 0.3 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 800 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 

@@ -28,6 +28,8 @@ SEQUENCE_3D_KINDS = frozenset({
     "cap_3d_sparse_critic_revival",
     "cap_3d_discrete_thermal_settling",
     "cap_3d_seq_probe_efficiency",
+    "cap_3d_small_strata_dispersion",
+    "cap_3d_mixed_cond_stratum_scaling",
     "seq3d_bytegan_transformer_stretch",
 })
 
