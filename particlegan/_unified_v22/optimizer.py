@@ -2480,6 +2480,24 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
             and int(p.shape[2]) >= 2
         )
 
+    def _is_singleton_matrix_3d(self, p: torch.Tensor) -> bool:
+        """True for non-conv 3D singleton-leading matrices ``(1, L, D)`` (e.g. ``pos_emb``, ``ctx_pos``)."""
+        return (
+            p.ndim == 3
+            and id(p) not in self._conv_layouts
+            and int(p.shape[0]) == 1
+            and int(p.shape[1]) >= 2
+            and int(p.shape[2]) >= 2
+        )
+
+    def _dense_2d_shape(self, p: torch.Tensor) -> Tuple[int, int]:
+        """Canonical 2D ``(rows, cols)`` shape for dense matrices, squeezing leading batch singleton ``(1, L, D) -> (L, D)``."""
+        if self._is_singleton_matrix_3d(p):
+            return int(p.shape[1]), int(p.shape[2])
+        r_d = int(p.shape[0])
+        c_d = int(p.numel() // max(1, r_d))
+        return r_d, c_d
+
     def _batched_matrix_3d_metrics(self, p: torch.Tensor) -> Tuple[int, int, int, float, float]:
         """Per-slice ``(r_d, c_d, m_dim, factor, sv_denom_sqrt)`` for batched 3D matrices ``[E, R, C]``."""
         r_d = int(p.shape[1])
@@ -2561,7 +2579,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
                 for p in grp["params"]:
                     if (
                         p.ndim >= 2
-                        and min(int(p.shape[0]), int(p.numel() // max(1, int(p.shape[0])))) >= 2
+                        and min(*self._dense_2d_shape(p)) >= 2
                         and p.grad is not None
                     ):
                         sk_l = _sketch_grad_67(p.grad, (idx_l * 13) % _FLIP_SKETCH_DIM)
@@ -2602,8 +2620,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
             return out_ch == 1 and out_ch < in_ch
         if self._is_batched_matrix_3d(p) or self._is_broadcast_vector(p):
             return False
-        r_d = int(p.shape[0])
-        c_d = int(p.numel() // max(1, r_d))
+        r_d, c_d = self._dense_2d_shape(p)
         return r_d == 1 and c_d >= 2
 
     def _spatial_conv_capacity_ranks(self, p: torch.Tensor) -> Tuple[int, int]:
@@ -2637,8 +2654,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
 
     def _dense_metrics(self, p: torch.Tensor) -> Tuple[float, float]:
         """RMS-to-RMS aspect factor and singular-value RMS denominator for a matrix (``ndim >= 2``)."""
-        r_d = int(p.shape[0])
-        c_d = int(p.numel() // max(1, r_d))
+        r_d, c_d = self._dense_2d_shape(p)
         factor = math.sqrt(max(1.0, float(r_d) / float(max(1, c_d))))
         sv_denom_sqrt = math.sqrt(float(max(1, min(r_d, c_d))))
         return factor, sv_denom_sqrt
@@ -2714,8 +2730,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
         key = id(p)
         cached = self._dense_metrics_cache.get(key)
         if cached is None:
-            r_d = int(p.shape[0])
-            c_d = int(p.numel() // max(1, r_d))
+            r_d, c_d = self._dense_2d_shape(p)
             m_dim = min(r_d, c_d)
             factor, sv_denom_sqrt = self._dense_metrics(p)
             cached = (r_d, c_d, m_dim, factor, sv_denom_sqrt)
@@ -7328,8 +7343,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
                     sv = st_p["s6_v"]
                     if p.ndim < 2:
                         raise ValueError("unexpected s6_v for <2D param in UnifiedV22Optimizer state")
-                    r_exp = int(p.shape[0])
-                    c_exp = int(p.numel() // max(1, r_exp))
+                    r_exp, c_exp = self._dense_2d_shape(p)
                     if int(sv.numel()) != min(r_exp, c_exp):
                         raise ValueError("incompatible s6_v length in UnifiedV22Optimizer state")
         if hasattr(self, "record") and self.record is not None:

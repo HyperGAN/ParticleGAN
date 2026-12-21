@@ -309,6 +309,38 @@ def test_f1_discrete_multitoken_routing_and_cond_ot_weight_zero():
         f"Unconditioned discrete-prior grad diverged from v21: max_diff={(xf22.grad - xf21.grad).abs().max().item()}"
     )
 
+    # 5. Conditioned t1c 100%-slack high-radius non-blowup (vs v21 unbounded linear blowup) + equilibrium slope parity
+    torch.manual_seed(23)
+    cls_hr = (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)
+    centers_4 = torch.randn(4, 128) * 3.0  # dim=128 > 64 (discrete_cond_fiber_energy_loss inactive -> pure t1c slack)
+    y_hr = centers_4[cls_hr.squeeze(1)] + torch.randn(b, 128) * 0.05  # tight intra-class ell << ||x - y||
+    x_hr_far = y_hr + 25.0  # ||x - y|| >> ell -> 100% slack (P_xy_act ~ 0)
+    d_r_pos = torch.full((b,), -5.0)
+    d_f_pos_21 = torch.full((b,), 5.0, requires_grad=True)  # large positive d_fake_tilde = +5.0
+    d_f_pos_22 = torch.full((b,), 5.0, requires_grad=True)
+    l21_s = get_recipe("unified_v21", batch_size=b).make_loss().t1c
+    l22_s = get_recipe("unified_v22", batch_size=b).make_loss().t1c
+    v21_sl, _ = l21_s(x_hr_far.clone().requires_grad_(True), y_hr, d_f_pos_21, d_r_pos, cond_fake=cls_hr, cond_real=cls_hr)
+    v22_sl, _ = l22_s(x_hr_far.clone().requires_grad_(True), y_hr, d_f_pos_22, d_r_pos, cond_fake=cls_hr, cond_real=cls_hr)
+    v21_sl.backward()
+    v22_sl.backward()
+    # v21 suffers unbounded negative linear loss and full unattenuated outward gradient even at d_fake_tilde = +5.0
+    assert float(v21_sl.item()) < -1.0, f"Expected v21 negative linear slack, got {v21_sl.item()}"
+    assert float(v22_sl.item()) >= 0.0, f"Expected v22 non-negative bounded logistic slack, got {v22_sl.item()}"
+    g21_mag = float(d_f_pos_21.grad.abs().mean().item())
+    g22_mag = float(d_f_pos_22.grad.abs().mean().item())
+    assert g22_mag < 0.05 * g21_mag, f"v22 conditioned slack gradient not damped at d_fake=+5: v22={g22_mag} vs v21={g21_mag}"
+
+    # At equilibrium (d_fake_tilde == 0, low-radius cgan_overlapping_classes regime), v22 matches v21 first-order slope
+    d_r_eq = torch.zeros(b)
+    d_f_eq_21 = torch.zeros(b, requires_grad=True)
+    d_f_eq_22 = torch.zeros(b, requires_grad=True)
+    l21_s(x_hr_far.clone().requires_grad_(True), y_hr, d_f_eq_21, d_r_eq, cond_fake=cls_hr, cond_real=cls_hr)[0].backward()
+    l22_s(x_hr_far.clone().requires_grad_(True), y_hr, d_f_eq_22, d_r_eq, cond_fake=cls_hr, cond_real=cls_hr)[0].backward()
+    assert torch.allclose(d_f_eq_22.grad, d_f_eq_21.grad, atol=1e-4, rtol=1e-4), (
+        f"Equilibrium conditioned slack slope mismatch: v22={d_f_eq_22.grad.mean()} vs v21={d_f_eq_21.grad.mean()}"
+    )
+
 
 def test_f2_scale_equivariant_saturation_and_critic_cap():
     # 1. _compute_critic_cap architecture checks
@@ -352,9 +384,32 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
             s_batch, img_floor=0.0, coord_var=None, dim_data=545
         )
         energies_def.append(float(lam_eff.item()) * (r_bar * r_bar))
-    assert energies_def[0] > 0.30, f"Expected active saturation energy on 545D margin=5.0, got {energies_def[0]}"
+    assert energies_def[0] > 0.60 and energies_def[0] < 0.70, (
+        f"Expected tightened active saturation energy in (0.60, 0.70) on 545D margin=5.0, got {energies_def[0]}"
+    )
     assert math.isclose(energies_def[0], energies_def[1], rel_tol=1e-5, abs_tol=1e-6), f"Scale mismatch 1 vs 10: {energies_def}"
     assert math.isclose(energies_def[0], energies_def[2], rel_tol=1e-5, abs_tol=1e-6), f"Scale mismatch 1 vs 1e4: {energies_def}"
+
+    # 2a-ii. Tightened L_cap=2.0 activates already at L_span=2.5 (margin=5.0) where old L_cap=3.5 was 0.0
+    rec_mid = _UnifiedV22ObserverStepRecord()
+    rec_mid.ema_data_scale = 23.35
+    rec_mid.ema_margin = 5.0
+    rec_mid.margin_initialized = True
+    r_mid = 2.5 / 23.35
+    rec_mid.ema_grad_sq = r_mid * r_mid
+    rec_mid.grad_sq_initialized = True
+    opt_mid = recipe.make_critic_optimizer(nn.Linear(4, 1))
+    opt_mid.record = rec_mid
+    pen_mid = UnifiedV22CriticPenalty(recipe, opt_mid)
+    lam_mid = float(
+        pen_mid.regularizer._compute_zero_jensen_hill_lambda(
+            torch.tensor(r_mid * r_mid, dtype=torch.float32),
+            img_floor=0.0,
+            coord_var=torch.tensor(1.0, dtype=torch.float64),
+            dim_data=545,
+        ).item()
+    )
+    assert lam_mid * (r_mid * r_mid) > 0.15, f"Tightened L_cap=2.0 should damp L_span=2.5 at margin=5.0, got {lam_mid * r_mid * r_mid}"
 
     # 2b. Full 1e8x span (1e-4 .. 1e4) when reg_kappa co-scales (1/scale) so Euclidean lam_cap == 0 identically
     energies_wide = []
@@ -677,6 +732,27 @@ def test_f5_attention_probe_continuity_and_exact_ror():
                 f"MLP (use_ln={use_ln}, dim={dim_mlp}) probe count changed: got {cnt[0] / float(b)} vs {expected_equiv}"
             )
 
+    # Single-call use_concat_highd on unconditioned [B=32, L=32, D=16] (dim=512, m_cnt*B*dim=49152 <= 131072) Transformer:
+    # must execute EXACTLY 1 concatenated D forward call inside pen(D, x_r, x_f) (no 3x sequential checkpointing!)
+    b_t3 = 32
+    rec_t3 = get_recipe("unified_v22", batch_size=b_t3)
+    D_t3 = _CompactRoPETransformerCritic(seq_len=32, feat_dim=16, d_model=64, n_heads=4)
+    _, opt_t3 = rec_t3.make_optimizers(G_stub, D_t3, prior)
+    pen_t3 = rec_t3.make_critic_penalty(opt_t3)
+    xr_t3 = torch.randn(b_t3, 32, 16)
+    xf_t3 = torch.randn(b_t3, 32, 16)
+    _ = D_t3(xr_t3)
+    _ = D_t3(xf_t3)
+    call_shapes: list[int] = []
+    h_t3 = D_t3.register_forward_pre_hook(lambda _m, inp: call_shapes.append(int(inp[0].shape[0])))
+    try:
+        p_t3 = pen_t3(D_t3, xr_t3, xf_t3)
+        p_t3.backward()
+    finally:
+        h_t3.remove()
+    assert len(call_shapes) == 1, f"Expected 1 concatenated fwAD D call on B=32,32x16 Transformer, got {len(call_shapes)}: {call_shapes}"
+    assert call_shapes[0] in (2 * b_t3, 3 * b_t3), f"Unexpected concatenated batch size: {call_shapes}"
+
 
 def test_3d_tensor_reshape_and_conv1d_parity_and_moe_independence():
     # 1. _is_2d_image_spatial distinguishes 3D sequences from 4D images, and obs_metric preserves 3D <-> 2D parity
@@ -797,6 +873,58 @@ def test_3d_tensor_reshape_and_conv1d_parity_and_moe_independence():
         # Expert 0 did change cleanly and remained finite
         assert torch.isfinite(w_base).all() and torch.isfinite(w_pert).all()
 
+    # 4. Singleton-leading 3D (1, L, D) matrix (e.g. pos_emb, ctx_pos) exact Principle A parity with 2D (L, D)
+    for role, betas in (("generator", (0.0, 0.999)), ("generator", (0.5, 0.999)), ("critic", (0.0, 0.999))):
+        torch.manual_seed(19)
+        w0 = torch.randn(16, 32) * 0.05
+        w_3d = nn.Parameter(w0.unsqueeze(0).clone())
+        w_2d = nn.Parameter(w0.clone())
+        opt_3d = UnifiedV22Optimizer(
+            [{"params": [w_3d], "role": role, "lr": 0.02, "betas": betas}],
+            smoothing=0.0061,
+            direction_blend=False,
+        )
+        opt_2d = UnifiedV22Optimizer(
+            [{"params": [w_2d], "role": role, "lr": 0.02, "betas": betas}],
+            smoothing=0.0061,
+            direction_blend=False,
+        )
+        assert opt_3d._is_singleton_matrix_3d(w_3d)
+        assert not opt_3d._is_batched_matrix_3d(w_3d)
+        assert not opt_3d._is_contracting_critic_readout(w_3d)
+        for _ in range(4):
+            g2 = torch.randn_like(w_2d)
+            w_2d.grad = g2
+            w_3d.grad = g2.unsqueeze(0).clone()
+            opt_2d.step()
+            opt_3d.step()
+        assert torch.allclose(w_3d.detach().squeeze(0), w_2d.detach(), atol=1e-6, rtol=1e-6), (
+            f"(1, L, D) vs (L, D) parity mismatch (role={role}, betas={betas}): "
+            f"max_diff={(w_3d.detach().squeeze(0) - w_2d.detach()).abs().max().item()}"
+        )
+        # Semantic control on generator Polar-NS: (1, L, D) moves >= 3x faster than v21's flattened (1, L*D) geometry
+        if role == "generator":
+            w_v21 = nn.Parameter(w0.unsqueeze(0).clone())
+            opt_v21 = particlegan.UnifiedV21Optimizer(
+                [{"params": [w_v21], "role": role, "lr": 0.02, "betas": betas}],
+                smoothing=0.0061,
+                direction_blend=False,
+            )
+            torch.manual_seed(19)
+            _ = torch.randn(16, 32)
+            for _ in range(4):
+                w_v21.grad = torch.randn_like(w_2d).unsqueeze(0)
+                opt_v21.step()
+            move_v22 = float((w_3d.detach().squeeze(0) - w0).pow(2).mean().sqrt().item())
+            move_v21 = float((w_v21.detach().squeeze(0) - w0).pow(2).mean().sqrt().item())
+            assert move_v22 > 3.0 * move_v21, f"(1, L, D) failed to recover Polar-NS mobility vs v21: v22={move_v22} vs v21={move_v21}"
+        # Fail-closed checkpoint rejection: batched (E, 1, 1) peak_rms_e must be rejected on (1, L, D) param
+        sd_3d = copy.deepcopy(opt_3d.state_dict())
+        pid_3d = sd_3d["param_groups"][0]["params"][0]
+        sd_3d["state"][pid_3d]["peak_rms_e"] = torch.ones(1, 1, 1)
+        with pytest.raises(ValueError, match="peak_rms_e"):
+            opt_3d.validate_state_dict(sd_3d)
+
 
 def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
     torch.manual_seed(0)
@@ -807,11 +935,12 @@ def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
             super().__init__()
             self.fc = nn.Linear(z_dim, seq_len * feat_d)
             g_exp = torch.Generator().manual_seed(expert_seed)
+            self.pos_emb = nn.Parameter(torch.randn(1, seq_len, feat_d, generator=g_exp) * 0.1)
             self.experts = nn.Parameter(torch.randn(4, feat_d, feat_d, generator=g_exp) * 0.2)
             self.conv = nn.Conv1d(feat_d, feat_d, kernel_size=3, padding=1)
 
         def forward(self, z: torch.Tensor) -> torch.Tensor:
-            h = self.fc(z).view(z.shape[0], seq_len, feat_d)
+            h = self.fc(z).view(z.shape[0], seq_len, feat_d) + self.pos_emb
             h = h + torch.einsum("bld,edc->blc", h, self.experts) / 4.0
             return self.conv(h.transpose(1, 2)).transpose(1, 2)
 

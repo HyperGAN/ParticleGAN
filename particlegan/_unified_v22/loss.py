@@ -1961,10 +1961,11 @@ class _UnifiedV22CouplingBase(nn.Module):
             active_rel = (
                 P_xy_act * (F.softplus(d_real_tilde.unsqueeze(0) - d_fake_tilde.unsqueeze(1)) - math.log(2.0))
             ).sum()
-            local_critic_slack = (
-                -(p_slack_eff * (0.5 * self.tau * slack_scale * d_fake_tilde)).sum()
-                + (0.03 * self.tau * slack_scale) * active_rel
-            )
+            if cond_fake is not None:
+                slack_term = (p_slack_eff * (self.tau * slack_scale * F.softplus(-d_fake_tilde))).sum()
+            else:
+                slack_term = -(p_slack_eff * (0.5 * self.tau * slack_scale * d_fake_tilde)).sum()
+            local_critic_slack = slack_term + (0.03 * self.tau * slack_scale) * active_rel
         else:
             local_critic_slack = d_fake_tilde.new_zeros(())
         debias_xx = -0.5 * (P_xx_eff * c_phys_xx).sum()

@@ -3323,15 +3323,15 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
             r_data_sq = torch.where(torch.isfinite(ds_val) & (ds_val > 0.0), ds_val * ds_val, z64)
         s_ref_pos = s_ref.clamp_min(0.0)
         l_span = (s_ref_pos * r_data_sq).sqrt()
-        # Margin-saturation-coupled scale-equivariant ceiling (0 identically when ema_margin <= 2.5 or L_span <= 2.975):
+        # Margin-saturation-coupled scale-equivariant ceiling (0 identically when ema_margin <= 2.5 or L_span <= 1.70):
         m_pos = torch.relu(m_val)
         u_sat = ((m_pos - 2.5) * (1.0 / 2.0)).clamp(0.0, 1.0)
         g_sat = torch.where(m_init & torch.isfinite(m_val), u_sat * u_sat * (3.0 - 2.0 * u_sat), z64)
-        ex_sat = torch.relu(l_span - (0.85 * 3.5))
-        h_sat = 0.30 * 3.5
+        ex_sat = torch.relu(l_span - (0.85 * 2.0))
+        h_sat = 0.30 * 2.0
         g_l_sat = (ex_sat * ex_sat) / (ex_sat * ex_sat + h_sat * h_sat)
         raw_sat = (0.05 * g_sat * g_l_sat) * r_data_sq
-        lam_sat_raw = raw_sat / (1.0 + (raw_sat * s_ref_pos) * (1.0 / 0.35))
+        lam_sat_raw = raw_sat / (1.0 + (raw_sat * s_ref_pos) * (1.0 / 0.70))
         lam_sat = torch.where(was_init & fin_s & (r_data_sq > 1e-36) & torch.isfinite(lam_sat_raw), lam_sat_raw, z64)
         lam_cap_total = lam_cap + lam_sat
 
@@ -4236,7 +4236,11 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                 m_cnt = 2
 
             chunk_b = _attn_chunk_batch_size(b_n, dim) if can_slice_batch else b_n
-            use_attn_chunked = bool(use_attn_mode and (m_cnt * b_n > chunk_b))
+            use_attn_chunked = bool(
+                use_attn_mode
+                and (m_cnt * b_n > chunk_b)
+                and (m_cnt * b_n * dim > 131072)
+            )
             use_concat_highd = bool(safe_concat and not use_attn_chunked)
 
             self.record._in_penalty = True
