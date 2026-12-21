@@ -22,10 +22,10 @@
 
 ## What This Experiment Tests
 
-Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on an unconditional 4-mode periodic 3D Sequence Transformer (R_data=3.0, decoupling probe efficiency from discrete conditioning): Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.
+Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on a 4-class discrete-conditioned 4-mode periodic 3D Sequence Transformer (R_data=3.0, sigma=0.02): Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous unconditional public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous 4-class discrete-conditioned public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 

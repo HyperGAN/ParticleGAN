@@ -408,8 +408,9 @@ SPECS: dict[str, dict[str, Any]] = {
             "a_d_forwards_per_step <= 8.5, cliff_d_forward_ratio <= 1.25)."
         ),
         "target": (
-            "Paired unconditional 4-mode periodic 3D sequences (R_data=3.0) sharing identical L=48 d_model=64 "
-            "attention FLOPs across Arm A [B,48,8] (384D <= 1024) and Arm B [B,48,24] (1152D > 1024)."
+            "Paired 4-class discrete-conditioned 4-mode periodic 3D sequences (R_data=3.0, sigma=0.02) "
+            "sharing identical L=48 d_model=64 attention FLOPs across Arm A [B,48,8] (384D <= 1024) and "
+            "Arm B [B,48,24] (1152D > 1024)."
         ),
         "execution_path": "public_components",
         "paired_arm_scope": "below_vs_above_1024d_attention_probe_cliff",
@@ -2809,7 +2810,7 @@ class _DiscreteThermalSettling3DFixture:
 
 
 class _Periodic4ModeSeqLaw:
-    """Unconditional 4-mode periodic 3D [B, 48, D] sequence law (R_data=3.0) across D_A=8 (384D) and D_B=24 (1152D)."""
+    """4-class discrete-conditioned 4-mode periodic 3D [B, 48, D] sequence law (R_data=3.0) across D_A=8 (384D) and D_B=24 (1152D)."""
 
     def __init__(self, *, seq_len: int = 48, feat_dim: int = 8) -> None:
         self.seq_len = int(seq_len)
@@ -2828,7 +2829,7 @@ class _Periodic4ModeSeqLaw:
         norms = base_motifs.reshape(4, -1).norm(dim=1).view(4, 1, 1).clamp_min(1e-8)
         self.signal_motifs = self.target_radius * base_motifs / norms  # [4, 48, 8]
 
-    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> torch.Tensor:
+    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
         cls = torch.randint(0, 4, (int(n),), generator=rng)
         sig = self.signal_motifs[cls] + torch.randn((int(n), self.seq_len, 8), generator=rng) * self.sigma
         if self.feat_dim > 8:
@@ -2836,7 +2837,7 @@ class _Periodic4ModeSeqLaw:
             x = torch.cat((sig, nuis), dim=-1)
         else:
             x = sig
-        return x.to(device)
+        return x.to(device), cls.unsqueeze(1).to(device=device, dtype=torch.int64)
 
     def score(self, samples: torch.Tensor) -> dict[str, float]:
         sig = samples.detach().cpu().float()[:, :, :8].reshape(samples.shape[0], -1)
@@ -2917,30 +2918,30 @@ class _SeqProbeEfficiency3DFixture:
         self.b_law = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=24)
 
         ga = _init_module(
-            _SeqTransformerGenerator(int(recipe.z_dim), 48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
+            _SeqTransformerGenerator(int(recipe.z_dim), 48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
             device=device, seed=seed, tag="pe_a_G", components=components,
         )
         da = _init_module(
-            _SeqTransformerCritic(48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
+            _SeqTransformerCritic(48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
             device=device, seed=seed, tag="pe_a_D", components=components,
         )
         self.a_arm = _ComponentArm(
             recipe=recipe, gen=ga, disc=da, prior_spec=spec["prior"],
-            device=device, seed=seed, limit=limit, tag="pe_a", row_semantics="independent",
+            device=device, seed=seed, limit=limit, tag="pe_a", row_semantics="conditional",
             components=components, is_primary=True, count_d_forwards=True,
         )
 
         gb = _init_module(
-            _SeqTransformerGenerator(int(recipe.z_dim), 48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
+            _SeqTransformerGenerator(int(recipe.z_dim), 48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
             device=device, seed=seed, tag="pe_b_G", components=components,
         )
         db = _init_module(
-            _SeqTransformerCritic(48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
+            _SeqTransformerCritic(48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
             device=device, seed=seed, tag="pe_b_D", components=components,
         )
         self.b_arm = _ComponentArm(
             recipe=recipe, gen=gb, disc=db, prior_spec=spec["prior"],
-            device=device, seed=seed, limit=limit, tag="pe_b", row_semantics="independent",
+            device=device, seed=seed, limit=limit, tag="pe_b", row_semantics="conditional",
             components=components, is_primary=False, count_d_forwards=True,
         )
 
@@ -2960,35 +2961,36 @@ class _SeqProbeEfficiency3DFixture:
         return self._batch_sequence_sha256
 
     def step(self) -> dict[str, Any]:
-        xa_d = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xa_g = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xb_d = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xb_g = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xa_d, ca_d = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xa_g, ca_g = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xb_d, cb_d = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xb_g, cb_g = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
         self._batch_sequence_sha256 = _chain_batch_hash(
             self._batch_sequence_sha256, xa_d.detach().cpu().numpy().tobytes()[:256]
         )
-        ua = self.a_arm.step(xa_d, None, xa_g, None, gen_fn=lambda z, _c, tr: self.a_arm.call_gen(self.a_arm.G, z, None, in_training_step=tr))
-        ub = self.b_arm.step(xb_d, None, xb_g, None, gen_fn=lambda z, _c, tr: self.b_arm.call_gen(self.b_arm.G, z, None, in_training_step=tr))
+        ua = self.a_arm.step(xa_d, ca_d, xa_g, ca_g, gen_fn=lambda z, c, tr: self.a_arm.call_gen(self.a_arm.G, z, c, in_training_step=tr))
+        ub = self.b_arm.step(xb_d, cb_d, xb_g, cb_g, gen_fn=lambda z, c, tr: self.b_arm.call_gen(self.b_arm.G, z, c, in_training_step=tr))
         return {"a": ua, "b": ub, "penalty_stats": ua.get("penalty_stats")}
 
     def observe(self, *, n: int, seed: int) -> dict[str, Any]:
         rng_ev = torch.Generator(device="cpu").manual_seed(_seed_int("t6_ev_ctx", seed))
         rza = torch.Generator(device=self.device).manual_seed(_seed_int("t6_za", seed))
         rzb = torch.Generator(device=self.device).manual_seed(_seed_int("t6_zb", seed))
-        xa_r = self.a_law.sample(int(n), rng_ev, device=self.device)
+        xa_r, ca_r = self.a_law.sample(int(n), rng_ev, device=self.device)
+        _, cb_r = self.b_law.sample(int(n), rng_ev, device=self.device)
         wa, wb = self.a_arm.G.training, self.b_arm.G.training
         self.a_arm.G.eval()
         self.b_arm.G.eval()
         try:
             with torch.no_grad():
-                ga = self.a_arm.G(_sample_prior_eval(self.a_arm.prior, int(n), rza), None)
-                gb = self.b_arm.G(_sample_prior_eval(self.b_arm.prior, int(n), rzb), None)
+                ga = self.a_arm.G(_sample_prior_eval(self.a_arm.prior, int(n), rza), ca_r)
+                gb = self.b_arm.G(_sample_prior_eval(self.b_arm.prior, int(n), rzb), cb_r)
                 shape_ok = (ga.ndim == 3 and tuple(ga.shape[1:]) == (48, 8) and gb.ndim == 3 and tuple(gb.shape[1:]) == (48, 24))
         finally:
             self.a_arm.G.train(wa)
             self.b_arm.G.train(wb)
         cos_ror, norm_ratio = _stateless_penalty_ror_fidelity(
-            self.a_arm.D, self.a_arm.penalty, xa_r[:8], ga[:8], None,
+            self.a_arm.D, self.a_arm.penalty, xa_r[:8], ga[:8], ca_r[:8],
             seed=_seed_int("t6_ror", seed), num_probes=12,
         )
         assert self.a_arm.d_fwd_counter is not None and self.b_arm.d_fwd_counter is not None
@@ -3369,8 +3371,8 @@ def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
     # 6. cap_3d_seq_probe_efficiency
     pe_a = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=8)
     pe_b = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=24)
-    xa = pe_a.sample(256, g, device=cpu)
-    xb = pe_b.sample(256, g, device=cpu)
+    xa, _ = pe_a.sample(256, g, device=cpu)
+    xb, _ = pe_b.sample(256, g, device=cpu)
     _rec("t6_probe_oracle_pass", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=1.0, a_d_fwds=8.0, b_d_fwds=8.0, output_shape_ok=True), True)
     _rec("t6_probe_cliff_slow_fail", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=1.0, a_d_fwds=20.0, b_d_fwds=8.0, output_shape_ok=True), False)
     _rec("t6_probe_scaled_100x_ad_fail", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=100.0, a_d_fwds=8.0, b_d_fwds=8.0, output_shape_ok=True), False)

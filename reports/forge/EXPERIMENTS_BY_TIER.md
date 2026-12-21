@@ -6117,6 +6117,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `1688209f17708c5de01273d6f9e67a8ec789abe7a5676013303a4a787aa4d4fa`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `e05c27ffa537bc26d31c9113747c6a48e54bee9272c05452ba4a5026ad9a4cf4`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `4ea30458c53a2ac3e9a9e4785270c85f96f54a8296d7dcbf83e44b446c7a3c46`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `af7a85a321cae45531a9e3c5bb3745a6fc4429e82cbaebff3cdf7793b6f2d6c7`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
