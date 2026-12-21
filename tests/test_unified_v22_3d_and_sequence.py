@@ -1542,3 +1542,187 @@ def test_phase8_rmsnorm_disc_pmem_guard_hollow_subspace_vec_nondegen_and_sync_bu
         torch.Tensor.item = orig_item  # type: ignore[method-assign]
     assert step_syncs <= 20, f"Full 3D GANTrainer.step exceeded .item() sync budget: {step_syncs} > 20"
 
+
+def test_field_feedback_small_strata_hollow_and_qdwh_high_card_mixed_cond():
+    import time
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    from particlegan._unified_v21.bank import (
+        UnifiedV21CondFiberBank,
+        sym_eigensplit_zero_eigh as eigsplit_v21,
+    )
+    from particlegan._unified_v21.loss import unified_v21_conditional_loss
+    from particlegan._unified_v22.bank import (
+        _sym_inv_sqrt_zero_eigh as inv_sqrt_v22,
+        sym_eigensplit_zero_eigh as eigsplit_v22,
+    )
+    from particlegan._unified_v22.loss import unified_v22_conditional_loss
+
+    # 1. Small discrete strata at dim <= 64 (21D, n_c=2..8): hollow=True preserves rep/att ~ 1.0 (vs v21's ~0.02!)
+    torch.manual_seed(93)
+    t1c_22 = get_recipe("unified_v22", batch_size=64).make_loss().t1c
+    t1c_21 = get_recipe("unified_v21", batch_size=64).make_loss().t1c
+    for dim_s, b_s, k_s in ((21, 64, 16), (24, 64, 16), (21, 64, 32)):
+        c_s = (torch.arange(b_s, dtype=torch.long) % k_s).unsqueeze(1)
+        ctrs = torch.randn(k_s, dim_s) * 2.0
+        yr_s = ctrs[c_s.squeeze(1)] + torch.randn(b_s, dim_s) * 0.5
+        xf_s = (ctrs[c_s.squeeze(1)] + torch.randn(b_s, dim_s) * 0.5).requires_grad_(True)
+        z0_s = torch.zeros(b_s)
+        hollow_flags_22 = []
+        orig_sink = t1c_22._sinkhorn_slack
+
+        def _rec_sink(*args, **kwargs):
+            hollow_flags_22.append(bool(kwargs.get("hollow", False)))
+            return orig_sink(*args, **kwargs)
+
+        t1c_22._sinkhorn_slack = _rec_sink  # type: ignore[assignment]
+        try:
+            _ = t1c_22(xf_s, yr_s, z0_s, z0_s, cond_fake=c_s, cond_real=c_s, allow_ell_update=False)
+        finally:
+            t1c_22._sinkhorn_slack = orig_sink  # type: ignore[assignment]
+        assert hollow_flags_22 == [False, True], f"Expected hollow=True P_xx on dim={dim_s} discrete strata, got {hollow_flags_22}"
+
+        # Compare actual rep/att ratio on v22 (hollow=True) vs v21 (hollow=False)
+        ell_s = t1c_22._batch_ell_quantile_tensor(
+            yr_s, nn_quantile=t1c_22.nn_quantile, akt_horizon=t1c_22.akt_horizon, akt_mode=t1c_22.akt_mode, max_spatial=t1c_22.max_spatial
+        )
+        _, ch_xy = t1c_22._born_infeld_pair_fp32(xf_s.detach(), yr_s, ell_s)
+        _, ch_xx = t1c_22._born_infeld_pair_fp32(xf_s.detach(), xf_s.detach(), ell_s)
+        m_s = t1c_22._discrete_pair_mask(c_s, c_s, b_s, b_s)
+        p_xy = t1c_22._sinkhorn_slack(ch_xy, z0_s, z0_s, hollow=False, pair_mask=m_s)[:b_s, :b_s]
+        p_xx_22 = t1c_22._sinkhorn_slack(ch_xx, z0_s, z0_s, hollow=True, pair_mask=m_s)[:b_s, :b_s].clone()
+        p_xx_22.fill_diagonal_(0.0)
+        p_xx_21 = t1c_21._sinkhorn_slack(ch_xx, z0_s, z0_s, hollow=False, pair_mask=m_s)[:b_s, :b_s].clone()
+        p_xx_21.fill_diagonal_(0.0)
+        att_s = float(p_xy.sum().item())
+        assert float(p_xx_22.sum().item()) / att_s > 0.98
+        assert float(p_xx_21.sum().item()) / att_s < 0.25
+
+    # Unconditional dim <= 16 (and 21D unconditional) stays exact 0.00e+00 delta vs v21!
+    xf_u = torch.randn(32, 16, requires_grad=True)
+    yr_u = torch.randn(32, 16)
+    z0_u = torch.zeros(32)
+    l22_u, _ = t1c_22(xf_u, yr_u, z0_u, z0_u, allow_ell_update=False)
+    l21_u, _ = t1c_21(xf_u, yr_u, z0_u, z0_u, allow_ell_update=False)
+    assert float((l22_u - l21_u).abs().item()) == 0.0
+
+    # 2. Zero-eigh QDWH accuracy (d >= 3), exact d <= 2 parity, and ill-conditioned/zero/tiny-scale safety
+    torch.manual_seed(94)
+    for d_q in (1, 2):
+        m_small = torch.randn(8, d_q, d_q, dtype=torch.float64)
+        m_small = 0.5 * (m_small + m_small.transpose(-1, -2))
+        ep22, en22 = eigsplit_v22(m_small)
+        ep21, en21 = eigsplit_v21(m_small)
+        assert float((ep22 - ep21).abs().max().item()) == 0.0
+        assert float((en22 - en21).abs().max().item()) == 0.0
+
+    for d_q in (3, 8, 21, 32):
+        m_indef = torch.randn(16, d_q, d_q, dtype=torch.float64)
+        m_indef = 0.5 * (m_indef + m_indef.transpose(-1, -2))
+        ev_ref, v_ref = torch.linalg.eigh(m_indef)
+        ep_ref = (v_ref * ev_ref.clamp_min(0.0).unsqueeze(-2)) @ v_ref.transpose(-1, -2)
+        en_ref = (v_ref * ev_ref.clamp_max(0.0).unsqueeze(-2)) @ v_ref.transpose(-1, -2)
+        ep_got, en_got = eigsplit_v22(m_indef)
+        assert float((ep_got - ep_ref).abs().max().item()) <= 1e-12
+        assert float((en_got - en_ref).abs().max().item()) <= 1e-12
+
+        # Ill-conditioned (cond=1e8) & rank-deficient covariance inv_sqrt
+        q_orth, _ = torch.linalg.qr(torch.randn(d_q, d_q, dtype=torch.float64))
+        eigs_ill = torch.logspace(0.0, -8.0, d_q, dtype=torch.float64)
+        cov_ill = (q_orth * eigs_ill.unsqueeze(0)) @ q_orth.T
+        tr_s = float(eigs_ill.mean().item())
+        fl_s = max(1e-4 * max(tr_s, 1e-4), 1e-6)
+        w_ref = (q_orth * eigs_ill.clamp_min(fl_s).rsqrt().unsqueeze(0)) @ q_orth.T
+        w_got = inv_sqrt_v22(cov_ill)
+        assert torch.isfinite(w_got).all()
+        rel_frob = float((w_got - w_ref).norm().item() / max(1e-12, float(w_ref.norm().item())))
+        assert rel_frob <= 1e-7, (
+            f"QDWH inv_sqrt drift on d={d_q}: rel_frob={rel_frob:.2e}, max_abs={(w_got - w_ref).abs().max().item():.2e}"
+        )
+
+    # Pathological all-zero and tiny-scale (1e-10) matrices stay finite and exact
+    z_mat = torch.zeros(4, 12, 12, dtype=torch.float64)
+    ep_z, en_z = eigsplit_v22(z_mat)
+    assert torch.equal(ep_z, z_mat) and torch.equal(en_z, z_mat)
+    w_zero = inv_sqrt_v22(torch.zeros(12, 12, dtype=torch.float64))
+    assert torch.allclose(w_zero, torch.eye(12, dtype=torch.float64) * 1000.0, atol=1e-6)
+    tiny_m = torch.randn(4, 12, 12, dtype=torch.float64) * 1e-10
+    tiny_m = 0.5 * (tiny_m + tiny_m.transpose(-1, -2))
+    ep_t, en_t = eigsplit_v22(tiny_m)
+    assert torch.isfinite(ep_t).all() and torch.isfinite(en_t).all()
+    assert torch.allclose(ep_t + en_t, tiny_m, atol=1e-20, rtol=1e-10)
+
+    # 3. High-cardinality mixed continuous+discrete conditioning (K=256/1024): O(1) ATen ops & latency (no growth!)
+    class _OpCounter(TorchDispatchMode):
+        def __init__(self):
+            self.n = 0
+
+        def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+            self.n += 1
+            return func(*args, **(kwargs or {}))
+
+    class _BankRec:
+        def __init__(self, bank):
+            self.cond_fiber_bank = bank
+            self.t1c_cond_initialized = False
+            self.t1c_cond_ema = 0.0
+            self._thermal_scale = 1.0
+
+    rec_hc22 = _BankRec(UnifiedV22CondFiberBank())
+    rec_hc21 = _BankRec(UnifiedV21CondFiberBank())
+    rng_m = torch.Generator().manual_seed(95)
+    ops_early_22, ops_late_22 = [], []
+    dt_early_22, dt_late_22 = [], []
+    ops_late_21 = 0
+    for st in range(1, 31):
+        c_disc = torch.randint(0, 256, (128, 1), generator=rng_m)
+        c_cont = torch.randn(128, 4, generator=rng_m)
+        y_m = torch.randn(128, 12, generator=rng_m)
+        x_m22 = torch.randn(128, 12, generator=rng_m, requires_grad=True)
+        t0 = time.perf_counter()
+        if st in (3, 4, 28, 29, 30):
+            with _OpCounter() as oc:
+                l22_m = unified_v22_conditional_loss(x_m22, y_m, c_cont, cond_disc=c_disc, record=rec_hc22)
+            dt_m = time.perf_counter() - t0
+            (ops_early_22 if st <= 4 else ops_late_22).append(oc.n)
+        else:
+            l22_m = unified_v22_conditional_loss(x_m22, y_m, c_cont, cond_disc=c_disc, record=rec_hc22)
+            dt_m = time.perf_counter() - t0
+        assert torch.isfinite(l22_m)
+        if st in (3, 4):
+            dt_early_22.append(dt_m)
+        elif st >= 28:
+            dt_late_22.append(dt_m)
+        # Also step v21 up to step 20 to verify semantic control (v21 triggers bank blowup, v22 stays O(1)!)
+        if st <= 20:
+            x_m21 = x_m22.detach().clone().requires_grad_(True)
+            if st == 20:
+                with _OpCounter() as oc21:
+                    _ = unified_v21_conditional_loss(x_m21, y_m, c_cont, cond_disc=c_disc, record=rec_hc21)
+                ops_late_21 = oc21.n
+            else:
+                _ = unified_v21_conditional_loss(x_m21, y_m, c_cont, cond_disc=c_disc, record=rec_hc21)
+
+    late_early_op_ratio = (sum(ops_late_22) / len(ops_late_22)) / max(1.0, sum(ops_early_22) / len(ops_early_22))
+    assert late_early_op_ratio <= 1.25, f"v22 high-K mixed cond op count grew: early={ops_early_22} late={ops_late_22}"
+    assert len(rec_hc22.cond_fiber_bank.strata) == 0, "Expected high-K (>64 strata/batch) bypass to keep bank empty"
+    assert max(dt_late_22) < 0.05, f"v22 high-K mixed cond step time too slow: {dt_late_22}"
+    assert ops_late_21 > 5 * (sum(ops_late_22) / len(ops_late_22)), (
+        f"Semantic control failed: expected v21 op blowup >> v22, got v21={ops_late_21} vs v22={ops_late_22}"
+    )
+
+    # 4. Low-K mixed cond (K=4, d=12) keeps bank active and runs fast with QDWH (zero O(d^2) Jacobi blowup)
+    rec_lk22 = _BankRec(UnifiedV22CondFiberBank())
+    c_disc_4 = (torch.arange(128, dtype=torch.long) % 4).unsqueeze(1)
+    for st in range(1, 12):
+        c_cont = torch.randn(128, 4, generator=rng_m)
+        y_m = torch.randn(128, 12, generator=rng_m)
+        x_m = torch.randn(128, 12, generator=rng_m, requires_grad=True)
+        t0 = time.perf_counter()
+        l_lk = unified_v22_conditional_loss(x_m, y_m, c_cont, cond_disc=c_disc_4, record=rec_lk22)
+        dt_lk = time.perf_counter() - t0
+        assert torch.isfinite(l_lk)
+    assert len(rec_lk22.cond_fiber_bank.strata) == 4
+    assert dt_lk < 0.15, f"Low-K QDWH primal bank step too slow: {dt_lk*1000:.1f}ms"
+
+

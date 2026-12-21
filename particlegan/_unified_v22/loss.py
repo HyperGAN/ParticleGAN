@@ -22,6 +22,7 @@ from .._unified.loss import _zero_shrinkage_pooled_mean
 from .bank import (
     _MAX_BANK_DC,
     _MAX_BANK_DX,
+    _MAX_STRATA,
     UnifiedV22CondFiberBank,
     sym_eigensplit_zero_eigh,
 )
@@ -1904,12 +1905,12 @@ class _UnifiedV22CouplingBase(nn.Module):
                 c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), c_hat_xx
             )
         else:
-            y_elem_dim_xx = int(y_real[0].numel()) if (y_real.ndim >= 2 and int(y_real.shape[0]) > 0) else 0
-            # High-D discrete strata (dim > 64, e.g. n_c=16/class) lose ~35% of fake-fake repulsion when
-            # Sinkhorn puts diagonal self-mass on c_hat_xx[i,i]=0 and fill_diagonal_(0.0) deletes it;
-            # hollow=True preserves exact P_xx_act.sum == P_xy_act.sum (singleton rows route safely to slack,
-            # matching has_peer_f=0 on transport_xy; dim <= 64 stays bit-identical to unified_v21).
-            use_hollow_xx = bool(use_hollow or (mask_xx is not None and y_elem_dim_xx > 64 and not discrete_step))
+            # Discrete strata (any dim, continuous prior) dump up to ~98% of P_xx onto the diagonal
+            # c_hat_xx[i,i]=0 when hollow=False, so fill_diagonal_(0.0) deletes fake-fake repulsion and
+            # causes ~0.49x amplitude collapse on small strata (n_c = 2..20); hollow=True preserves exact
+            # P_xx_act.sum == P_xy_act.sum (singleton rows route safely to slack, matching has_peer_f=0 on
+            # transport_xy; unconditional and discrete_step paths remain bit-identical to unified_v21).
+            use_hollow_xx = bool(use_hollow or (mask_xx is not None and not discrete_step))
             P_xy = self._sinkhorn_slack(
                 c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), hollow=False, pair_mask=mask_xy
             )
@@ -1970,9 +1971,10 @@ class _UnifiedV22CouplingBase(nn.Module):
             ).sum()
             if cond_fake is not None:
                 slack_term = (p_slack_eff * (self.tau * slack_scale * F.softplus(-d_fake_tilde))).sum()
+                local_critic_slack = slack_term + slack_scale * active_rel
             else:
                 slack_term = -(p_slack_eff * (0.5 * self.tau * slack_scale * d_fake_tilde)).sum()
-            local_critic_slack = slack_term + (0.03 * self.tau * slack_scale) * active_rel
+                local_critic_slack = slack_term + (0.03 * self.tau * slack_scale) * active_rel
         else:
             local_critic_slack = d_fake_tilde.new_zeros(())
         debias_xx = -0.5 * (P_xx_eff * c_phys_xx).sum()
@@ -3616,6 +3618,29 @@ def _group_strata_cpu(
     return [(key, torch.tensor(buckets[key], dtype=torch.long, device=cpu)) for key in sorted(buckets)]
 
 
+@torch.no_grad()
+def _zero_shrinkage_pooled_mean_v22(
+    c_f32: torch.Tensor,
+    z_pool32: torch.Tensor,
+    cond_disc: Optional[torch.Tensor],
+    same_t: torch.Tensor,
+) -> torch.Tensor:
+    """GPU-vectorized small-stratum fallback + exact affine/RBF Cholesky for strata with ``n_g >= max(4, d_c + 2)``."""
+    if cond_disc is None:
+        return _zero_shrinkage_pooled_mean(c_f32, z_pool32, None)
+    same_f = same_t.float()
+    stratum_cnt = same_f.sum(dim=1)
+    m_hat = (same_f @ z_pool32) / stratum_cnt.unsqueeze(1).clamp_min(1.0)
+    min_fit_n = max(4, int(c_f32.shape[1]) + 2)
+    large_mask = stratum_cnt >= float(min_fit_n)
+    if bool(large_mask.any()):
+        idx_large = torch.nonzero(large_mask, as_tuple=False).squeeze(-1)
+        m_hat[idx_large] = _zero_shrinkage_pooled_mean(
+            c_f32[idx_large], z_pool32[idx_large], cond_disc[idx_large]
+        )
+    return m_hat
+
+
 def unified_v22_conditional_loss(
     x_fake: torch.Tensor,
     y_real: torch.Tensor,
@@ -3669,12 +3694,23 @@ def unified_v22_conditional_loss(
         x_det32 = x_flat.detach().float()
         y_det32 = y_flat.float()
         d_c = int(c_f32.shape[1])
-        primal_eligible = bank is not None and d_c <= _MAX_BANK_DC and dim <= _MAX_BANK_DX
+        high_card_disc = False
+        if disc_eff is not None:
+            # Exact unique stratum count in batch via sum_i (1 / n_{c(i)}) without torch.unique or CPU loops.
+            n_strata_batch = float((1.0 / same_t.float().sum(dim=1).clamp_min(1.0)).sum().item())
+            high_card_disc = n_strata_batch > float(_MAX_STRATA)
+        primal_eligible = (
+            bank is not None
+            and (not high_card_disc)
+            and d_c <= _MAX_BANK_DC
+            and dim <= _MAX_BANK_DX
+        )
         # Dual high-D bank applies to all vector fibers and spatially aligned fibers (c.shape == x.shape),
         # intentionally skipping unaligned low-D-cond -> high-D-pixel spatial images (e.g. 16D -> 32x32x3).
         spatial_aligned = (not is_spatial_x) or (tuple(c_cont.shape) == tuple(x_fake.shape))
         dual_eligible = (
             bank is not None
+            and (not high_card_disc)
             and (not primal_eligible)
             and spatial_aligned
             and bank.uses_dual_mode(d_c, dim)
@@ -3721,6 +3757,8 @@ def unified_v22_conditional_loss(
             for key, idx_cpu in strata_groups:
                 n_g = int(idx_cpu.shape[0])
                 if n_g == 0:
+                    continue
+                if key not in bank.strata and len(bank.strata) >= _MAX_STRATA:
                     continue
                 c_g = c_cpu64[idx_cpu]
                 x_g = x_cpu64[idx_cpu]
@@ -3798,6 +3836,8 @@ def unified_v22_conditional_loss(
                 n_g = int(idx_cpu.shape[0])
                 if n_g == 0:
                     continue
+                if key not in bank.strata and len(bank.strata) >= _MAX_STRATA:
+                    continue
                 idx_d = idx_cpu.to(device=orig_dev)
                 c_g = c_f32[idx_d]
                 x_g = x_det32[idx_d]
@@ -3867,11 +3907,11 @@ def unified_v22_conditional_loss(
                     alpha_fb = max(-2.0, min(2.0, float((y_fb_cen * c_fb_cen).sum().item() / c_fb_n2)))
             if alpha_fb != 0.0:
                 m_hat_fallback32 = (
-                    _zero_shrinkage_pooled_mean(c_f32, z_pool32 - alpha_fb * c_f32, disc_eff)
+                    _zero_shrinkage_pooled_mean_v22(c_f32, z_pool32 - alpha_fb * c_f32, disc_eff, same_t)
                     + alpha_fb * c_f32
                 )
             else:
-                m_hat_fallback32 = _zero_shrinkage_pooled_mean(c_f32, z_pool32, disc_eff)
+                m_hat_fallback32 = _zero_shrinkage_pooled_mean_v22(c_f32, z_pool32, disc_eff, same_t)
             if has_any_primal:
                 gate_dev = m_pool_gate.to(device=orig_dev)
                 m_hat32 = gate_dev * m_pool_cpu.to(device=orig_dev) + (1.0 - gate_dev) * m_hat_fallback32
