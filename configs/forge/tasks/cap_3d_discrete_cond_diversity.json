@@ -23,7 +23,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "benchmarks/toy_audit/api_sequence_3d.py": "40c2bdb36535c98345c10caebccfa8b0c5aa446aa176ff3d635e3f090bed49c4",
       "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
     },
     "thresholds": [
@@ -110,7 +110,7 @@
       },
       "sampling_law": "public_prior_without_output_noise",
       "steps": 1200,
-      "target": "3D [B,16,16] conditional bimodal sequences Y|c = mu(c0,c1) +/- delta(c0,c1) + eps (sigma=0.05) across Arm A high-cardinality int64[B,16] (V=32) and Arm B 4-class int64[B,1].",
+      "target": "3D [B,16,16] unit-scale conditional bimodal sequences Y|c = mu(c0,c1) +/- delta(c0,c1) + eps (||mu||=2.5, ||delta||=2.0, R_data=3.22, sigma=0.02) across Arm A high-cardinality int64[B,16] (16 semantic classes x 32^14 unique prefixes, n_c=1 a.s.) and Arm B 4-class int64[B,1].",
       "task_id": "cap_3d_discrete_cond_diversity",
       "title": "Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity",
       "view_kind": "image"

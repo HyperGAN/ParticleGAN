@@ -13,7 +13,7 @@
 | **Context only** | [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md) · [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(isolates)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
-| **Edge Cases** | `sparse-onehot-highd-3d-4608d` `sparse-onehot-flat-1536d-pm1` `background-mean-flat-critic-saddle` `non-degeneracy-revival-above-transport-dim-cap` |
+| **Edge Cases** | `sparse-onehot-highd-3d-4608d` `sparse-onehot-flat-1152d-pm1` `background-mean-flat-critic-saddle` `non-degeneracy-revival-above-transport-dim-cap` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
 | **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_sparse_critic_revival` |
@@ -22,7 +22,7 @@
 
 ## What This Experiment Tests
 
-Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D, {0, 1} simplex one-hot, coord_var=0.0078, Arm A) and flat [B, 1536] (L=16, V=96, {-1, +1} bipolar one-hot, coord_var=0.041, Arm B) discrete-conditioned sequences. Because active entries are only ~1% of coordinates, predicting the constant background mean achieves tiny MSE; only a non-degenerate critic can distinguish sharp active token peaks from background washout.
+Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D > 4096, {0, 1} simplex one-hot, coord_var=0.0078, Arm A) and flat [B, 1152] (L=16, V=72, 1,152D > 1024, {-1, +1} bipolar one-hot, coord_var=0.055, Arm B) 4-class discrete-conditioned block-structured sequences. Because active entries are only ~1% of coordinates, predicting the constant background mean achieves tiny MSE; only a non-degenerate critic can distinguish sharp active token peaks from background washout.
 
 > [!NOTE]
 > **Protocol notes:** Public-API Tier-2 stretch sparse high-D critic revival probe (1,400 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.20, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
@@ -49,11 +49,11 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Exercises` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
-- **Edge-case tags:** `sparse-onehot-highd-3d-4608d`, `sparse-onehot-flat-1536d-pm1`, `background-mean-flat-critic-saddle`, `non-degeneracy-revival-above-transport-dim-cap`
+- **Edge-case tags:** `sparse-onehot-highd-3d-4608d`, `sparse-onehot-flat-1152d-pm1`, `background-mean-flat-critic-saddle`, `non-degeneracy-revival-above-transport-dim-cap`
 
 ## Common Failure Mode
 
-When ambient dimension exceeds transport-cap heuristics (d_x > 1024) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.041 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).
+When ambient dimension exceeds transport-cap heuristics (d_x > 4096 on 3D or d_x > 1024 on flat tensors) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.055 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).
 
 ## Visual Schematic
 
@@ -84,7 +84,7 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `d_model=64, family=sparse_onehot_seq_transformer_4608d_and_flat_1536d, num_classes=8, pm1_shape=[16, 96], s01_shape=[36, 128]` |
+| Architecture | `d_model=96, family=sparse_onehot_seq_transformer_4608d_and_flat_1152d, num_classes=4, pm1_shape=[16, 72], s01_shape=[36, 128]` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
 | Assigned Views | `discriminator_stability` (T2 stretch), `sequence_3d_coverage_rev28` (T1 diagnostic) |
 

@@ -23,7 +23,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "benchmarks/toy_audit/api_sequence_3d.py": "40c2bdb36535c98345c10caebccfa8b0c5aa446aa176ff3d635e3f090bed49c4",
       "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
     },
     "thresholds": [
@@ -113,9 +113,9 @@
       "minimum_stable_checks": 3,
       "model": {
         "ctx_len": 8,
-        "family": "cond_3d_conv1d_thermal_16x8",
+        "family": "cond_3d_mlp_thermal_16x8",
         "feat_dim": 8,
-        "hidden_dim": 64,
+        "hidden_dim": 128,
         "num_classes": 4,
         "seq_len": 16
       },
@@ -123,13 +123,13 @@
       "paired_arm_scope": "discrete_lowcard_multitoken_and_uncond_3d_settling",
       "prior": {
         "kind": "mog",
-        "sigma": 0.1,
+        "sigma": 0.4,
         "standardize": false
       },
       "resources": {
-        "batch_size": 32,
-        "num_particles": 64,
-        "z_dim": 4
+        "batch_size": 64,
+        "num_particles": 512,
+        "z_dim": 8
       },
       "sampling_law": "public_prior_without_output_noise",
       "steps": 1200,
@@ -142,16 +142,16 @@
     "initializer": "deterministic_orthogonal",
     "prior": {
       "kind": "mog",
-      "sigma": 0.1,
+      "sigma": 0.4,
       "standardize": false
     },
     "prior_contract": "recipe_owned_v1",
     "produces_state": true,
     "protocol": "screening",
     "resources": {
-      "batch_size": 32,
-      "num_particles": 64,
-      "z_dim": 4
+      "batch_size": 64,
+      "num_particles": 512,
+      "z_dim": 8
     },
     "steps": 1200
   },

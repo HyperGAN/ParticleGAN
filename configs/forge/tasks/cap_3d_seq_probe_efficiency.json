@@ -23,7 +23,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "benchmarks/toy_audit/api_sequence_3d.py": "40c2bdb36535c98345c10caebccfa8b0c5aa446aa176ff3d635e3f090bed49c4",
       "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
     },
     "thresholds": [
@@ -108,7 +108,7 @@
         "family": "paired_rope_seq_transformer_48x8_vs_48x24",
         "n_heads": 4,
         "n_layers": 2,
-        "num_classes": 4,
+        "num_modes": 4,
         "seq_len": 48
       },
       "observations": 16,
@@ -125,7 +125,7 @@
       },
       "sampling_law": "public_prior_without_output_noise",
       "steps": 800,
-      "target": "Paired 4-class discrete-conditioned 3D sequences sharing identical L=48 d_model=64 attention FLOPs across Arm A [B,48,8] (384D <= 1024) and Arm B [B,48,24] (1152D > 1024).",
+      "target": "Paired unconditional 4-mode periodic 3D sequences (R_data=3.0) sharing identical L=48 d_model=64 attention FLOPs across Arm A [B,48,8] (384D <= 1024) and Arm B [B,48,24] (1152D > 1024).",
       "task_id": "cap_3d_seq_probe_efficiency",
       "title": "Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency",
       "view_kind": "image"

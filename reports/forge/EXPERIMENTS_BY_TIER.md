@@ -670,7 +670,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [cap_cond_finite_sample_memorization](../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-finite-sample-memorization) | slider_coverage / cap_cond_finite_sample_memorization | 1600 | 1800 | — |
 | [cap_small_batch_critic_generalization](../../configs/forge/tasks/cap_small_batch_critic_generalization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-small-batch-critic-generalization) | slider_coverage / cap_small_batch_critic_generalization | 3200 | 1800 | — |
 | [cap_3d_sparse_critic_revival](../../configs/forge/tasks/cap_3d_sparse_critic_revival.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.2) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-sparse-critic-revival) | sequence_3d / cap_3d_sparse_critic_revival | 1400 | 600 | — |
-| [cap_3d_discrete_thermal_settling](../../configs/forge/tasks/cap_3d_discrete_thermal_settling.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-thermal-settling) | sequence_3d / cap_3d_discrete_thermal_settling | 1200 | 600 | — |
+| [cap_3d_discrete_thermal_settling](../../configs/forge/tasks/cap_3d_discrete_thermal_settling.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.4) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-thermal-settling) | sequence_3d / cap_3d_discrete_thermal_settling | 1200 | 600 | — |
 | [cap_3d_seq_probe_efficiency](../../configs/forge/tasks/cap_3d_seq_probe_efficiency.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-seq-probe-efficiency) | sequence_3d / cap_3d_seq_probe_efficiency | 800 | 600 | — |
 
 ### Tier 3: endurance
@@ -1485,7 +1485,7 @@ No published solution leaderboard for this view yet; task registration and relat
 | [cap_3d_discrete_cond_diversity](../../configs/forge/tasks/cap_3d_discrete_cond_diversity.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-cond-diversity) | sequence_3d / cap_3d_discrete_cond_diversity | 1200 | 600 | — |
 | [cap_3d_transformer_margin_saturation](../../configs/forge/tasks/cap_3d_transformer_margin_saturation.json) | diagnostic | MoGParticlePrior (sigma=0.15) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-transformer-margin-saturation) | sequence_3d / cap_3d_transformer_margin_saturation | 1200 | 600 | — |
 | [cap_3d_sparse_critic_revival](../../configs/forge/tasks/cap_3d_sparse_critic_revival.json) | diagnostic | MoGParticlePrior (sigma=0.2) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-sparse-critic-revival) | sequence_3d / cap_3d_sparse_critic_revival | 1400 | 600 | — |
-| [cap_3d_discrete_thermal_settling](../../configs/forge/tasks/cap_3d_discrete_thermal_settling.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-thermal-settling) | sequence_3d / cap_3d_discrete_thermal_settling | 1200 | 600 | — |
+| [cap_3d_discrete_thermal_settling](../../configs/forge/tasks/cap_3d_discrete_thermal_settling.json) | diagnostic | MoGParticlePrior (sigma=0.4) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-discrete-thermal-settling) | sequence_3d / cap_3d_discrete_thermal_settling | 1200 | 600 | — |
 | [cap_3d_seq_probe_efficiency](../../configs/forge/tasks/cap_3d_seq_probe_efficiency.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-3d-seq-probe-efficiency) | sequence_3d / cap_3d_seq_probe_efficiency | 800 | 600 | — |
 | [seq3d_bytegan_transformer_stretch](../../configs/forge/tasks/seq3d_bytegan_transformer_stretch.json) | diagnostic | MoGParticlePrior (sigma=0.15) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-seq3d-bytegan-transformer-stretch) | sequence_3d / seq3d_bytegan_transformer_stretch | 1600 | 900 | — |
 
@@ -2374,7 +2374,7 @@ Execution guards: exact optimizer updates = True; finite state = True; mechanism
 
 | Measurement | Declared condition |
 | --- | --- |
-| Prior | MoGParticlePrior (sigma=0.1) |
+| Prior | MoGParticlePrior (sigma=0.4) |
 | Sampling law | public_prior_without_output_noise |
 | Scoring weights | live |
 | Evaluation output noise | clean |
@@ -2424,7 +2424,7 @@ No related published API training GIF. This task retains its own declared numeri
 
 ### Experiment: cap-3d-sparse-critic-revival
 
-Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).
+Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D > 4096, {0,1}, coord_var=0.0078) and Arm B flat [B,1152] (L=16, V=72, {-1,+1}, coord_var=0.055) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).
 
 Forge declarations: [cap_3d_sparse_critic_revival](../../configs/forge/tasks/cap_3d_sparse_critic_revival.json).
 
@@ -6117,6 +6117,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `5f4bc39def2ea24bf16c7098f43647ec0e4e189ad1f42069dbd9b7107cd247e8`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `1688209f17708c5de01273d6f9e67a8ec789abe7a5676013303a4a787aa4d4fa`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `da344112b4eb720232fc99025be5ddbebd102953df7d4cde9929299b1c3608e0`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `4ea30458c53a2ac3e9a9e4785270c85f96f54a8296d7dcbf83e44b446c7a3c46`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

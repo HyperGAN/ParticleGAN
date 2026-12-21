@@ -1,7 +1,7 @@
 {
   "adapter": "sequence_3d",
   "dependencies": [],
-  "description": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
+  "description": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D > 4096, {0,1}, coord_var=0.0078) and Arm B flat [B,1152] (L=16, V=72, {-1,+1}, coord_var=0.055) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
   "evaluation": {
     "eval_output_noise": "clean",
     "eval_samples": 256,
@@ -23,7 +23,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
     "sources": {
-      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "benchmarks/toy_audit/api_sequence_3d.py": "40c2bdb36535c98345c10caebccfa8b0c5aa446aa176ff3d635e3f090bed49c4",
       "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
     },
     "thresholds": [
@@ -87,17 +87,17 @@
       "case_id": "cap_3d_sparse_critic_revival",
       "eval_samples": 256,
       "execution_path": "public_components",
-      "goal": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
+      "goal": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D > 4096, {0,1}, coord_var=0.0078) and Arm B flat [B,1152] (L=16, V=72, {-1,+1}, coord_var=0.055) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
       "kind": "cap_3d_sparse_critic_revival",
       "law": "law2_slope",
       "minimum_stable_checks": 3,
       "model": {
-        "d_model": 64,
-        "family": "sparse_onehot_seq_transformer_4608d_and_flat_1536d",
-        "num_classes": 8,
+        "d_model": 96,
+        "family": "sparse_onehot_seq_transformer_4608d_and_flat_1152d",
+        "num_classes": 4,
         "pm1_shape": [
           16,
-          96
+          72
         ],
         "s01_shape": [
           36,
@@ -105,7 +105,7 @@
         ]
       },
       "observations": 16,
-      "paired_arm_scope": "sparse_3d_4608d_01_and_flat_1536d_pm1_revival",
+      "paired_arm_scope": "sparse_3d_4608d_01_and_flat_1152d_pm1_revival",
       "prior": {
         "kind": "mog",
         "sigma": 0.2,
@@ -118,7 +118,7 @@
       },
       "sampling_law": "public_prior_without_output_noise",
       "steps": 1400,
-      "target": "8-class discrete-conditioned sparse one-hot sequences (2 patterns/class) across Arm A 3D [B,36,128] simplex_01 and Arm B flat [B,1536] simplex_pm1.",
+      "target": "4-class discrete-conditioned structured sparse one-hot sequences (2 patterns/class) across Arm A 3D [B,36,128] simplex_01 (4608D > 4096) and Arm B flat [B,1152] simplex_pm1 (1152D > 1024).",
       "task_id": "cap_3d_sparse_critic_revival",
       "title": "Capability Probe: Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival",
       "view_kind": "image"

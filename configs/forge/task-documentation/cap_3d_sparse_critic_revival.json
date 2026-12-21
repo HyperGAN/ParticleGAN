@@ -12,12 +12,12 @@
   "diagram_kind": "highd_manifold",
   "edge_cases": [
     "sparse-onehot-highd-3d-4608d",
-    "sparse-onehot-flat-1536d-pm1",
+    "sparse-onehot-flat-1152d-pm1",
     "background-mean-flat-critic-saddle",
     "non-degeneracy-revival-above-transport-dim-cap"
   ],
-  "failure_mode": "When ambient dimension exceeds transport-cap heuristics (d_x > 1024) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.041 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).",
-  "intuition": "Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D, {0, 1} simplex one-hot, coord_var=0.0078, Arm A) and flat [B, 1536] (L=16, V=96, {-1, +1} bipolar one-hot, coord_var=0.041, Arm B) discrete-conditioned sequences. Because active entries are only ~1% of coordinates, predicting the constant background mean achieves tiny MSE; only a non-degenerate critic can distinguish sharp active token peaks from background washout.",
+  "failure_mode": "When ambient dimension exceeds transport-cap heuristics (d_x > 4096 on 3D or d_x > 1024 on flat tensors) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.055 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).",
+  "intuition": "Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D > 4096, {0, 1} simplex one-hot, coord_var=0.0078, Arm A) and flat [B, 1152] (L=16, V=72, 1,152D > 1024, {-1, +1} bipolar one-hot, coord_var=0.055, Arm B) 4-class discrete-conditioned block-structured sequences. Because active entries are only ~1% of coordinates, predicting the constant background mean achieves tiny MSE; only a non-degenerate critic can distinguish sharp active token peaks from background washout.",
   "isolation_metrics": {
     "prevent_sparse_highd_critic_collapse": [
       "s01_token_peak_acc",

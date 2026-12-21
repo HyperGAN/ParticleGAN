@@ -17,7 +17,7 @@
     "3d-sequence-transformer-conditioning"
   ],
   "failure_mode": "Recipes that apply 1-to-1 paired regression or paired relativistic critic transport whenever discrete multi-token context rows have unit minibatch multiplicity (n_c = 1 a.s.) collapse each conditional bimodal fiber Y|c = mu(c) +/- delta(c) onto the conditional mean mu(c) or a single deterministic branch (hc_cond_z_diversity_ratio < 0.65, hc_cond_sign_balance < 0.30, or hc_cond_mode_hq < 0.85).",
-  "intuition": "Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 32^16 unique prefixes with 64 semantic classes determined by the leading tokens so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has two equal-mass antipodal modes mu(c) +/- delta(c) separated by 2*||delta||, so averaging collapses onto the midpoint and fails.",
+  "intuition": "Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 16 semantic classes x 32^14 unique prefixes so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has unit-scale antipodal modes mu(c) +/- delta(c) (||mu||=2.5, ||delta||=2.0, R_data=3.22, sigma=0.02) separated by 2*||delta||=4.0, decoupling discrete diversity from high-radius margin saturation so conditional averaging collapses onto the midpoint and fails.",
   "isolation_metrics": {
     "preserve_high_cardinality_discrete_conditional_diversity": [
       "hc_cond_template_cos",

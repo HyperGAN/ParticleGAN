@@ -1,6 +1,6 @@
 # ParticleGAN Forge experiment memory
 
-Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Current qualification is recomputed from compatible receipts. Compact publications enter recall as display-only summaries and grant no qualification.
+Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
 Records: 1291. Inventory coverage: complete. Unresolved import items: 7.
 
@@ -12802,4 +12802,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `fb970335da17dc6be6aef04d80807b6fee54314a34b439702f32a3d238d6039a`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `85bed3dab163bfaf43b7b5a6b0d492f247d27fe760c42ed7c96d11e28d9f339f`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

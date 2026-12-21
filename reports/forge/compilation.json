@@ -1,29 +1,8 @@
 {
   "automation_digest": "b22f0459a4be0141047c3c6091d2f1b1d8f4ccede64c01a13f47b752174760c5",
-  "conflicts": [
-    {
-      "attempt_id": "dca8c7aa0eca484c9270d07125f7cb0b",
-      "reason": "Attempt lacks a durable request/result pair."
-    },
-    {
-      "attempt_id": "dca8c7aa0eca484c9270d07125f7cb0b",
-      "reason": "Attempt lacks a durable request/result pair."
-    },
-    {
-      "attempt_id": "dca8c7aa0eca484c9270d07125f7cb0b",
-      "reason": "Attempt lacks a durable request/result pair."
-    },
-    {
-      "attempt_id": "dca8c7aa0eca484c9270d07125f7cb0b",
-      "reason": "Attempt lacks a durable request/result pair."
-    },
-    {
-      "attempt_id": "dca8c7aa0eca484c9270d07125f7cb0b",
-      "reason": "Attempt lacks a durable request/result pair."
-    }
-  ],
+  "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "fb970335da17dc6be6aef04d80807b6fee54314a34b439702f32a3d238d6039a",
+  "input_digest": "85bed3dab163bfaf43b7b5a6b0d492f247d27fe760c42ed7c96d11e28d9f339f",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -1719,10 +1698,10 @@
     "configs/forge/task-documentation/bn_dcgan_rgb32_b256_diagnostic.json": "e780e5162ae283d5f8a656a3dcb1bcf4fd1500f916eca0bdd7f8d716dd9e3173",
     "configs/forge/task-documentation/bytegan_bigan_dictionary.json": "3d8c0c3bf105da514bf6257beb156ae720debd4aa6747f52a5febd44df359607",
     "configs/forge/task-documentation/bytegan_hypercube8.json": "032d2798509a61a027d1a9292f418abba50a2a02177ea333e04fea9354331251",
-    "configs/forge/task-documentation/cap_3d_discrete_cond_diversity.json": "3fd7db5b061ce24ecc814218fbe2eaf74299e86f320aa240403a2a5d764f89f7",
-    "configs/forge/task-documentation/cap_3d_discrete_thermal_settling.json": "fe8e63c74fa60eabf14695949b3c98dcaf9476996caf05de57bb8949bd91b170",
-    "configs/forge/task-documentation/cap_3d_seq_probe_efficiency.json": "1d8a02168501fe8de3f4831db26e8b4ff66df0bdeed833bdafb6fdcb057567a7",
-    "configs/forge/task-documentation/cap_3d_sparse_critic_revival.json": "832341e99130db359a537225a4a40e913e06525323cec2ece73d88e6898f9e66",
+    "configs/forge/task-documentation/cap_3d_discrete_cond_diversity.json": "17e8a18d9e251b34a6b35e1c492d0a0bc5828ea758334a1c64076ec8b59d064d",
+    "configs/forge/task-documentation/cap_3d_discrete_thermal_settling.json": "5afa5a97763afe53bd59fa48a0516a6fd220216231479652d23ba403f3ad2cd2",
+    "configs/forge/task-documentation/cap_3d_seq_probe_efficiency.json": "8cd3a5c6fe752eecb0591b5f7350143c8872be426142a463a9ec1eff6a7f9b44",
+    "configs/forge/task-documentation/cap_3d_sparse_critic_revival.json": "cbf47ef9afb0cd606c6426663219f01e4aabf7b6fc53d0a24b3f9f1ec88a4bca",
     "configs/forge/task-documentation/cap_3d_tensor_reshape_and_op_parity.json": "24205d8aa29e1506c6ab6bcacd8e25401e371ddf614baa17b597cd79b2a6054c",
     "configs/forge/task-documentation/cap_3d_transformer_margin_saturation.json": "696d8d4f7741a89c8cadf266efabffab5b868e8f6386676f4e41461049c94c26",
     "configs/forge/task-documentation/cap_cond_carrier_lockdown.json": "327928ff766c546d9f7eefbfb58d942b23d5a14147139052398fb1a3b107f35b",
@@ -1836,12 +1815,12 @@
     "configs/forge/tasks/bn_dcgan_rgb32_b256_diagnostic.json": "b76610bef7858ff8b2b6656b07685917373abba6147ae1b22c4ee815cfdeee78",
     "configs/forge/tasks/bytegan_bigan_dictionary.json": "45ae78ccd47282a33a254ddd6fe23c456b38e3423d50e229d66db856dc84f3b1",
     "configs/forge/tasks/bytegan_hypercube8.json": "cc062d4cb980f4236db50d643731ada467901d06d653a854d5f0971fbe9b9cb0",
-    "configs/forge/tasks/cap_3d_discrete_cond_diversity.json": "de9e836ff6599e0c36d6844f68934d3c8bb628097d5f2976c7b422eab7fa91e0",
-    "configs/forge/tasks/cap_3d_discrete_thermal_settling.json": "d7af8a71f6f1ccb663dfeb357c8ad2a1f48fa0b263fa2fed555d4535b41d3e45",
-    "configs/forge/tasks/cap_3d_seq_probe_efficiency.json": "6c2daf5ef1caa202c4aff7ceff24886c68239e33b187e56239263a98507e73a3",
-    "configs/forge/tasks/cap_3d_sparse_critic_revival.json": "f8a995b1cea16403fc71c1c7d39d692fed669c0843164e9498e7062fb1f3f7d0",
-    "configs/forge/tasks/cap_3d_tensor_reshape_and_op_parity.json": "a02d9ee123130a4ee4f7ab3620bd27b7fce41c96c464af3753f926744fc6a5cc",
-    "configs/forge/tasks/cap_3d_transformer_margin_saturation.json": "a300b2ac921cba9961e5e02a73d8f759de7ef93134b04a3ada0cf3d76ebceb41",
+    "configs/forge/tasks/cap_3d_discrete_cond_diversity.json": "e71a3672519ba40183c3a13b4a6170445efba7278b9295cb5b054f25b11f72f7",
+    "configs/forge/tasks/cap_3d_discrete_thermal_settling.json": "0c05c0035f566349ae82caf69f3c72f1a283cf5cfd9277889ef8145f271e5a90",
+    "configs/forge/tasks/cap_3d_seq_probe_efficiency.json": "7e3e4687c6a780e9206422cf0fff80ce844d2b2cd64e9a726ee1b4e2f73f743a",
+    "configs/forge/tasks/cap_3d_sparse_critic_revival.json": "9ac98f549166365ab9c320ea47024257a8fc2c8d71c510fad435c94325d78782",
+    "configs/forge/tasks/cap_3d_tensor_reshape_and_op_parity.json": "bacf1dcd6fd4d74c1f4cca3d1ea7d3ff8d2040931ef5c8e8dd4ca9b33be73e9c",
+    "configs/forge/tasks/cap_3d_transformer_margin_saturation.json": "d9551c7ac169765bdd05ae0a9446d22f38d3f84c4cd08b0db679618118ace112",
     "configs/forge/tasks/cap_cond_carrier_lockdown.json": "222c07cc3f0ea08d20454c4e9d619ff0b7caef2c2b57dc5beda770b33e857d74",
     "configs/forge/tasks/cap_cond_fiber_bipolar_det.json": "097aa0586e3c0500ede532d1548a26dd7a1912323e9dd930a30a3fda3a2e84f2",
     "configs/forge/tasks/cap_cond_finite_sample_memorization.json": "f9b66fa6e06843f0fa33fa07f6624ec6fe1d01e6a2c32f2813d605f4db21965b",
@@ -1936,7 +1915,7 @@
     "configs/forge/tasks/ring_extension_v2.json": "1bd9f9dd866a5b61270f36ce73d2fdef3b7815a275cd4b46686e84daf2129aa9",
     "configs/forge/tasks/rotated100.json": "f23dd5ebf483bcc6b9fa3265b188d76233a6a21e6f8426943fbcc06cff64738c",
     "configs/forge/tasks/rotated_critic_mode_recovery.json": "fbcc33fd21ca7f8fc72231c33baa94b2e9ca6d3ab172cbc7870ae244120688a3",
-    "configs/forge/tasks/seq3d_bytegan_transformer_stretch.json": "d9812440321079351ea38f78773bcceb582271484326406d4042d28a79fab6e6",
+    "configs/forge/tasks/seq3d_bytegan_transformer_stretch.json": "c34842f63cb9157dbf08dfcce6c78602d436afe6303c9b55b5687601a5d211ba",
     "configs/forge/tasks/slider_adapter_combined_stretch.json": "c4b156679c5a59385784624418a072e463a2e1455ff328bf9ceef07bf57a1f36",
     "configs/forge/tasks/staggered100.json": "ce21761894569d15de6ee5c38b842848e304e188b4a2f527fa5382c0ff9796c6",
     "configs/forge/tasks/t3_iso_beyond_horizon_init.json": "3459a8a77e2157f45155b5c85d5141ae0ef0acac35377271c7f0e9d8f03d8aeb",
@@ -2031,7 +2010,7 @@
     "configs/forge/views/coupled_player_balance.json": "ac8ef36cd8e56c9b404e58ecfc0bf5401fb6277a68d01d74726cb64f82389a6e",
     "configs/forge/views/cpu_step_resources.json": "fac10f0c1b43368ede42f185416cacfcfce7f3e07a37e7e41aa16bdd141f446b",
     "configs/forge/views/dcgan_performance.json": "d00decd4090b98b5488498bc6173bce6619b8248cb96538efc87f71e79b95956",
-    "configs/forge/views/discriminator_stability.json": "4abad687042c70091a6538c773939fe4d870a28362d9787ffa334c98b8e51532",
+    "configs/forge/views/discriminator_stability.json": "1e2414826a34b40846d8969570c80546729db41a40304257aed0bb5a1d9523dd",
     "configs/forge/views/encoder_posterior_odds.json": "77af11d658e7e272e1d8ebf5e7a088e164ed3b0157bcfde88fe0569a67dd7975",
     "configs/forge/views/formulation_comparison.json": "34ab3bff6ff16d848b8410eb3e6d4aca44a4720c3dffc8610018f84f6ece72de",
     "configs/forge/views/four-laws-adherence-v2.json": "2bdc8ced7d9823c6b93f66b40637f55adbc22fbd563a3660d3ef42be02a412c9",
@@ -2065,7 +2044,6 @@
     "reports/forge/api-model-toys/ddgan.md": "65eedc16d45d386f8abf3db8c21dfb8a4c0a8044cb769b0b86d0ad384a223ecb",
     "reports/forge/api-model-toys/protocol.json": "f7931ad2921c0f1632a319b6b45a7baea9a90ed6c8da5d90eee14c34a8912d0d",
     "reports/forge/api-model-toys/vae.md": "c91764fdbf7561cb67717faf6390e989ff724a4254d3e38982a670e72981280e",
-    "reports/forge/attempts/dca8c7aa0eca484c9270d07125f7cb0b/result.json": "d6550ffc6da0a5a7ec1087a0085398f7ce1c63c37e7981ebf7f101f5c3a87fe3",
     "reports/forge/calibration-lanes/current-k3p-mog-cpu-reference-a-v2/registration.json": "b35c3b7e28f9f02f3496ffc8e9d2dd382b29b5630c89e70f750684d9be19f491",
     "reports/forge/calibration-lanes/current-k3p-mog-gpu-pilot-v2/registration.json": "41beaf9efd2e5bfce604b935ef7ee7b7c43274cf5d594813aadd44c43759fb6e",
     "reports/forge/calibration-lanes/current-k3p-mog-quick-baseline-v1/registration.json": "2510c9665ecdbbadd2e6f2b4fd38766ba6cc80ddecd1773de5dc3166b5affc42",
@@ -3146,8 +3124,8 @@
     "reports/forge/technique-evidence/e09c650155820e13454549d67238e1ea27df10061265a297c3311087afbcf921.json": "539fdf0b580d66d867d810b7f9a0b70f3cd813d348b3b50a7c576b0c9d6eab8a",
     "reports/forge/technique-evidence/e7168ac1d2dd06709caed2f522ca3171c2ec7848bed6cc81142a6acb95ed5bea.json": "7723027f188e1be6f889f3e27e7a4801f03bfa471c03a571b818f6d42e2196eb",
     "reports/forge/technique-evidence/manifest.json": "bdcf5f9eda63f73d261ba789a795483129449d71c0d11e0d575e01d09279df4e",
-    "reports/forge/technique-inventory.json": "162458bf4a6e62f66b0d448affb954920076cf68c8f854a0c17aa5915eea82cf",
-    "reports/forge/technique-inventory.md": "35f7519474a3fa2aa39d73bd73bf5fbaf9884d24e260016b3d03ff7e7ed77b3f",
+    "reports/forge/technique-inventory.json": "007fe10d2fc2361c0f86543bf98be48eb46f1c11b67b8d0d5b92d16d00dd5f46",
+    "reports/forge/technique-inventory.md": "ecc69361903ab6b08e07726415f2522b15963e344f489e7050d5e153395a5b40",
     "reports/forge/technique-receipts/0000da2707494cd0b52441446fd56224.json": "f5303055750ce84c89750323d9568c3d18c9b75edcb1864fb5da70d0f0f7eada",
     "reports/forge/technique-receipts/00036eec052c4171a5fb2605ac861505.json": "05afcb362b92a23b41a4d7e6feeb788dabd18106bce4373020f2d5634864a766",
     "reports/forge/technique-receipts/0005f3b366c641ae99094f253e5bf962.json": "bb7054c2be19725601eb20f8397b7fe8e4d9d011c67b565039ad2b3795f23b6f",
@@ -9293,15 +9271,15 @@
   },
   "operational_lifecycle_digest": "ee3eb1cc91c1cdba0278456baeaa87c3facc28e5119542deef7ec2c3010d5850",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "258fb1e8449dbad4f834c1dad408038981935aaf87004787a1d86c863e5a82e2",
+    "reports/forge/EXPERIMENT_MEMORY.md": "7dbb569737a4b54efd4d92407c357afa4abdeacbf596ef9acab6024be4a6a130",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],
   "publication_record_count": 501,
   "qualification_refresh": {
-    "mode": "compatible_receipt_reducer",
+    "mode": "preserved_published_evidence",
     "note": "Publication recall freshness grants no qualification; original evidence availability is separate.",
-    "source_manifest_digest": null
+    "source_manifest_digest": "fb970335da17dc6be6aef04d80807b6fee54314a34b439702f32a3d238d6039a"
   },
   "record_count": 1291,
   "reducer_hashes": {

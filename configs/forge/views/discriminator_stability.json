@@ -509,7 +509,7 @@
         "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers.",
         "reason": "frontier",
         "schema": "forge_stretch_v1",
-        "summary": "Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1536] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1)."
+        "summary": "Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1152] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1)."
       },
       "task": "cap_3d_sparse_critic_revival"
     },

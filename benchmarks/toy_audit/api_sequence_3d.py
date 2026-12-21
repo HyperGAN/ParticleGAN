@@ -256,8 +256,9 @@ SPECS: dict[str, dict[str, Any]] = {
             "preserving low-cardinality int64[B,1] discrete conditioning."
         ),
         "target": (
-            "3D [B,16,16] conditional bimodal sequences Y|c = mu(c0,c1) +/- delta(c0,c1) + eps "
-            "(sigma=0.05) across Arm A high-cardinality int64[B,16] (V=32) and Arm B 4-class int64[B,1]."
+            "3D [B,16,16] unit-scale conditional bimodal sequences Y|c = mu(c0,c1) +/- delta(c0,c1) + eps "
+            "(||mu||=2.5, ||delta||=2.0, R_data=3.22, sigma=0.02) across Arm A high-cardinality int64[B,16] "
+            "(16 semantic classes x 32^14 unique prefixes, n_c=1 a.s.) and Arm B 4-class int64[B,1]."
         ),
         "execution_path": "public_components",
         "paired_arm_scope": "high_card_multitoken_vs_low_card_discrete_3d",
@@ -329,24 +330,24 @@ SPECS: dict[str, dict[str, Any]] = {
         "goal": (
             "Prevent permanent flat-critic collapse onto the constant background mean on sparse "
             "high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D "
-            "[B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, "
-            "coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, "
+            "[B,36,128] (4608D > 4096, {0,1}, coord_var=0.0078) and Arm B flat [B,1152] (L=16, V=72, "
+            "{-1,+1}, coord_var=0.055) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, "
             "cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01)."
         ),
         "target": (
-            "8-class discrete-conditioned sparse one-hot sequences (2 patterns/class) across "
-            "Arm A 3D [B,36,128] simplex_01 and Arm B flat [B,1536] simplex_pm1."
+            "4-class discrete-conditioned structured sparse one-hot sequences (2 patterns/class) across "
+            "Arm A 3D [B,36,128] simplex_01 (4608D > 4096) and Arm B flat [B,1152] simplex_pm1 (1152D > 1024)."
         ),
         "execution_path": "public_components",
-        "paired_arm_scope": "sparse_3d_4608d_01_and_flat_1536d_pm1_revival",
+        "paired_arm_scope": "sparse_3d_4608d_01_and_flat_1152d_pm1_revival",
         "resources": {"num_particles": 64, "z_dim": 8, "batch_size": 32},
         "prior": {"kind": "mog", "sigma": 0.20, "standardize": False},
         "model": {
-            "family": "sparse_onehot_seq_transformer_4608d_and_flat_1536d",
+            "family": "sparse_onehot_seq_transformer_4608d_and_flat_1152d",
             "s01_shape": [36, 128],
-            "pm1_shape": [16, 96],
-            "num_classes": 8,
-            "d_model": 64,
+            "pm1_shape": [16, 72],
+            "num_classes": 4,
+            "d_model": 96,
         },
         "steps": 1400,
         "eval_samples": 256,
@@ -374,13 +375,13 @@ SPECS: dict[str, dict[str, Any]] = {
         ),
         "execution_path": "public_components",
         "paired_arm_scope": "discrete_lowcard_multitoken_and_uncond_3d_settling",
-        "resources": {"num_particles": 64, "z_dim": 4, "batch_size": 32},
-        "prior": {"kind": "mog", "sigma": 0.10, "standardize": False},
+        "resources": {"num_particles": 512, "z_dim": 8, "batch_size": 64},
+        "prior": {"kind": "mog", "sigma": 0.40, "standardize": False},
         "model": {
-            "family": "cond_3d_conv1d_thermal_16x8",
+            "family": "cond_3d_mlp_thermal_16x8",
             "seq_len": 16,
             "feat_dim": 8,
-            "hidden_dim": 64,
+            "hidden_dim": 128,
             "num_classes": 4,
             "ctx_len": 8,
         },
@@ -407,7 +408,7 @@ SPECS: dict[str, dict[str, Any]] = {
             "a_d_forwards_per_step <= 8.5, cliff_d_forward_ratio <= 1.25)."
         ),
         "target": (
-            "Paired 4-class discrete-conditioned 3D sequences sharing identical L=48 d_model=64 "
+            "Paired unconditional 4-mode periodic 3D sequences (R_data=3.0) sharing identical L=48 d_model=64 "
             "attention FLOPs across Arm A [B,48,8] (384D <= 1024) and Arm B [B,48,24] (1152D > 1024)."
         ),
         "execution_path": "public_components",
@@ -422,7 +423,7 @@ SPECS: dict[str, dict[str, Any]] = {
             "d_model": 64,
             "n_heads": 4,
             "n_layers": 2,
-            "num_classes": 4,
+            "num_modes": 4,
         },
         "steps": 800,
         "eval_samples": 512,
@@ -1255,7 +1256,7 @@ class _RoPETransformerBlock(nn.Module):
 
 
 class _SeqTransformerGenerator(nn.Module):
-    """3D [B, L, D] sequence generator with optional discrete token prefix conditioning."""
+    """3D [B, L, D] sequence generator with per-position latent/ctx projection and 1D-RoPE blocks."""
 
     def __init__(
         self,
@@ -1276,41 +1277,56 @@ class _SeqTransformerGenerator(nn.Module):
         self.feat_dim = int(feat_dim)
         self.d_model = int(d_model)
         self.out_scale = float(out_scale)
-        self.z_proj = nn.Linear(int(z_dim), self.d_model)
+        self.seq_bottleneck = max(8, self.d_model // 4)
+        self.z_to_seq = nn.Sequential(
+            nn.Linear(int(z_dim), self.d_model),
+            nn.SiLU(),
+            nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck),
+        )
+        self.in_lift = nn.Linear(self.seq_bottleneck, self.d_model)
         self.pos_emb = nn.Parameter(torch.empty(1, self.seq_len, self.d_model))
         self.vocab_size = int(vocab_size)
         self.ctx_len = int(ctx_len)
         if self.vocab_size > 0:
             self.tok_emb = nn.Embedding(self.vocab_size, self.d_model)
             self.ctx_pos = nn.Parameter(torch.empty(1, max(1, self.ctx_len), self.d_model))
-            self.ctx_proj = nn.Linear(self.d_model, self.d_model)
+            self.ctx_mlp = nn.Sequential(
+                nn.Linear(self.d_model, self.d_model),
+                nn.SiLU(),
+                nn.Linear(self.d_model, self.d_model),
+                nn.SiLU(),
+            )
+            self.ctx_to_seq = nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck)
+            self.ctx_scale = nn.Linear(self.d_model, self.seq_len * self.seq_bottleneck)
         else:
             self.tok_emb = None
             self.register_parameter("ctx_pos", None)
-            self.ctx_proj = None
+            self.ctx_mlp = None
+            self.ctx_to_seq = None
+            self.ctx_scale = None
         self.blocks = nn.ModuleList([_RoPETransformerBlock(self.d_model, n_heads, use_norm=use_norm) for _ in range(n_layers)])
         self.out_head = nn.Linear(self.d_model, self.feat_dim)
 
     def forward(self, z: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         b = int(z.shape[0])
-        h = self.z_proj(z).unsqueeze(1).expand(b, self.seq_len, self.d_model) + self.pos_emb
-        if cond_ids is not None and self.tok_emb is not None and self.ctx_proj is not None:
+        h_seq = self.z_to_seq(z).reshape(b, self.seq_len, self.seq_bottleneck)
+        if cond_ids is not None and self.tok_emb is not None and self.ctx_to_seq is not None and self.ctx_mlp is not None and self.ctx_scale is not None:
             cid = cond_ids.long().reshape(b, -1)
             c_len = int(cid.shape[1])
             ce = self.tok_emb(cid) + self.ctx_pos[:, :c_len, :]
-            c_summary = self.ctx_proj(ce.mean(dim=1, keepdim=True))
-            # Preserve exact leading semantic tokens across sequence positions via additive broadcast.
-            if c_len >= 2:
-                c_lead = self.ctx_proj(ce[:, 0:1, :] + 0.5 * ce[:, 1:2, :])
-                c_summary = c_summary + c_lead
-            h = h + c_summary
+            c_vec = ce[:, 0, :] + (0.5 * ce[:, 1, :] if c_len >= 2 else 0.0) + 0.1 * ce.mean(dim=1)
+            c_h = self.ctx_mlp(c_vec)
+            scale = self.ctx_scale(c_h).reshape(b, self.seq_len, self.seq_bottleneck)
+            shift = self.ctx_to_seq(c_h).reshape(b, self.seq_len, self.seq_bottleneck)
+            h_seq = h_seq * (1.0 + scale) + shift
+        h = self.in_lift(h_seq) + self.pos_emb
         for blk in self.blocks:
             h = blk(h)
         return self.out_head(h) * self.out_scale
 
 
 class _SeqTransformerCritic(nn.Module):
-    """3D [B, L, D] sequence Transformer critic (supports zero-norm pure attention + discrete cond)."""
+    """Position-aware 3D [B, L, D] Transformer critic (zero-norm pure attention + projection cond)."""
 
     def __init__(
         self,
@@ -1330,36 +1346,52 @@ class _SeqTransformerCritic(nn.Module):
         self.feat_dim = int(feat_dim)
         self.d_model = int(d_model)
         self.in_scale = float(in_scale)
+        self.pool_dim = 8
         self.in_proj = nn.Linear(self.feat_dim, self.d_model)
+        self.pos_emb = nn.Parameter(torch.empty(1, self.seq_len, self.d_model))
         self.vocab_size = int(vocab_size)
         self.ctx_len = int(ctx_len)
         if self.vocab_size > 0:
             self.tok_emb = nn.Embedding(self.vocab_size, self.d_model)
             self.ctx_pos = nn.Parameter(torch.empty(1, max(1, self.ctx_len), self.d_model))
+            self.ctx_mlp = nn.Sequential(
+                nn.Linear(self.d_model, self.d_model),
+                nn.SiLU(),
+                nn.Linear(self.d_model, self.d_model),
+                nn.SiLU(),
+            )
             self.ctx_proj = nn.Linear(self.d_model, self.d_model)
+            self.cond_head = nn.Linear(self.d_model, self.seq_len * self.pool_dim)
         else:
             self.tok_emb = None
             self.register_parameter("ctx_pos", None)
+            self.ctx_mlp = None
             self.ctx_proj = None
+            self.cond_head = None
         self.blocks = nn.ModuleList([_RoPETransformerBlock(self.d_model, n_heads, use_norm=use_norm) for _ in range(n_layers)])
-        self.head = nn.Linear(self.d_model, 1)
+        self.pool_proj = nn.Linear(self.d_model, self.pool_dim)
+        self.head = nn.Linear(self.seq_len * self.pool_dim, 1)
 
     def forward(self, x: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         b = int(x.shape[0])
         x3 = x.reshape(b, self.seq_len, self.feat_dim) if x.ndim == 2 else x
-        h = self.in_proj(x3 * self.in_scale)
-        if cond_ids is not None and self.tok_emb is not None and self.ctx_proj is not None:
+        h = self.in_proj(x3 * self.in_scale) + self.pos_emb
+        c_h: torch.Tensor | None = None
+        if cond_ids is not None and self.tok_emb is not None and self.ctx_proj is not None and self.ctx_mlp is not None:
             cid = cond_ids.long().reshape(b, -1)
             c_len = int(cid.shape[1])
             ce = self.tok_emb(cid) + self.ctx_pos[:, :c_len, :]
-            c_summary = self.ctx_proj(ce.mean(dim=1, keepdim=True))
-            if c_len >= 2:
-                c_summary = c_summary + self.ctx_proj(ce[:, 0:1, :] + 0.5 * ce[:, 1:2, :])
-            h = h + c_summary
+            c_vec = ce[:, 0, :] + (0.5 * ce[:, 1, :] if c_len >= 2 else 0.0) + 0.1 * ce.mean(dim=1)
+            c_h = self.ctx_mlp(c_vec)
+            h = h + self.ctx_proj(c_h).unsqueeze(1)
         for blk in self.blocks:
             h = blk(h)
-        pooled = h.mean(dim=1)
-        return self.head(pooled)
+        feat_flat = self.pool_proj(h).reshape(b, self.seq_len * self.pool_dim)
+        out = self.head(feat_flat)
+        if c_h is not None and self.cond_head is not None:
+            proj_score = (self.cond_head(c_h) * feat_flat).sum(dim=-1, keepdim=True) / math.sqrt(float(self.seq_len * self.pool_dim))
+            out = out + proj_score
+        return out
 
 
 # ---------------------------------------------------------------------------
@@ -1474,13 +1506,16 @@ init.register(
 init.register(
     _SeqTransformerGenerator,
     lambda m: {
-        "pos_emb": init.Normal(0.0, 0.05),
-        **({"ctx_pos": init.Normal(0.0, 0.05)} if getattr(m, "ctx_pos", None) is not None else {}),
+        "pos_emb": init.Normal(0.0, 0.35),
+        **({"ctx_pos": init.Normal(0.0, 0.20)} if getattr(m, "ctx_pos", None) is not None else {}),
     },
 )
 init.register(
     _SeqTransformerCritic,
-    lambda m: ({"ctx_pos": init.Normal(0.0, 0.05)} if getattr(m, "ctx_pos", None) is not None else {}),
+    lambda m: {
+        "pos_emb": init.Normal(0.0, 0.25),
+        **({"ctx_pos": init.Normal(0.0, 0.20)} if getattr(m, "ctx_pos", None) is not None else {}),
+    },
 )
 for _iso_cls in (
     _Isomorphic3DConv1dGenerator,
@@ -1727,18 +1762,18 @@ class _BimodalDiscrete3DLaw:
         self.vocab_size = int(vocab_size)
         self.seq_len = 16
         self.feat_dim = 16
-        self.sigma = 0.05
+        self.sigma = 0.02
         g = torch.Generator(device="cpu").manual_seed(_seed_int(f"bimodal_law:{num_classes}:{ctx_len}", seed))
-        # Generate unit-RMS conditional templates mu(k) and orthogonal bimodal directions delta(k).
+        # Generate clean unit-scale conditional templates (||mu||_2 = 2.5) and orthogonal bimodal branches
+        # (||delta||_2 = 2.0, R_data = 3.22), decoupling F1 discrete diversity from F2 high-radius saturation.
         raw_mu = torch.randn((self.num_classes, self.seq_len, self.feat_dim), generator=g)
         raw_del = torch.randn((self.num_classes, self.seq_len, self.feat_dim), generator=g)
-        # Project delta orthogonal to mu per class and normalize both to RMS = 1.0 (delta amp = 0.85).
         mu_f = raw_mu.reshape(self.num_classes, -1)
-        mu_f = mu_f / mu_f.pow(2).mean(dim=1, keepdim=True).sqrt().clamp_min(1e-8)
+        mu_f = 2.5 * mu_f / mu_f.norm(dim=1, keepdim=True).clamp_min(1e-8)
         del_f = raw_del.reshape(self.num_classes, -1)
         proj = (del_f * mu_f).sum(dim=1, keepdim=True) / mu_f.pow(2).sum(dim=1, keepdim=True).clamp_min(1e-8)
         del_f = del_f - proj * mu_f
-        del_f = 0.85 * del_f / del_f.pow(2).mean(dim=1, keepdim=True).sqrt().clamp_min(1e-8)
+        del_f = 2.0 * del_f / del_f.norm(dim=1, keepdim=True).clamp_min(1e-8)
         self.mu = mu_f.reshape(self.num_classes, self.seq_len, self.feat_dim)
         self.delta = del_f.reshape(self.num_classes, self.seq_len, self.feat_dim)
 
@@ -1746,15 +1781,15 @@ class _BimodalDiscrete3DLaw:
         cid = cond_ids.long().reshape(cond_ids.shape[0], -1)
         if self.ctx_len == 1:
             return cid[:, 0] % self.num_classes
-        return ((cid[:, 0] % 8) * 8 + (cid[:, 1] % 8)) % self.num_classes
+        return ((cid[:, 0] % 4) * 4 + (cid[:, 1] % 4)) % self.num_classes
 
     def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
         if self.ctx_len == 1:
             cls = torch.randint(0, self.num_classes, (int(n),), generator=rng)
             cond = cls.unsqueeze(1).to(dtype=torch.int64)
         else:
-            c0 = torch.randint(0, 8, (int(n), 1), generator=rng, dtype=torch.int64)
-            c1 = torch.randint(0, 8, (int(n), 1), generator=rng, dtype=torch.int64)
+            c0 = torch.randint(0, 4, (int(n), 1), generator=rng, dtype=torch.int64)
+            c1 = torch.randint(0, 4, (int(n), 1), generator=rng, dtype=torch.int64)
             rest = torch.randint(0, self.vocab_size, (int(n), self.ctx_len - 2), generator=rng, dtype=torch.int64)
             cond = torch.cat((c0, c1, rest), dim=1)
             cls = self.class_of(cond)
@@ -1857,7 +1892,7 @@ class _DiscreteCondDiversity3DFixture:
         self.seed = int(seed)
         self.limit = int(limit)
         self.batch_size = int(spec["resources"]["batch_size"])
-        self.hc_law = _BimodalDiscrete3DLaw(num_classes=64, ctx_len=16, vocab_size=32, seed=seed)
+        self.hc_law = _BimodalDiscrete3DLaw(num_classes=16, ctx_len=16, vocab_size=32, seed=seed)
         self.lc_law = _BimodalDiscrete3DLaw(num_classes=4, ctx_len=1, vocab_size=4, seed=seed + 1)
 
         g_hc = _init_module(
@@ -2167,26 +2202,32 @@ class _TransformerMarginSat3DFixture:
 
 
 class _SparseOneHotSeqLaw:
-    """8-class sparse 1-hot sequence law ({0,1} or {-1,+1}, 2 valid patterns/class)."""
+    """4-class structured sparse 1-hot sequence law ({0,1} or {-1,+1}, 2 patterns/class)."""
 
-    def __init__(self, *, seq_len: int, vocab: int, pm1: bool, num_classes: int = 8, seed: int = DEFAULT_SEED) -> None:
+    def __init__(self, *, seq_len: int, vocab: int, pm1: bool, num_classes: int = 4, seed: int = DEFAULT_SEED) -> None:
         self.seq_len = int(seq_len)
         self.vocab = int(vocab)
         self.pm1 = bool(pm1)
         self.num_classes = int(num_classes)
-        g = torch.Generator(device="cpu").manual_seed(_seed_int(f"sparse_law:{seq_len}:{vocab}:{pm1}", seed))
-        # Build [num_classes, 2, seq_len] token ID patterns with distinct token subsets per class.
+        g = torch.Generator(device="cpu").manual_seed(_seed_int(f"sparse_law:{seq_len}:{vocab}:{pm1}:{num_classes}", seed))
+        # Build block-structured [num_classes, 2, seq_len] token patterns with disjoint class subsets
+        # so sparse 1-hot targets stay strictly high-D/ultra-sparse while expressible by compact Transformers.
+        n_blocks = 4 if self.seq_len <= 16 else 6
+        blk_len = max(1, self.seq_len // n_blocks)
         patterns = torch.zeros((self.num_classes, 2, self.seq_len), dtype=torch.long)
-        stride = max(1, self.vocab // self.num_classes)
+        stride = max(2, self.vocab // self.num_classes)
         for c in range(self.num_classes):
             base = (c * stride) % self.vocab
-            for b_idx in range(2):
-                offsets = torch.randint(0, max(2, stride), (self.seq_len,), generator=g)
-                shift = (b_idx * max(1, stride // 2))
-                patterns[c, b_idx] = (base + shift + offsets) % self.vocab
-        self.patterns = patterns  # [8, 2, L]
+            blk_toks_0 = (base + torch.randint(0, max(2, stride // 2), (n_blocks,), generator=g)) % self.vocab
+            blk_toks_1 = (base + max(1, stride // 2) + torch.randint(0, max(2, stride - stride // 2), (n_blocks,), generator=g)) % self.vocab
+            for bi in range(n_blocks):
+                lo = bi * blk_len
+                hi = self.seq_len if bi == n_blocks - 1 else min(self.seq_len, (bi + 1) * blk_len)
+                patterns[c, 0, lo:hi] = blk_toks_0[bi]
+                patterns[c, 1, lo:hi] = blk_toks_0[bi] if bi < (n_blocks // 2) else blk_toks_1[bi]
+        self.patterns = patterns  # [C, 2, L]
         oh = F.one_hot(patterns, num_classes=self.vocab).float()
-        self.targets = (2.0 * oh - 1.0) if self.pm1 else oh  # [8, 2, L, V]
+        self.targets = (2.0 * oh - 1.0) if self.pm1 else oh  # [C, 2, L, V]
 
     def sample(self, n: int, rng: torch.Generator, *, device: torch.device, flatten: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
         cls = torch.randint(0, self.num_classes, (int(n),), generator=rng)
@@ -2239,20 +2280,23 @@ class _FlatSparseGenerator(nn.Module):
 
 
 class _FlatSparseCritic(nn.Module):
-    def __init__(self, in_dim: int, num_classes: int = 8, hidden: int = 128) -> None:
+    def __init__(self, in_dim: int, num_classes: int = 4, hidden: int = 192) -> None:
         super().__init__()
+        self.hidden = int(hidden)
         self.emb = nn.Embedding(int(num_classes), 32)
-        self.net = nn.Sequential(
-            nn.Linear(int(in_dim) + 32, int(hidden)),
+        self.feat = nn.Sequential(
+            nn.Linear(int(in_dim) + 32, self.hidden),
             nn.SiLU(),
-            nn.Linear(int(hidden), int(hidden)),
+            nn.Linear(self.hidden, self.hidden),
             nn.SiLU(),
-            nn.Linear(int(hidden), 1),
         )
+        self.head = nn.Linear(self.hidden, 1)
+        self.cond_proj = nn.Linear(32, self.hidden)
 
     def forward(self, x: torch.Tensor, cond_ids: torch.Tensor) -> torch.Tensor:
         c = self.emb(cond_ids.long().reshape(-1))
-        return self.net(torch.cat((x.reshape(x.shape[0], -1), c), dim=-1))
+        h = self.feat(torch.cat((x.reshape(x.shape[0], -1), c), dim=-1))
+        return self.head(h) + (self.cond_proj(c) * h).sum(dim=-1, keepdim=True) / math.sqrt(float(self.hidden))
 
 
 def score_cap_3d_sparse_critic_revival(
@@ -2309,15 +2353,15 @@ class _SparseCriticRevival3DFixture:
         self.seed = int(seed)
         self.limit = int(limit)
         self.batch_size = int(spec["resources"]["batch_size"])
-        self.s01_law = _SparseOneHotSeqLaw(seq_len=36, vocab=128, pm1=False, num_classes=8, seed=seed)
-        self.pm1_law = _SparseOneHotSeqLaw(seq_len=16, vocab=96, pm1=True, num_classes=8, seed=seed + 1)
+        self.s01_law = _SparseOneHotSeqLaw(seq_len=36, vocab=128, pm1=False, num_classes=4, seed=seed)
+        self.pm1_law = _SparseOneHotSeqLaw(seq_len=16, vocab=72, pm1=True, num_classes=4, seed=seed + 1)
 
         g01 = _init_module(
-            _SeqTransformerGenerator(int(recipe.z_dim), 36, 128, d_model=64, n_heads=4, n_layers=2, vocab_size=8, ctx_len=1, use_norm=False),
+            _SeqTransformerGenerator(int(recipe.z_dim), 36, 128, d_model=96, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=False),
             device=device, seed=seed, tag="s01_G", components=components,
         )
         d01 = _init_module(
-            _SeqTransformerCritic(36, 128, d_model=64, n_heads=4, n_layers=2, vocab_size=8, ctx_len=1, use_norm=False),
+            _SeqTransformerCritic(36, 128, d_model=96, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=False),
             device=device, seed=seed, tag="s01_D", components=components,
         )
         self.s01_arm = _ComponentArm(
@@ -2326,11 +2370,11 @@ class _SparseCriticRevival3DFixture:
         )
 
         gpm = _init_module(
-            _FlatSparseGenerator(int(recipe.z_dim), 16 * 96, num_classes=8, hidden=128),
+            _FlatSparseGenerator(int(recipe.z_dim), 16 * 72, num_classes=4, hidden=192),
             device=device, seed=seed, tag="pm1_G", components=components,
         )
         dpm = _init_module(
-            _FlatSparseCritic(16 * 96, num_classes=8, hidden=128),
+            _FlatSparseCritic(16 * 72, num_classes=4, hidden=192),
             device=device, seed=seed, tag="pm1_D", components=components,
         )
         self.pm1_arm = _ComponentArm(
@@ -2487,7 +2531,7 @@ class _GaussianSeq128Law:
 
 
 class _Thermal3DGenerator(nn.Module):
-    def __init__(self, z_dim: int, seq_len: int = 16, feat_dim: int = 8, vocab_size: int = 0, hidden: int = 64) -> None:
+    def __init__(self, z_dim: int, seq_len: int = 16, feat_dim: int = 8, vocab_size: int = 0, hidden: int = 128) -> None:
         super().__init__()
         self.seq_len = int(seq_len)
         self.feat_dim = int(feat_dim)
@@ -2498,7 +2542,13 @@ class _Thermal3DGenerator(nn.Module):
             in_d += 16
         else:
             self.emb = None
-        self.fc = nn.Sequential(nn.Linear(in_d, int(hidden)), nn.SiLU(), nn.Linear(int(hidden), self.seq_len * self.feat_dim))
+        self.fc = nn.Sequential(
+            nn.Linear(in_d, int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), int(hidden)),
+            nn.SiLU(),
+            nn.Linear(int(hidden), self.seq_len * self.feat_dim),
+        )
 
     def forward(self, z: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         if cond_ids is not None and self.emb is not None:
@@ -2511,26 +2561,40 @@ class _Thermal3DGenerator(nn.Module):
 
 
 class _Thermal3DCritic(nn.Module):
-    def __init__(self, seq_len: int = 16, feat_dim: int = 8, vocab_size: int = 0, hidden: int = 64) -> None:
+    def __init__(self, seq_len: int = 16, feat_dim: int = 8, vocab_size: int = 0, hidden: int = 128) -> None:
         super().__init__()
         self.seq_len = int(seq_len)
         self.feat_dim = int(feat_dim)
         self.vocab_size = int(vocab_size)
+        self.hidden = int(hidden)
         in_d = self.seq_len * self.feat_dim
         if self.vocab_size > 0:
             self.emb = nn.Embedding(self.vocab_size, 16)
+            self.cond_proj = nn.Linear(16, self.hidden)
             in_d += 16
         else:
             self.emb = None
-        self.net = nn.Sequential(nn.Linear(in_d, int(hidden)), nn.SiLU(), nn.Linear(int(hidden), int(hidden)), nn.SiLU(), nn.Linear(int(hidden), 1))
+            self.cond_proj = None
+        self.feat = nn.Sequential(
+            nn.Linear(in_d, self.hidden),
+            nn.SiLU(),
+            nn.Linear(self.hidden, self.hidden),
+            nn.SiLU(),
+        )
+        self.head = nn.Linear(self.hidden, 1)
 
     def forward(self, x: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         xf = x.reshape(x.shape[0], -1)
+        c_vec: torch.Tensor | None = None
         if cond_ids is not None and self.emb is not None:
             cid = cond_ids.long().reshape(x.shape[0], -1)
             c_vec = self.emb(cid[:, 0]) + 0.1 * self.emb(cid).mean(dim=1)
             xf = torch.cat((xf, c_vec), dim=-1)
-        return self.net(xf)
+        h = self.feat(xf)
+        out = self.head(h)
+        if c_vec is not None and self.cond_proj is not None:
+            out = out + (self.cond_proj(c_vec) * h).sum(dim=-1, keepdim=True) / math.sqrt(float(self.hidden))
+        return out
 
 
 def _compute_late_settling(mean_hist: list[list[float]], jitter_hist: list[float], window: int = 50) -> tuple[float, float]:
@@ -2601,8 +2665,8 @@ class _DiscreteThermalSettling3DFixture:
         self.uc_law = _GaussianSeq128Law(mode="uncond", seed=seed + 2)
 
         def _make_arm(tag: str, vocab: int, is_primary: bool, row_sem: str) -> _ComponentArm:
-            gm = _init_module(_Thermal3DGenerator(int(recipe.z_dim), 16, 8, vocab_size=vocab, hidden=64), device=device, seed=seed, tag=f"{tag}_G", components=components)
-            dm = _init_module(_Thermal3DCritic(16, 8, vocab_size=vocab, hidden=64), device=device, seed=seed, tag=f"{tag}_D", components=components)
+            gm = _init_module(_Thermal3DGenerator(int(recipe.z_dim), 16, 8, vocab_size=vocab, hidden=128), device=device, seed=seed, tag=f"{tag}_G", components=components)
+            dm = _init_module(_Thermal3DCritic(16, 8, vocab_size=vocab, hidden=128), device=device, seed=seed, tag=f"{tag}_D", components=components)
             return _ComponentArm(
                 recipe=recipe, gen=gm, disc=dm, prior_spec=spec["prior"],
                 device=device, seed=seed, limit=limit, tag=tag, row_semantics=row_sem, components=components, is_primary=is_primary,
@@ -2616,11 +2680,11 @@ class _DiscreteThermalSettling3DFixture:
         self.aux_trainers: dict[str, Any] = {}
         self.aux_components: dict[str, _ComponentArm] = {"mt": self.mt_arm, "uc": self.uc_arm}
 
-        # Fixed read-only probes for consecutive-step output jitter & late mean drift.
+        # Fixed read-only 128-draw probes measuring late mean drift & consecutive-step jitter in the 4D signal subspace.
         prng = torch.Generator(device="cpu").manual_seed(_seed_int("t5_probe", seed))
-        self._probe_z = torch.randn((32, int(recipe.z_dim)), generator=prng).to(device)
-        _, self._probe_lc = self.lc_law.sample(32, prng, device=device)
-        _, self._probe_mt = self.mt_law.sample(32, prng, device=device)
+        self._probe_z = torch.randn((128, int(recipe.z_dim)), generator=prng).to(device)
+        _, self._probe_lc = self.lc_law.sample(128, prng, device=device)
+        _, self._probe_mt = self.mt_law.sample(128, prng, device=device)
         self._prev_out: dict[str, torch.Tensor | None] = {"lc": None, "mt": None, "uc": None}
         self._mean_hist: dict[str, list[list[float]]] = {"lc": [], "mt": [], "uc": []}
         self._jitter_hist: dict[str, list[float]] = {"lc": [], "mt": [], "uc": []}
@@ -2649,11 +2713,11 @@ class _DiscreteThermalSettling3DFixture:
                 self._mean_hist[key] = self._mean_hist[key][-64:]
             prev = self._prev_out[key]
             if prev is not None:
-                diff_rms = float((out.detach().cpu().float() - prev).pow(2).mean().sqrt().item())
+                diff_rms = float((proj - prev).pow(2).mean().sqrt().item())
                 self._jitter_hist[key].append(diff_rms)
                 if len(self._jitter_hist[key]) > 64:
                     self._jitter_hist[key] = self._jitter_hist[key][-64:]
-            self._prev_out[key] = out.detach().cpu().float().clone()
+            self._prev_out[key] = proj.clone()
         finally:
             arm.G.train(was_tr)
 
@@ -2745,12 +2809,13 @@ class _DiscreteThermalSettling3DFixture:
 
 
 class _Periodic4ModeSeqLaw:
-    """4-mode periodic 3D [B, 48, D] sequence law shared across D_A=8 (384D) and D_B=24 (1152D)."""
+    """Unconditional 4-mode periodic 3D [B, 48, D] sequence law (R_data=3.0) across D_A=8 (384D) and D_B=24 (1152D)."""
 
     def __init__(self, *, seq_len: int = 48, feat_dim: int = 8) -> None:
         self.seq_len = int(seq_len)
         self.feat_dim = int(feat_dim)
-        self.sigma = 0.08
+        self.target_radius = 3.0
+        self.sigma = 0.02
         t = torch.linspace(0.0, 2.0 * math.pi, self.seq_len, dtype=torch.float32).unsqueeze(1)
         ch = torch.linspace(0.0, math.pi, 8, dtype=torch.float32).unsqueeze(0)
         base_motifs = torch.stack([
@@ -2759,24 +2824,24 @@ class _Periodic4ModeSeqLaw:
             torch.sin(2.0 * t + 0.5 * ch),
             torch.cos(2.0 * t - 0.5 * ch),
         ], dim=0)  # [4, 48, 8]
-        # Normalize each motif to unit RMS over the 8 signal channels.
-        rms = base_motifs.pow(2).mean(dim=(1, 2), keepdim=True).sqrt().clamp_min(1e-8)
-        self.signal_motifs = base_motifs / rms  # [4, 48, 8]
+        # Normalize each motif to Euclidean norm R_data = 3.0 over the 8 signal channels.
+        norms = base_motifs.reshape(4, -1).norm(dim=1).view(4, 1, 1).clamp_min(1e-8)
+        self.signal_motifs = self.target_radius * base_motifs / norms  # [4, 48, 8]
 
-    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    def sample(self, n: int, rng: torch.Generator, *, device: torch.device) -> torch.Tensor:
         cls = torch.randint(0, 4, (int(n),), generator=rng)
         sig = self.signal_motifs[cls] + torch.randn((int(n), self.seq_len, 8), generator=rng) * self.sigma
         if self.feat_dim > 8:
-            nuis = torch.randn((int(n), self.seq_len, self.feat_dim - 8), generator=rng) * 0.05
+            nuis = torch.randn((int(n), self.seq_len, self.feat_dim - 8), generator=rng) * 0.01
             x = torch.cat((sig, nuis), dim=-1)
         else:
             x = sig
-        return x.to(device), cls.unsqueeze(1).to(device=device, dtype=torch.int64)
+        return x.to(device)
 
     def score(self, samples: torch.Tensor) -> dict[str, float]:
         sig = samples.detach().cpu().float()[:, :, :8].reshape(samples.shape[0], -1)
         m = self.signal_motifs.reshape(4, -1)
-        dists = torch.cdist(sig, m, p=2.0) / math.sqrt(float(self.seq_len * 8))
+        dists = torch.cdist(sig, m, p=2.0) / self.target_radius
         nn_d, nn_idx = dists.min(dim=1)
         hq_mask = nn_d <= 0.40
         seq_hq = float(hq_mask.float().mean().item())
@@ -2852,29 +2917,31 @@ class _SeqProbeEfficiency3DFixture:
         self.b_law = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=24)
 
         ga = _init_module(
-            _SeqTransformerGenerator(int(recipe.z_dim), 48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
+            _SeqTransformerGenerator(int(recipe.z_dim), 48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
             device=device, seed=seed, tag="pe_a_G", components=components,
         )
         da = _init_module(
-            _SeqTransformerCritic(48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
+            _SeqTransformerCritic(48, 8, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
             device=device, seed=seed, tag="pe_a_D", components=components,
         )
         self.a_arm = _ComponentArm(
             recipe=recipe, gen=ga, disc=da, prior_spec=spec["prior"],
-            device=device, seed=seed, limit=limit, tag="pe_a", components=components, is_primary=True, count_d_forwards=True,
+            device=device, seed=seed, limit=limit, tag="pe_a", row_semantics="independent",
+            components=components, is_primary=True, count_d_forwards=True,
         )
 
         gb = _init_module(
-            _SeqTransformerGenerator(int(recipe.z_dim), 48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
+            _SeqTransformerGenerator(int(recipe.z_dim), 48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
             device=device, seed=seed, tag="pe_b_G", components=components,
         )
         db = _init_module(
-            _SeqTransformerCritic(48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=4, ctx_len=1, use_norm=True),
+            _SeqTransformerCritic(48, 24, d_model=64, n_heads=4, n_layers=2, vocab_size=0, ctx_len=0, use_norm=True),
             device=device, seed=seed, tag="pe_b_D", components=components,
         )
         self.b_arm = _ComponentArm(
             recipe=recipe, gen=gb, disc=db, prior_spec=spec["prior"],
-            device=device, seed=seed, limit=limit, tag="pe_b", components=components, is_primary=False, count_d_forwards=True,
+            device=device, seed=seed, limit=limit, tag="pe_b", row_semantics="independent",
+            components=components, is_primary=False, count_d_forwards=True,
         )
 
         self.G, self.D, self.prior = self.a_arm.G, self.a_arm.D, self.a_arm.prior
@@ -2893,36 +2960,35 @@ class _SeqProbeEfficiency3DFixture:
         return self._batch_sequence_sha256
 
     def step(self) -> dict[str, Any]:
-        xa_d, ca_d = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xa_g, ca_g = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xb_d, cb_d = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
-        xb_g, cb_g = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xa_d = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xa_g = self.a_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xb_d = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
+        xb_g = self.b_law.sample(self.batch_size, self.data_rng, device=self.device)
         self._batch_sequence_sha256 = _chain_batch_hash(
-            self._batch_sequence_sha256, ca_d.detach().cpu().numpy().tobytes()
+            self._batch_sequence_sha256, xa_d.detach().cpu().numpy().tobytes()[:256]
         )
-        ua = self.a_arm.step(xa_d, ca_d, xa_g, ca_g, gen_fn=lambda z, c, tr: self.a_arm.call_gen(self.a_arm.G, z, c, in_training_step=tr))
-        ub = self.b_arm.step(xb_d, cb_d, xb_g, cb_g, gen_fn=lambda z, c, tr: self.b_arm.call_gen(self.b_arm.G, z, c, in_training_step=tr))
+        ua = self.a_arm.step(xa_d, None, xa_g, None, gen_fn=lambda z, _c, tr: self.a_arm.call_gen(self.a_arm.G, z, None, in_training_step=tr))
+        ub = self.b_arm.step(xb_d, None, xb_g, None, gen_fn=lambda z, _c, tr: self.b_arm.call_gen(self.b_arm.G, z, None, in_training_step=tr))
         return {"a": ua, "b": ub, "penalty_stats": ua.get("penalty_stats")}
 
     def observe(self, *, n: int, seed: int) -> dict[str, Any]:
         rng_ev = torch.Generator(device="cpu").manual_seed(_seed_int("t6_ev_ctx", seed))
         rza = torch.Generator(device=self.device).manual_seed(_seed_int("t6_za", seed))
         rzb = torch.Generator(device=self.device).manual_seed(_seed_int("t6_zb", seed))
-        xa_r, ca = self.a_law.sample(int(n), rng_ev, device=self.device)
-        _, cb = self.b_law.sample(int(n), rng_ev, device=self.device)
+        xa_r = self.a_law.sample(int(n), rng_ev, device=self.device)
         wa, wb = self.a_arm.G.training, self.b_arm.G.training
         self.a_arm.G.eval()
         self.b_arm.G.eval()
         try:
             with torch.no_grad():
-                ga = self.a_arm.G(_sample_prior_eval(self.a_arm.prior, int(n), rza), ca)
-                gb = self.b_arm.G(_sample_prior_eval(self.b_arm.prior, int(n), rzb), cb)
+                ga = self.a_arm.G(_sample_prior_eval(self.a_arm.prior, int(n), rza), None)
+                gb = self.b_arm.G(_sample_prior_eval(self.b_arm.prior, int(n), rzb), None)
                 shape_ok = (ga.ndim == 3 and tuple(ga.shape[1:]) == (48, 8) and gb.ndim == 3 and tuple(gb.shape[1:]) == (48, 24))
         finally:
             self.a_arm.G.train(wa)
             self.b_arm.G.train(wb)
         cos_ror, norm_ratio = _stateless_penalty_ror_fidelity(
-            self.a_arm.D, self.a_arm.penalty, xa_r[:8], ga[:8], ca[:8],
+            self.a_arm.D, self.a_arm.penalty, xa_r[:8], ga[:8], None,
             seed=_seed_int("t6_ror", seed), num_probes=12,
         )
         assert self.a_arm.d_fwd_counter is not None and self.b_arm.d_fwd_counter is not None
@@ -3250,7 +3316,7 @@ def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
     _rec("t1_parity_frozen_zero_fail", score_cap_3d_tensor_reshape_and_op_parity(torch.zeros_like(ora1), torch.zeros_like(ora1.reshape(512, 256)), law1, slope_3d=0.4, slope_2d=0.4, output_shape_ok=True, seed=seed), False)
 
     # 2. cap_3d_discrete_cond_diversity
-    hc_l = _BimodalDiscrete3DLaw(num_classes=64, ctx_len=16, vocab_size=32, seed=seed)
+    hc_l = _BimodalDiscrete3DLaw(num_classes=16, ctx_len=16, vocab_size=32, seed=seed)
     lc_l = _BimodalDiscrete3DLaw(num_classes=4, ctx_len=1, vocab_size=4, seed=seed + 1)
     _, hc_c = hc_l.sample(8, g, device=cpu)
     _, lc_c = lc_l.sample(8, g, device=cpu)
@@ -3278,12 +3344,12 @@ def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
     _rec("t3_margin_dead_critic_fail", score_cap_3d_transformer_margin_saturation(hr_s, ur_s, hr_l, ur_l, hr_obs=dead_obs, ur_obs=ok_obs, output_shape_ok=True), False)
 
     # 4. cap_3d_sparse_critic_revival
-    s01_l = _SparseOneHotSeqLaw(seq_len=36, vocab=128, pm1=False, num_classes=8, seed=seed)
-    pm1_l = _SparseOneHotSeqLaw(seq_len=16, vocab=96, pm1=True, num_classes=8, seed=seed + 1)
+    s01_l = _SparseOneHotSeqLaw(seq_len=36, vocab=128, pm1=False, num_classes=4, seed=seed)
+    pm1_l = _SparseOneHotSeqLaw(seq_len=16, vocab=72, pm1=True, num_classes=4, seed=seed + 1)
     s01_x, s01_c = s01_l.sample(64, g, device=cpu, flatten=False)
     pm1_x, pm1_c = pm1_l.sample(64, g, device=cpu, flatten=True)
     s01_bg = torch.full_like(s01_x, 1.0 / 128.0)
-    pm1_bg = torch.full_like(pm1_x, -1.0 + 2.0 / 96.0)
+    pm1_bg = torch.full_like(pm1_x, -1.0 + 2.0 / 72.0)
     _rec("t4_sparse_oracle_pass", score_cap_3d_sparse_critic_revival(s01_x, s01_c, s01_l, pm1_x, pm1_c, pm1_l, s01_slope=0.4, pm1_slope=0.4, output_shape_ok=True), True)
     _rec("t4_sparse_bg_mean_fail", score_cap_3d_sparse_critic_revival(s01_bg, s01_c, s01_l, pm1_bg, pm1_c, pm1_l, s01_slope=0.4, pm1_slope=0.4, output_shape_ok=True), False)
     _rec("t4_sparse_dead_critic_fail", score_cap_3d_sparse_critic_revival(s01_x, s01_c, s01_l, pm1_x, pm1_c, pm1_l, s01_slope=0.0, pm1_slope=0.4, output_shape_ok=True), False)
@@ -3303,8 +3369,8 @@ def oracle_controls(seed: int = DEFAULT_SEED) -> dict[str, dict[str, Any]]:
     # 6. cap_3d_seq_probe_efficiency
     pe_a = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=8)
     pe_b = _Periodic4ModeSeqLaw(seq_len=48, feat_dim=24)
-    xa, _ = pe_a.sample(256, g, device=cpu)
-    xb, _ = pe_b.sample(256, g, device=cpu)
+    xa = pe_a.sample(256, g, device=cpu)
+    xb = pe_b.sample(256, g, device=cpu)
     _rec("t6_probe_oracle_pass", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=1.0, a_d_fwds=8.0, b_d_fwds=8.0, output_shape_ok=True), True)
     _rec("t6_probe_cliff_slow_fail", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=1.0, a_d_fwds=20.0, b_d_fwds=8.0, output_shape_ok=True), False)
     _rec("t6_probe_scaled_100x_ad_fail", score_cap_3d_seq_probe_efficiency(xa, xb, pe_a, pe_b, a_ror_cos=0.97, a_ror_norm_ratio=100.0, a_d_fwds=8.0, b_d_fwds=8.0, output_shape_ok=True), False)

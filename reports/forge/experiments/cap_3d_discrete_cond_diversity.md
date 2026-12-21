@@ -22,7 +22,7 @@
 
 ## What This Experiment Tests
 
-Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 32^16 unique prefixes with 64 semantic classes determined by the leading tokens so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has two equal-mass antipodal modes mu(c) +/- delta(c) separated by 2*||delta||, so averaging collapses onto the midpoint and fails.
+Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 16 semantic classes x 32^14 unique prefixes so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has unit-scale antipodal modes mu(c) +/- delta(c) (||mu||=2.5, ||delta||=2.0, R_data=3.22, sigma=0.02) separated by 2*||delta||=4.0, decoupling discrete diversity from high-radius margin saturation so conditional averaging collapses onto the midpoint and fails.
 
 > [!NOTE]
 > **Protocol notes:** Public-API Tier-1 paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).

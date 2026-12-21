@@ -17,7 +17,7 @@
     "stateless-exact-ror-gradient-fidelity"
   ],
   "failure_mode": "Recipes with a discontinuous probe-count cliff at d_x <= 1024 (e.g., 4 or 8 fwAD probes below 1024D dropping abruptly to 2 above 1024D) waste 1.5x-2.5x excess critic forward work on attention-bound 384D 3D [B, 48, 8] Transformers (a_d_forwards_per_step > 8.5 or cliff_d_forward_ratio > 1.25), while naive shortcuts that zero out or mis-scale penalty gradients fail stateless exact-RoR cosine or Euler self-normalized gradient-magnitude checks.",
-  "intuition": "Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on a 4-mode periodic 3D Sequence Transformer: Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.",
+  "intuition": "Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on an unconditional 4-mode periodic 3D Sequence Transformer (R_data=3.0, decoupling probe efficiency from discrete conditioning): Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.",
   "isolation_metrics": {
     "minimize_per_step_compute_and_memory_overhead": [
       "a_modes",
@@ -33,7 +33,7 @@
     "law2_deriv",
     "law4_bn_conv"
   ],
-  "protocol_notes": "Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (1,000 updates across 2 synchronous public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous unconditional public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_3d_seq_probe_efficiency",
   "title": "Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency"

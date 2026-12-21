@@ -22,10 +22,10 @@
 
 ## What This Experiment Tests
 
-Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on a 4-mode periodic 3D Sequence Transformer: Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.
+Paired below-vs-above-1024D compute-efficiency and exact-AD fidelity probe on an unconditional 4-mode periodic 3D Sequence Transformer (R_data=3.0, decoupling probe efficiency from discrete conditioning): Arm A operates at [B=64, L=48, D=8] (384D <= 1024) and Arm B at [B=64, L=48, D=24] (1152D > 1024) on the same 8 signal channels. A gaming-proof batch-normalized forward counter (sum(call_batch_size)/B_step) catches probe cliffs even if calls are concatenated, while a stateless exact-RoR audit on detached live weights verifies faithful penalty gradient direction and magnitude.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (1,000 updates across 2 synchronous public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-2 stretch probe-efficiency & exact-RoR fidelity probe (800 updates across 2 synchronous unconditional public_components arms, B=64, P=64, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -86,7 +86,7 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `d_model=64, dim_a=8, dim_b=24, family=paired_rope_seq_transformer_48x8_vs_48x24, n_heads=4, n_layers=2, num_classes=4, seq_len=48` |
+| Architecture | `d_model=64, dim_a=8, dim_b=24, family=paired_rope_seq_transformer_48x8_vs_48x24, n_heads=4, n_layers=2, num_modes=4, seq_len=48` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
 | Assigned Views | `discriminator_stability` (T2 stretch), `sequence_3d_coverage_rev28` (T1 diagnostic) |
 

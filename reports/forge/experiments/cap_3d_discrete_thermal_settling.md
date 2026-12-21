@@ -17,15 +17,15 @@
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
 | **Fixed Full-Suite Denominator** | Yes (84-test active runnable denominator) |
 | **Adapter / Domain** | `sequence_3d` / `cap_3d_discrete_thermal_settling` |
-| **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
+| **Prior** | `mog` (sigma=`0.4`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
 
 ## What This Experiment Tests
 
-Three-arm equilibrium-settling invariance probe on low-rank correlated 3D [B, 16, 8] (128D > 64) Gaussian sequences: Arm A (4-class int64[B, 1] discrete), Arm B (high-cardinality int64[B, 8] multi-token discrete), and Arm C (unconditional control). All three share identical target residual covariance and fixed read-only probe tracking of late 50-step mean drift and consecutive-step RMS jitter, verifying both distribution accuracy and conditioning-invariant late settling.
+Three-arm equilibrium-settling invariance probe on low-rank correlated 4D-in-128D 3D [B, 16, 8] (128D > 64) Gaussian sequences: Arm A (4-class int64[B, 1] discrete), Arm B (high-cardinality int64[B, 8] multi-token discrete), and Arm C (unconditional control). All three share identical target residual covariance and fixed 128-draw read-only probe tracking of late 50-step mean drift and consecutive-step RMS jitter in the 4D signal subspace, verifying both distribution accuracy and conditioning-invariant late settling.
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-2 stretch three-arm discrete thermal settling probe (1,400 updates across 3 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-2 stretch three-arm discrete thermal settling probe (1,200 updates across 3 synchronous public_components arms, B=64, P=512, z_dim=8, MoG prior sigma=0.40, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -65,7 +65,7 @@ Recipes that gate off thermal/equilibrium settling whenever discrete conditionin
 
 ```mermaid
 flowchart LR
-    P["Prior: mog (sigma=0.1, P=64, z=4)"] --> G["Generator G(z)"]
+    P["Prior: mog (sigma=0.4, P=512, z=8)"] --> G["Generator G(z)"]
     G --> D["Critic D(x)"]
     D --> Gate["Gate: cap_3d_discrete_thermal_settling (1200 steps, 3 sustained)"]
 ```
@@ -77,14 +77,14 @@ flowchart LR
 | Contract Field | Declared Value |
 | --- | --- |
 | Initializer | `deterministic_orthogonal` |
-| Prior | `mog` (sigma=`0.1`, standardize=`False`) |
+| Prior | `mog` (sigma=`0.4`, standardize=`False`) |
 | Update Budget | `1200` steps |
-| Batch Size | `32` |
-| Particles / Latent Dim | `P=64` / `z_dim=4` |
+| Batch Size | `64` |
+| Particles / Latent Dim | `P=512` / `z_dim=8` |
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `ctx_len=8, family=cond_3d_conv1d_thermal_16x8, feat_dim=8, hidden_dim=64, num_classes=4, seq_len=16` |
+| Architecture | `ctx_len=8, family=cond_3d_mlp_thermal_16x8, feat_dim=8, hidden_dim=128, num_classes=4, seq_len=16` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
 | Assigned Views | `discriminator_stability` (T2 stretch), `sequence_3d_coverage_rev28` (T1 diagnostic) |
 
