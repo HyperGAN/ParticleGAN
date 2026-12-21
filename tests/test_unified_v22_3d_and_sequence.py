@@ -1,0 +1,796 @@
+"""CPU contract, invariance, semantic-control, and continuation tests for unified_v22 (3D tensors & F1-F5)."""
+from __future__ import annotations
+
+import ast
+import copy
+import math
+from pathlib import Path
+import subprocess
+
+import pytest
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+import particlegan
+from particlegan import (
+    DEFAULT_RECIPE,
+    GANTrainer,
+    MoGParticlePrior,
+    UnifiedV22CriticPenalty,
+    UnifiedV22GANLoss,
+    UnifiedV22Optimizer,
+    UnifiedV22PriorRegularizer,
+    UnifiedV22StepRecord,
+    bind_formulation_records,
+    get_recipe,
+    init,
+)
+from particlegan._unified_v22 import (
+    UnifiedV22CondFiberBank,
+    _compute_critic_cap,
+    _is_2d_image_spatial,
+    collect_conv1d_layouts,
+    collect_conv_layouts,
+)
+from particlegan._unified_v22.critic import _UnifiedV22ObserverStepRecord
+from experiments.forge.clockfree import source_audit
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+class _CompactRoPETransformerCritic(nn.Module):
+    """Zero-norm 1D-RoPE Sequence Transformer critic (0 Conv2d, 0 norms, native [B, L, D] or flat [B, D])."""
+
+    def __init__(self, seq_len: int, feat_dim: int, d_model: int = 64, n_heads: int = 4, vocab: int = 32):
+        super().__init__()
+        self.seq_len = int(seq_len)
+        self.feat_dim = int(feat_dim)
+        self.d_model = int(d_model)
+        self.n_heads = int(n_heads)
+        self.head_dim = d_model // n_heads
+        self.in_proj = nn.Linear(feat_dim, d_model)
+        self.ctx_emb = nn.Embedding(vocab, d_model)
+        self.qkv = nn.Linear(d_model, 3 * d_model, bias=False)
+        self.out_proj = nn.Linear(d_model, d_model)
+        self.head = nn.Linear(d_model, 1)
+
+    def _apply_rope(self, x: torch.Tensor) -> torch.Tensor:
+        # x: [B, H, L, Dh]
+        seq_l = x.shape[2]
+        half = self.head_dim // 2
+        pos = torch.arange(seq_l, device=x.device, dtype=x.dtype).unsqueeze(1)
+        freq = torch.exp(
+            -math.log(10000.0) * torch.arange(half, device=x.device, dtype=x.dtype) / max(1, half)
+        ).unsqueeze(0)
+        ang = pos * freq
+        cos = ang.cos()[None, None, :, :]
+        sin = ang.sin()[None, None, :, :]
+        x0, x1 = x[..., :half], x[..., half : 2 * half]
+        return torch.cat((x0 * cos - x1 * sin, x0 * sin + x1 * cos), dim=-1)
+
+    def forward(self, x: torch.Tensor, ctx: torch.Tensor | None = None) -> torch.Tensor:
+        b = x.shape[0]
+        if x.ndim == 2:
+            x = x.view(b, self.seq_len, self.feat_dim)
+        h = self.in_proj(x)
+        if ctx is not None:
+            c_emb = self.ctx_emb(ctx.long().clamp(0, self.ctx_emb.num_embeddings - 1)).mean(dim=1, keepdim=True)
+            h = h + c_emb
+        qkv = self.qkv(h).view(b, self.seq_len, 3, self.n_heads, self.head_dim)
+        q = self._apply_rope(qkv[:, :, 0].transpose(1, 2))
+        k = self._apply_rope(qkv[:, :, 1].transpose(1, 2))
+        v = qkv[:, :, 2].transpose(1, 2)
+        attn = F.scaled_dot_product_attention(q, k, v)
+        h = h + self.out_proj(attn.transpose(1, 2).reshape(b, self.seq_len, self.d_model))
+        return self.head(F.silu(h).mean(dim=1)).squeeze(-1)
+
+
+class _LinearOrthogonalCritic(nn.Module):
+    """Exact linear critic D(x, ctx) = <w, x> + <e(ctx), 1> whose x-gradient is constant w."""
+
+    def __init__(self, w: torch.Tensor, vocab: int = 256):
+        super().__init__()
+        self.w = nn.Parameter(w.detach().clone().float())
+        self.emb = nn.Embedding(vocab, 1)
+
+    def forward(self, x: torch.Tensor, ctx: torch.Tensor) -> torch.Tensor:
+        xf = x.reshape(x.shape[0], -1)
+        c_term = self.emb(ctx.long().clamp(0, self.emb.num_embeddings - 1)).mean(dim=1).squeeze(-1)
+        return (xf * self.w.unsqueeze(0)).sum(dim=-1) + c_term
+
+
+class _Isomorphic3DConv1dNet(nn.Module):
+    """3D [B, 16, 16] Conv1d(k=1) + RMSNorm + SiLU network (isomorphic to _Isomorphic2DLinearNet)."""
+
+    def __init__(self, seq_len: int = 16, ch: int = 16, hidden: int = 24, out_scalar: bool = False):
+        super().__init__()
+        self.seq_len = seq_len
+        self.ch = ch
+        self.out_scalar = out_scalar
+        self.c1 = nn.Conv1d(ch, hidden, kernel_size=1)
+        self.n1 = nn.RMSNorm(hidden)
+        self.c2 = nn.Conv1d(hidden, ch, kernel_size=1)
+        self.readout = nn.Linear(seq_len * ch, 1) if out_scalar else None
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # Input/output: [B, L, C]; apply Conv1d(k=1) along C by transposing (1, 2).
+        h = self.c1(x.transpose(1, 2)).transpose(1, 2)
+        h = F.silu(self.n1(h))
+        y = self.c2(h.transpose(1, 2)).transpose(1, 2)
+        if self.readout is not None:
+            return self.readout(y.reshape(x.shape[0], -1)).squeeze(-1)
+        return y
+
+
+class _Isomorphic2DLinearNet(nn.Module):
+    """Flat [B, 256] Linear + RMSNorm + SiLU twin isomorphic to _Isomorphic3DConv1dNet."""
+
+    def __init__(self, seq_len: int = 16, ch: int = 16, hidden: int = 24, out_scalar: bool = False):
+        super().__init__()
+        self.seq_len = seq_len
+        self.ch = ch
+        self.out_scalar = out_scalar
+        self.l1 = nn.Linear(ch, hidden)
+        self.n1 = nn.RMSNorm(hidden)
+        self.l2 = nn.Linear(hidden, ch)
+        self.readout = nn.Linear(seq_len * ch, 1) if out_scalar else None
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        b = x.shape[0]
+        h = self.l1(x.view(b, self.seq_len, self.ch))
+        h = F.silu(self.n1(h))
+        y = self.l2(h).reshape(b, self.seq_len * self.ch)
+        if self.readout is not None:
+            return self.readout(y).squeeze(-1)
+        return y
+
+
+def _sync_isomorphic_weights(net3d: _Isomorphic3DConv1dNet, net2d: _Isomorphic2DLinearNet) -> None:
+    with torch.no_grad():
+        net2d.l1.weight.copy_(net3d.c1.weight.squeeze(-1))
+        net2d.l1.bias.copy_(net3d.c1.bias)
+        net2d.n1.weight.copy_(net3d.n1.weight)
+        net2d.l2.weight.copy_(net3d.c2.weight.squeeze(-1))
+        net2d.l2.bias.copy_(net3d.c2.bias)
+        if net3d.readout is not None and net2d.readout is not None:
+            net2d.readout.weight.copy_(net3d.readout.weight)
+            net2d.readout.bias.copy_(net3d.readout.bias)
+
+
+def test_v22_isolation_clockfree_and_zero_forbidden_ops():
+    assert DEFAULT_RECIPE == "unified_v21"
+    recipe = get_recipe("unified_v22")
+    assert recipe.critic_formulation == "unified_v22"
+    assert recipe.optimizer_family == "unified_v22_equil"
+    assert recipe.prior_regularizer == "unified_v22"
+    assert recipe.rhbi_self_coupling == "feydy_atomic_v22"
+
+    # Clock-free audit clean and covers all 11 particlegan/_unified_v22/*.py files
+    audit = source_audit(recipe.to_dict(), {})
+    assert audit["unexplained_clock_dependencies"] == [], f"clockfree audit failed: {audit}"
+    v22_dir = REPO_ROOT / "particlegan" / "_unified_v22"
+    py_files = sorted(v22_dir.glob("*.py"))
+    assert len(py_files) == 11
+    for path in py_files:
+        rel = f"particlegan/_unified_v22/{path.name}"
+        assert rel in audit["source_sha256"], f"missing from clockfree source_audit: {rel}"
+
+    # Zero forbidden autograd.grad / svd / eigh / pinv calls in particlegan/_unified_v22/
+    forbidden_attrs = {"svd", "svdvals", "eigh", "eigvalsh", "pinv"}
+    for path in py_files:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr in forbidden_attrs:
+                    raise AssertionError(f"forbidden op {node.func.attr} in {path.name}:{node.lineno}")
+                if node.func.attr == "grad" and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "autograd":
+                    raise AssertionError(f"forbidden autograd.grad in {path.name}:{node.lineno}")
+
+    # Byte-identity of _unified_v21 and _unified_v20 against origin/develop when git is available
+    res = subprocess.run(
+        ["git", "diff", "--name-only", "origin/develop", "--", "particlegan/_unified_v21", "particlegan/_unified_v20"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode == 0:
+        assert res.stdout.strip() == "", f"legacy unified packages modified: {res.stdout}"
+
+
+def test_f1_discrete_multitoken_routing_and_cond_ot_weight_zero():
+    torch.manual_seed(0)
+    b, seq_len, feat_d = 16, 16, 16
+    dim = seq_len * feat_d  # 256 <= 1024
+
+    # Construct real & fake with critic weight w strictly orthogonal to every row diff_flat[i] = fake[i] - real[i]
+    real = torch.randn(b, seq_len, feat_d)
+    fake_base = torch.randn(b, seq_len, feat_d)
+    diff_flat = (fake_base - real).reshape(b, dim)
+    q_basis, _ = torch.linalg.qr(diff_flat.T)  # [dim, b] orthonormal basis for span(diff_flat)
+    w = torch.randn(dim)
+    w = w - q_basis @ (q_basis.T @ w)
+    w = w / w.norm()
+
+    # 1. High-cardinality multi-token context_ids: int64[B, 128] (genuinely unique rows -> mask_xx_offdiag == 0)
+    ctx_hc = torch.randint(0, 256, (b, 128), dtype=torch.long)
+    ctx_hc[:, 0] = torch.arange(b, dtype=torch.long)
+    D_hc = _LinearOrthogonalCritic(w, vocab=256)
+    recipe_hc = get_recipe("unified_v22", batch_size=b)
+    g_dummy = nn.Linear(4, dim)
+    prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.1)
+    _, opt_d = recipe_hc.make_optimizers(g_dummy, D_hc, prior)
+    loss_fn = recipe_hc.make_loss()
+    assert isinstance(loss_fn, UnifiedV22GANLoss)
+    bind_formulation_records(recipe_hc, opt_d, loss_fn)
+
+    # d_loss must apply exact 0.50 paired relativistic blend
+    d_real_s = D_hc(real, ctx_hc)
+    d_fake_s = D_hc(fake_base.detach(), ctx_hc)
+    d_loss_val = loss_fn.d_loss(d_real_s, d_fake_s)
+    base_d = F.softplus(-d_real_s).mean() + F.softplus(d_fake_s).mean()
+    pair_d = F.softplus(d_fake_s - d_real_s).mean()
+    expected_d = 0.5 * base_d + 0.5 * pair_d
+    assert torch.allclose(d_loss_val, expected_d, atol=1e-5), f"d_loss={d_loss_val} vs expected={expected_d}"
+
+    # g_loss must NOT hijack into 1-to-1 regression fake -> real; EVERY sample i must align with -grad_x D (= -w)
+    fake_req = fake_base.clone().requires_grad_(True)
+    d_f = D_hc(fake_req, ctx_hc)
+    d_r = D_hc(real, ctx_hc)
+    g_loss_val = loss_fn.g_loss(d_f, d_r)
+    g_loss_val.backward()
+    g_grad = fake_req.grad.reshape(b, dim)
+    neg_d_grad = (-w).unsqueeze(0).expand(b, dim)
+    per_row_cos = F.cosine_similarity(g_grad, neg_d_grad, dim=-1)
+    cos_regress = F.cosine_similarity(g_grad.reshape(-1), diff_flat.reshape(-1), dim=0).item()
+    assert float(per_row_cos.min().item()) > 0.9999, f"Expected pure critic direction per row on high-card discrete cond, got min={per_row_cos.min().item()}"
+    assert abs(cos_regress) < 1e-4, f"Regression hijack detected: cos(g_grad, fake-real)={cos_regress}"
+
+    # Semantic control: verify unified_v21 DID suffer the 1-to-1 regression hijack on these exact inputs
+    D_v21 = _LinearOrthogonalCritic(w, vocab=256)
+    recipe_v21 = get_recipe("unified_v21", batch_size=b)
+    _, opt_d_v21 = recipe_v21.make_optimizers(g_dummy, D_v21, prior)
+    loss_v21 = recipe_v21.make_loss()
+    bind_formulation_records(recipe_v21, opt_d_v21, loss_v21)
+    fake_v21 = fake_base.clone().requires_grad_(True)
+    loss_v21.g_loss(D_v21(fake_v21, ctx_hc), D_v21(real, ctx_hc)).backward()
+    cos_regress_v21 = F.cosine_similarity(fake_v21.grad.reshape(-1), diff_flat.reshape(-1), dim=0).item()
+    assert cos_regress_v21 > 0.90, f"Semantic control failed: expected v21 hijack > 0.90, got {cos_regress_v21}"
+
+    # 2. Low-cardinality K=4 discrete cond with rhbi_cond_ot_weight=0.0 MUST also respect cond_ot_weight=0.0!
+    ctx_lc = (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)
+    D_zero = _LinearOrthogonalCritic(w, vocab=16)
+    recipe_zero = get_recipe("unified_v22", batch_size=b, rhbi_cond_ot_weight=0.0)
+    _, opt_d_z = recipe_zero.make_optimizers(g_dummy, D_zero, prior)
+    loss_zero = recipe_zero.make_loss()
+    bind_formulation_records(recipe_zero, opt_d_z, loss_zero)
+    fake_z = fake_base.clone().requires_grad_(True)
+    g_loss_z = loss_zero.g_loss(D_zero(fake_z, ctx_lc), D_zero(real, ctx_lc))
+    g_loss_z.backward()
+    per_row_cos_z = F.cosine_similarity(fake_z.grad.reshape(b, dim), neg_d_grad, dim=-1)
+    assert float(per_row_cos_z.min().item()) > 0.9999, f"cond_ot_weight=0.0 ignored on discrete cond: min_cos={per_row_cos_z.min().item()}"
+
+    # 3. Low-cardinality K=4 with default cond_ot_weight=1.5 MUST still exercise non-degenerate intra-class t1c!
+    D_lc = _LinearOrthogonalCritic(w, vocab=16)
+    recipe_lc = get_recipe("unified_v22", batch_size=b)
+    _, opt_d_lc = recipe_lc.make_optimizers(g_dummy, D_lc, prior)
+    loss_lc = recipe_lc.make_loss()
+    bind_formulation_records(recipe_lc, opt_d_lc, loss_lc)
+    fake_lc = fake_base.clone().requires_grad_(True)
+    g_loss_lc = loss_lc.g_loss(D_lc(fake_lc, ctx_lc), D_lc(real, ctx_lc))
+    g_loss_lc.backward()
+    per_row_cos_lc = F.cosine_similarity(fake_lc.grad.reshape(b, dim), neg_d_grad, dim=-1)
+    assert float(per_row_cos_lc.min().item()) < 0.99, "Low-cardinality K=4 discrete conditioning unexpectedly bypassed intra-class t1c"
+
+
+def test_f2_scale_equivariant_saturation_and_critic_cap():
+    # 1. _compute_critic_cap architecture checks
+    mlp = nn.Sequential(nn.Linear(64, 128), nn.LayerNorm(128), nn.SiLU(), nn.Linear(128, 1))
+    assert _compute_critic_cap(mlp) == 0.0
+
+    narrow_vit = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=32, n_heads=4)
+    assert _compute_critic_cap(narrow_vit) == 0.0
+
+    wide_tf = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=128, n_heads=4)
+    assert _compute_critic_cap(wide_tf) == pytest.approx(1.0)
+
+    mid_tf = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=64, n_heads=4)
+    assert 0.0 < _compute_critic_cap(mid_tf) < 1.0
+
+    conv1d_wide = nn.Sequential(nn.Conv1d(128, 128, kernel_size=3, padding=1), nn.SiLU(), nn.Conv1d(128, 1, kernel_size=1))
+    assert _compute_critic_cap(conv1d_wide) == pytest.approx(1.0)
+
+    # 2a. Scale equivariance with default reg_kappa=1.0 across 1x..1e4x (where r_bar <= 0.74 < 0.85 so lam_cap == 0)
+    recipe = get_recipe("unified_v22")
+    energies_def = []
+    for scale in (1.0, 10.0, 1e4):
+        rec = _UnifiedV22ObserverStepRecord()
+        rec.ema_data_scale = 23.35 * scale
+        rec.ema_margin = 5.0
+        rec.margin_initialized = True
+        r_bar = 0.74 / scale  # constant L_span = 0.74 * 23.35 = 17.28
+        rec.ema_grad_sq = r_bar * r_bar
+        rec.grad_sq_initialized = True
+
+        opt_d_stub = recipe.make_critic_optimizer(nn.Linear(4, 1))
+        opt_d_stub.record = rec
+        pen = UnifiedV22CriticPenalty(recipe, opt_d_stub)
+        s_batch = torch.tensor(r_bar * r_bar, dtype=torch.float32)
+        lam_eff = pen.regularizer._compute_zero_jensen_hill_lambda(
+            s_batch, img_floor=0.0, coord_var=None, dim_data=545
+        )
+        energies_def.append(float(lam_eff.item()) * (r_bar * r_bar))
+    assert energies_def[0] > 0.30, f"Expected active saturation energy on 545D margin=5.0, got {energies_def[0]}"
+    assert math.isclose(energies_def[0], energies_def[1], rel_tol=1e-5, abs_tol=1e-6), f"Scale mismatch 1 vs 10: {energies_def}"
+    assert math.isclose(energies_def[0], energies_def[2], rel_tol=1e-5, abs_tol=1e-6), f"Scale mismatch 1 vs 1e4: {energies_def}"
+
+    # 2b. Full 1e8x span (1e-4 .. 1e4) when reg_kappa co-scales (1/scale) so Euclidean lam_cap == 0 identically
+    energies_wide = []
+    for scale in (1e-4, 1.0, 1e4):
+        rec_s = get_recipe("unified_v22", reg_kappa=1.0 / scale)
+        rec = _UnifiedV22ObserverStepRecord()
+        rec.ema_data_scale = 23.35 * scale
+        rec.ema_margin = 5.0
+        rec.margin_initialized = True
+        r_bar = 0.74 / scale
+        rec.ema_grad_sq = r_bar * r_bar
+        rec.grad_sq_initialized = True
+        opt_d_s = rec_s.make_critic_optimizer(nn.Linear(4, 1))
+        opt_d_s.record = rec
+        pen_s = UnifiedV22CriticPenalty(rec_s, opt_d_s)
+        lam_s = pen_s.regularizer._compute_zero_jensen_hill_lambda(
+            torch.tensor(r_bar * r_bar, dtype=torch.float32), img_floor=0.0, coord_var=None, dim_data=545
+        )
+        energies_wide.append(float(lam_s.item()) * (r_bar * r_bar))
+    assert math.isclose(energies_wide[0], energies_wide[1], rel_tol=1e-5, abs_tol=1e-6), f"1e-4 vs 1 mismatch: {energies_wide}"
+    assert math.isclose(energies_wide[2], energies_wide[1], rel_tol=1e-5, abs_tol=1e-6), f"1e4 vs 1 mismatch: {energies_wide}"
+
+    # 3. Zero over-damping at low-margin warmup (ema_margin <= 2.5 and L_span <= 5.1)
+    rec_warm = _UnifiedV22ObserverStepRecord()
+    rec_warm.ema_data_scale = 23.35
+    rec_warm.ema_margin = 1.5
+    rec_warm.margin_initialized = True
+    rec_warm.ema_grad_sq = 0.15 * 0.15  # L_span = 3.50 < 5.1
+    rec_warm.grad_sq_initialized = True
+    opt_warm = recipe.make_critic_optimizer(nn.Linear(4, 1))
+    opt_warm.record = rec_warm
+    pen_warm = UnifiedV22CriticPenalty(recipe, opt_warm)
+    lam_warm = pen_warm.regularizer._compute_zero_jensen_hill_lambda(
+        torch.tensor(0.15 * 0.15), img_floor=0.0, coord_var=None, dim_data=545
+    )
+    assert float(lam_warm.item()) == 0.0, f"Warmup over-damping detected: lam={lam_warm.item()}"
+
+    # 4. Zero bias on stateless uninitialized mixed-AD call (grad_sq_initialized == False)
+    rec_stateless = _UnifiedV22ObserverStepRecord()
+    rec_stateless.ema_data_scale = 23.35
+    rec_stateless.ema_margin = 10.0
+    rec_stateless.margin_initialized = True
+    rec_stateless.grad_sq_initialized = False
+    opt_sl = recipe.make_critic_optimizer(nn.Linear(4, 1))
+    opt_sl.record = rec_stateless
+    pen_sl = UnifiedV22CriticPenalty(recipe, opt_sl)
+    lam_sl = pen_sl.regularizer._compute_zero_jensen_hill_lambda(
+        torch.tensor(0.50), img_floor=0.0, coord_var=None, dim_data=545, seed_on_uninit=False
+    )
+    assert float(lam_sl.item()) == 0.0
+
+    # 5. w_out stays strictly positive even when lam_sat >> 1.0 (e.g. s=1e4)
+    rec_big = _UnifiedV22ObserverStepRecord()
+    rec_big.ema_data_scale = 2e4
+    rec_big.ema_margin = 6.0
+    rec_big.margin_initialized = True
+    rec_big.ema_grad_sq = (5e-4) ** 2  # L_span = 10.0 -> lam_sat >> 1
+    rec_big.grad_sq_initialized = True
+    opt_big = recipe.make_critic_optimizer(nn.Linear(4, 1))
+    opt_big.record = rec_big
+    pen_big = UnifiedV22CriticPenalty(recipe, opt_big)
+    x_r = torch.randn(8, 32) * 2e4
+    d_r = torch.zeros(8, 1)
+    d_f = torch.zeros(8, 1)
+    sq_r = torch.full((8,), 4.0)  # norm > kappa=1 so w_out term is active
+    sq_f = torch.full((8,), 4.0)
+    pen_val, _ = pen_big.regularizer._finish_vector_penalty(
+        x_r, d_r, d_f, sq_r, sq_f, None,
+        coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+        is_conditioned=False, has_batchnorm=False,
+    )
+    assert float(pen_val.item()) > 0.0 and math.isfinite(float(pen_val.item()))
+
+
+def test_f3_nondegen_revival_gated_on_is_conditioned():
+    recipe = get_recipe("unified_v22", rhbi_cond_ot_weight=0.0)
+    torch.manual_seed(0)
+    # Sparse 1536D target (coord_var ~ 0.01) with collapsed critic grad_norm = 0.016
+    b, dim = 16, 1536
+    x_r = torch.zeros(b, dim)
+    for i in range(b):
+        x_r[i, (i * 97) % dim : (i * 97) % dim + 16] = 1.0
+
+    def _run_finish(*, is_conditioned: bool, has_batchnorm: bool) -> float:
+        rec = _UnifiedV22ObserverStepRecord()
+        assert rec.t1c_cond_initialized is False
+        rec.ema_grad_sq = 0.016 * 0.016
+        rec.grad_sq_initialized = True
+        opt_r = recipe.make_critic_optimizer(nn.Linear(4, 1))
+        opt_r.record = rec
+        pen = UnifiedV22CriticPenalty(recipe, opt_r)
+        d_zero = torch.zeros(b, 1)
+        sq = torch.full((b,), 0.016 * 0.016, requires_grad=True)
+        val, _ = pen.regularizer._finish_vector_penalty(
+            x_r, d_zero, d_zero, sq, sq, None,
+            coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+            is_conditioned=is_conditioned, has_batchnorm=has_batchnorm,
+        )
+        return float(val.item())
+
+    # Conditioned non-BN must produce negative revival energy even though t1c_cond_initialized == False!
+    val_cond = _run_finish(is_conditioned=True, has_batchnorm=False)
+    assert val_cond < -1e-4, f"Expected negative revival penalty when conditioned non-BN collapsed, got {val_cond}"
+
+    # Unconditioned and BN must stay strictly non-negative (lambda_floor only)
+    val_uncond = _run_finish(is_conditioned=False, has_batchnorm=False)
+    val_bn = _run_finish(is_conditioned=True, has_batchnorm=True)
+    assert val_uncond > 0.0, f"Unconditioned should not fire revival floor: {val_uncond}"
+    assert val_bn > 0.0, f"BatchNorm should not fire revival floor: {val_bn}"
+
+
+def test_f4_discrete_conditioned_thermal_settling_and_margin_guard():
+    torch.manual_seed(0)
+    b, seq_len, feat_d = 16, 16, 8  # dim=128 > 64 (crosses discrete_cond_fiber_energy_loss cutoff)
+
+    for mode, ctx in (
+        ("low_card", (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)),
+        ("multi_token", torch.cat((torch.arange(b, dtype=torch.long).unsqueeze(1), torch.randint(0, 32, (b, 15), dtype=torch.long)), dim=1)),
+    ):
+        recipe = get_recipe("unified_v22", batch_size=b)
+        D = _CompactRoPETransformerCritic(seq_len=seq_len, feat_dim=feat_d, d_model=32, n_heads=4)
+        G_stub = nn.Linear(4, seq_len * feat_d)
+        prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.1)
+        _, opt_d = recipe.make_optimizers(G_stub, D, prior)
+        loss_fn = recipe.make_loss()
+        pen = recipe.make_critic_penalty(opt_d)
+        bind_formulation_records(recipe, opt_d, loss_fn)
+        rec = opt_d.record
+
+        # 1. When |ema_margin| = 1.0 (D still separates c), marginal match must NOT cool prematurely!
+        rec.ema_margin = 1.0
+        rec.margin_initialized = True
+        for _ in range(25):
+            x_r = torch.randn(b, seq_len, feat_d)
+            x_f = x_r.clone().detach().requires_grad_(True)
+            loss_fn.g_loss(D(x_f, ctx), D(x_r, ctx))
+        assert rec.t1c_thermal_initialized, f"{mode}: thermal observer did not initialize"
+        assert rec._thermal_scale > 0.90, f"{mode}: premature cooling while |margin|=1.0: s={rec._thermal_scale}"
+
+        # 2. Once |ema_margin| <= 0.02 (conditional Nash equilibrium) with matched distribution, thermal cools & settle_beta engages!
+        rec.ema_margin = 0.01
+        rec.margin_initialized = True
+        for _ in range(40):
+            x_r = torch.randn(b, seq_len, feat_d)
+            x_f = x_r.clone().detach().requires_grad_(True)
+            loss_fn.g_loss(D(x_f, ctx), D(x_r, ctx))
+        assert rec._thermal_scale < 0.85, f"{mode}: thermal failed to cool at equilibrium: s={rec._thermal_scale}"
+        assert pen.regularizer._compute_eff_beta() > recipe.ebi_beta, f"{mode}: settle_beta did not engage"
+
+
+def test_f5_attention_probe_continuity_and_exact_ror():
+    torch.manual_seed(0)
+    b = 16  # b_r + b_f = 32 >= 32
+    recipe = get_recipe("unified_v22", batch_size=b)
+    prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.1)
+    G_stub = nn.Linear(4, 16)
+
+    def _count_penalty_fwd_equiv(seq_len: int, feat_d: int, batch_sz: int) -> float:
+        D = _CompactRoPETransformerCritic(seq_len=seq_len, feat_dim=feat_d, d_model=32, n_heads=4)
+        _, opt_d = recipe.make_optimizers(G_stub, D, prior)
+        pen = recipe.make_critic_penalty(opt_d)
+        x_r = torch.randn(batch_sz, seq_len, feat_d)
+        x_f = torch.randn(batch_sz, seq_len, feat_d)
+        ctx = (torch.arange(batch_sz, dtype=torch.long) % 4).unsqueeze(1)
+        # Prime live endpoints (just like d_loss)
+        _ = D(x_r, ctx)
+        _ = D(x_f, ctx)
+        total_b = [0]
+        h = D.register_forward_pre_hook(lambda _m, inp: total_b.__setitem__(0, total_b[0] + int(inp[0].shape[0])))
+        try:
+            p_val = pen(D, x_r, x_f, ctx)
+            p_val.backward()
+        finally:
+            h.remove()
+        return total_b[0] / float(batch_sz)
+
+    # Below-cliff (dim=512 <= 1024) vs above-cliff (dim=1088 > 1024): identical k_probes=2 -> 4.0 batch-equiv fwds!
+    fwd_512 = _count_penalty_fwd_equiv(64, 8, b)
+    fwd_1088 = _count_penalty_fwd_equiv(64, 17, b)
+    assert fwd_512 == pytest.approx(4.0, abs=0.01), f"Expected 4.0 batch-equiv probe fwds at dim=512, got {fwd_512}"
+    assert fwd_1088 == pytest.approx(4.0, abs=0.01), f"Expected 4.0 batch-equiv probe fwds at dim=1088, got {fwd_1088}"
+    assert fwd_512 / fwd_1088 <= 1.05
+
+    # Small-batch attention (b_r+b_f = 8 < 16) keeps k_probes = 8 -> 16.0 batch-equiv fwds for high mixed-AD fidelity
+    fwd_small = _count_penalty_fwd_equiv(16, 8, 4)
+    assert fwd_small == pytest.approx(16.0, abs=0.01), f"Expected k_probes=8 (16.0 equiv) at B=4, got {fwd_small}"
+
+    # Exact-RoR mixed-AD faithfulness on 3D RoPE Transformer critic through PUBLIC pen(D, x_r, x_f, ctx) (dim=72 > 64)
+    torch.manual_seed(17)
+    seq_ror, feat_ror = 9, 8
+    D_ror = _CompactRoPETransformerCritic(seq_len=seq_ror, feat_dim=feat_ror, d_model=16, n_heads=2)
+    xr_ror = torch.randn(4, seq_ror, feat_ror)
+    xf_ror = torch.randn(4, seq_ror, feat_ror)
+    ctx_ror = (torch.arange(4, dtype=torch.long) % 4).unsqueeze(1)
+    # Independent analytical reference oracle: exact ∇_θ (0.5 * (E[||∇_x D(x_r)||^2] + E[||∇_x D(x_f)||^2]))
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+
+    D_ror.zero_grad(set_to_none=True)
+    xr_ref = xr_ror.detach().clone().requires_grad_(True)
+    xf_ref = xf_ror.detach().clone().requires_grad_(True)
+    with sdpa_kernel(SDPBackend.MATH):
+        dr_ref = D_ror(xr_ref, ctx_ror)
+        df_ref = D_ror(xf_ref, ctx_ror)
+        gr_ref = torch.autograd.grad(dr_ref.sum(), xr_ref, create_graph=True)[0]
+        gf_ref = torch.autograd.grad(df_ref.sum(), xf_ref, create_graph=True)[0]
+        exact_loss = 0.5 * (
+            gr_ref.flatten(1).square().sum(dim=-1).mean() + gf_ref.flatten(1).square().sum(dim=-1).mean()
+        )
+        exact_loss.backward()
+    exact_g = torch.cat(
+        [p.grad.detach().reshape(-1) if p.grad is not None else torch.zeros_like(p).reshape(-1) for p in D_ror.parameters()]
+    )
+    assert float(exact_g.norm().item()) > 1e-4
+
+    # Verify public pen(D_ror, xr_ror, xf_ror, ctx_ror) matches exact R1 in expectation (mean over 24 draws * k_probes=8 = 192 probes)
+    recipe_ror = get_recipe("unified_v22", batch_size=4, reg_kappa=100.0)
+    _, opt_ror = recipe_ror.make_optimizers(G_stub, D_ror, prior)
+    pen_ror = recipe_ror.make_critic_penalty(opt_ror)
+    pen_ror.regularizer.gamma_gauge = 0.0  # isolate pure R1 mixed-AD term from mean-logit gauge anchor
+    pen_ror.regularizer.h5_amort = False  # evaluate every trial without amortization skipping
+    avg_g = torch.zeros_like(exact_g)
+    n_trials = 24
+    for _ in range(n_trials):
+        # Reset EMA so pure lambda_floor (= constant scalar * exact R1) is evaluated identically on every draw
+        opt_ror.record.ema_grad_sq = 1.0
+        opt_ror.record.grad_sq_initialized = True
+        opt_ror.record.ema_margin = 0.0
+        opt_ror.record.margin_initialized = True
+        opt_ror.record.ema_data_scale = 0.0
+        D_ror.zero_grad(set_to_none=True)
+        _ = D_ror(xr_ror, ctx_ror)
+        _ = D_ror(xf_ror, ctx_ror)
+        p_ror = pen_ror(D_ror, xr_ror, xf_ror, ctx_ror)
+        p_ror.backward()
+        g_trial = torch.cat(
+            [p.grad.detach().reshape(-1) if p.grad is not None else torch.zeros_like(p).reshape(-1) for p in D_ror.parameters()]
+        )
+        assert torch.isfinite(g_trial).all()
+        avg_g = avg_g + g_trial / float(n_trials)
+    cos_ror = float(F.cosine_similarity(avg_g, exact_g, dim=0).item())
+    assert cos_ror > 0.96, f"Public fwAD attention RoR mixed-AD estimator biased vs exact R1: cos={cos_ror}"
+
+    # Verify non-attention MLP keeps k_probes = 4 at dim=512 and 2 at dim=1088
+    class _CondMLP(nn.Module):
+        def __init__(self, d: int):
+            super().__init__()
+            self.net = nn.Sequential(nn.Linear(d, 32), nn.SiLU(), nn.Linear(32, 1))
+            self.emb = nn.Embedding(4, 1)
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return self.net(x.reshape(x.shape[0], -1)).squeeze(-1) + self.emb(c.long().squeeze(-1)).squeeze(-1)
+
+    for dim_mlp, expected_equiv in ((512, 8.0), (1088, 4.0)):
+        D_m = _CondMLP(dim_mlp)
+        _, opt_m = recipe.make_optimizers(G_stub, D_m, prior)
+        pen_m = recipe.make_critic_penalty(opt_m)
+        xr_m = torch.randn(b, dim_mlp)
+        xf_m = torch.randn(b, dim_mlp)
+        c_m = (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)
+        _ = D_m(xr_m, c_m)
+        _ = D_m(xf_m, c_m)
+        cnt = [0]
+        hm = D_m.register_forward_pre_hook(lambda _m, inp: cnt.__setitem__(0, cnt[0] + int(inp[0].shape[0])))
+        try:
+            pen_m(D_m, xr_m, xf_m, c_m).backward()
+        finally:
+            hm.remove()
+        assert cnt[0] / float(b) == pytest.approx(expected_equiv, abs=0.01)
+
+
+def test_3d_tensor_reshape_and_conv1d_parity_and_moe_independence():
+    # 1. _is_2d_image_spatial distinguishes 3D sequences from 4D images, and obs_metric preserves 3D <-> 2D parity
+    assert not _is_2d_image_spatial(torch.zeros(4, 256))
+    assert not _is_2d_image_spatial(torch.zeros(4, 16, 16))
+    assert not _is_2d_image_spatial(torch.zeros(4, 16, 1, 1))
+    assert _is_2d_image_spatial(torch.zeros(4, 3, 16, 16))
+
+    from particlegan._unified_v22.obs_metric import local_manifold_det_ratio
+
+    torch.manual_seed(11)
+    # 2D hyperplane embedded in 16D represented as [32, 4, 4] vs [32, 16]
+    z_plane = torch.randn(32, 2)
+    basis = torch.randn(2, 16)
+    x_sing_2d = z_plane @ basis
+    x_sing_3d = x_sing_2d.view(32, 4, 4)
+    det_2d = local_manifold_det_ratio(x_sing_2d)
+    det_3d = local_manifold_det_ratio(x_sing_3d)
+    assert det_2d < 1e-3 and math.isclose(det_2d, det_3d, rel_tol=1e-6, abs_tol=1e-9), f"3D obs_metric mismatch: {det_3d} vs {det_2d}"
+
+    # 2. Exact step-by-step parity between 3D [B, 16, 16] Conv1d(k=1) + RMSNorm and 2D [B, 256] Linear + RMSNorm
+    torch.manual_seed(0)
+    b, seq_len, ch, z_dim = 16, 16, 16, 16
+    g3_in = nn.Linear(z_dim, seq_len * ch)
+    g2_in = copy.deepcopy(g3_in)
+
+    class _G3(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.inp = g3_in
+            self.body = _Isomorphic3DConv1dNet(seq_len, ch, hidden=24, out_scalar=False)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.body(self.inp(z).view(z.shape[0], seq_len, ch))
+
+    class _G2(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.inp = g2_in
+            self.body = _Isomorphic2DLinearNet(seq_len, ch, hidden=24, out_scalar=False)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.body(self.inp(z))
+
+    G3, G2 = _G3(), _G2()
+    D3 = _Isomorphic3DConv1dNet(seq_len, ch, hidden=24, out_scalar=True)
+    D2 = _Isomorphic2DLinearNet(seq_len, ch, hidden=24, out_scalar=True)
+    _sync_isomorphic_weights(G3.body, G2.body)
+    _sync_isomorphic_weights(D3, D2)
+
+    recipe = get_recipe(
+        "unified_v22",
+        batch_size=b,
+        num_particles=32,
+        z_dim=z_dim,
+        prior_kind="mog",
+        training_precision="float32",
+    )
+    p3 = recipe.make_prior()
+    p2 = copy.deepcopy(p3)
+    tr3 = GANTrainer(recipe, G3, D3, prior=p3, seed=0)
+    tr2 = GANTrainer(recipe, G2, D2, prior=p2, seed=0)
+
+    # Verify Conv1d(k=1, groups=1) is registered in _conv_layouts (via collect_conv_layouts) and treated as non-spatial (== Linear)
+    assert id(D3.c1.weight) in collect_conv_layouts((D3,))
+    assert id(D3.c1.weight) in tr3.opt_d._conv_layouts
+    assert not tr3.opt_d._is_spatial_conv(D3.c1.weight)
+    conv1d_k3 = nn.Conv1d(16, 16, kernel_size=3, padding=1)
+    layouts_1d = collect_conv1d_layouts((conv1d_k3,))
+    assert id(conv1d_k3.weight) in layouts_1d
+    tr3.opt_d._conv_layouts.update(layouts_1d)
+    assert tr3.opt_d._is_spatial_conv(conv1d_k3.weight)
+
+    rng_data = torch.Generator().manual_seed(1234)
+    for _ in range(4):
+        batch_2d = torch.randn(b, seq_len * ch, generator=rng_data)
+        batch_3d = batch_2d.view(b, seq_len, ch).clone()
+        tr3.step(batch_3d)
+        tr2.step(batch_2d)
+
+    z_eval = torch.randn(8, z_dim, generator=rng_data)
+    with torch.no_grad():
+        out3 = G3(z_eval)
+        out2 = G2(z_eval)
+    assert out3.shape == (8, seq_len, ch)
+    max_diff = float((out3.reshape(8, -1) - out2).abs().max().item())
+    assert max_diff < 1e-4, f"3D Conv1d(k=1) vs 2D Linear parity diverged: max_diff={max_diff}"
+
+    # 3. Batched 3D MoE expert weights [E, out, in] per-expert slice independence (generator Polar NS & critic Frobenius+S6)
+    for role, betas in (("generator", (0.0, 0.999)), ("generator", (0.5, 0.999)), ("critic", (0.0, 0.999))):
+        torch.manual_seed(7)
+        w_base = nn.Parameter(torch.randn(4, 16, 32))
+        w_pert = nn.Parameter(w_base.detach().clone())
+        opt_base = UnifiedV22Optimizer(
+            [{"params": [w_base], "role": role, "lr": 0.02, "betas": betas}],
+            smoothing=0.0061,
+            direction_blend=False,
+        )
+        opt_pert = UnifiedV22Optimizer(
+            [{"params": [w_pert], "role": role, "lr": 0.02, "betas": betas}],
+            smoothing=0.0061,
+            direction_blend=False,
+        )
+        assert opt_base._is_batched_matrix_3d(w_base)
+        for _ in range(3):
+            g = torch.randn_like(w_base)
+            g_p = g.clone()
+            g_p[0] = g_p[0] * 100.0 + 5.0  # drastically perturb ONLY expert 0
+            w_base.grad = g
+            w_pert.grad = g_p
+            opt_base.step()
+            opt_pert.step()
+        # Experts 1, 2, 3 must be BIT-IDENTICAL despite 100x perturbation to expert 0!
+        assert torch.equal(w_base.detach()[1:], w_pert.detach()[1:]), (
+            f"Cross-expert leakage detected on MoE 3D weights (role={role}, betas={betas}): "
+            f"max_diff={(w_base.detach()[1:] - w_pert.detach()[1:]).abs().max().item()}"
+        )
+        # Expert 0 did change cleanly and remained finite
+        assert torch.isfinite(w_base).all() and torch.isfinite(w_pert).all()
+
+
+def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
+    torch.manual_seed(0)
+    b, seq_len, feat_d, z_dim = 16, 8, 8, 8
+
+    class _SeqG(nn.Module):
+        def __init__(self, expert_seed: int = 42):
+            super().__init__()
+            self.fc = nn.Linear(z_dim, seq_len * feat_d)
+            g_exp = torch.Generator().manual_seed(expert_seed)
+            self.experts = nn.Parameter(torch.randn(4, feat_d, feat_d, generator=g_exp) * 0.2)
+            self.conv = nn.Conv1d(feat_d, feat_d, kernel_size=3, padding=1)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            h = self.fc(z).view(z.shape[0], seq_len, feat_d)
+            h = h + torch.einsum("bld,edc->blc", h, self.experts) / 4.0
+            return self.conv(h.transpose(1, 2)).transpose(1, 2)
+
+    def _make_trainer(recipe_name: str, *, expert_seed: int = 42):
+        g = _SeqG(expert_seed=expert_seed)
+        d = _CompactRoPETransformerCritic(seq_len=seq_len, feat_dim=feat_d, d_model=64, n_heads=4)
+        init.deterministic_orthogonal_(g, seed=1, strict=False)
+        init.deterministic_orthogonal_(d, seed=2)
+        rec_cfg = get_recipe(recipe_name, batch_size=b, num_particles=32, z_dim=z_dim, training_precision="float32")
+        prior = rec_cfg.make_prior()
+        init.deterministic_orthogonal_(prior, seed=3)
+        return GANTrainer(rec_cfg, g, d, prior=prior, seed=0)
+
+    # 1. Fail-closed rejection of unified_v21 checkpoints by unified_v22 components
+    tr_v21 = _make_trainer("unified_v21")
+    tr_v22 = _make_trainer("unified_v22")
+    assert isinstance(tr_v22.opt_d.record, _UnifiedV22ObserverStepRecord)
+    assert UnifiedV22StepRecord is not None
+    assert isinstance(tr_v22.prior_regularizer, UnifiedV22PriorRegularizer)
+    tr_v21.step(torch.randn(b, seq_len, feat_d))
+    tr_v22.step(torch.randn(b, seq_len, feat_d))
+
+    with pytest.raises(ValueError):
+        tr_v22.opt_g.load_state_dict(tr_v21.opt_g.state_dict())
+    with pytest.raises(ValueError):
+        tr_v22.opt_d.load_state_dict(tr_v21.opt_d.state_dict())
+    with pytest.raises(ValueError):
+        tr_v22.opt_d.record.load_state_dict(tr_v21.opt_d.record.state_dict())
+    with pytest.raises(ValueError):
+        tr_v22.prior_regularizer.load_state_dict(tr_v21.prior_regularizer.state_dict())
+    bank_v21 = particlegan.UnifiedV21CondFiberBank()
+    bank_v22 = UnifiedV22CondFiberBank()
+    with pytest.raises(ValueError):
+        bank_v22.load_packet(bank_v21.to_packet())
+
+    # 2. Exact fresh-object continuation across 4 + 4 steps on scaled 3D sequences (exercising MoE, Conv1d, Transformer, lam_sat/thermal)
+    tr_full = _make_trainer("unified_v22")
+    tr_split = _make_trainer("unified_v22")
+    rng = torch.Generator().manual_seed(999)
+    batches = [torch.randn(b, seq_len, feat_d, generator=rng) * 10.0 for _ in range(8)]
+
+    for batch in batches[:4]:
+        tr_full.step(batch)
+        tr_split.step(batch)
+
+    ckpt = tr_split.state_dict()
+    tr_resumed = _make_trainer("unified_v22", expert_seed=9999)
+    tr_resumed.load_state_dict(ckpt)
+
+    for batch in batches[4:]:
+        tr_full.step(batch)
+        tr_resumed.step(batch)
+
+    for (n1, p1), (n2, p2) in zip(tr_full.G.named_parameters(), tr_resumed.G.named_parameters()):
+        assert n1 == n2
+        assert torch.allclose(p1, p2, atol=1e-6, rtol=1e-6), f"G continuation drift on {n1}"
+    for (n1, p1), (n2, p2) in zip(tr_full.D.named_parameters(), tr_resumed.D.named_parameters()):
+        assert n1 == n2
+        assert torch.allclose(p1, p2, atol=1e-6, rtol=1e-6), f"D continuation drift on {n1}"
+    # Verify MoE 3D per-expert optimizer envelopes & observer record survived checkpointing intact
+    exp_state_full = tr_full.opt_g.state[tr_full.G.experts]
+    exp_state_res = tr_resumed.opt_g.state[tr_resumed.G.experts]
+    assert torch.allclose(exp_state_full["peak_rms_e"], exp_state_res["peak_rms_e"], atol=1e-6)
+    assert torch.allclose(exp_state_full["fast_rms_e"], exp_state_res["fast_rms_e"], atol=1e-6)
+    assert math.isclose(tr_full.opt_d.record.ema_grad_sq, tr_resumed.opt_d.record.ema_grad_sq, rel_tol=1e-6, abs_tol=1e-7)
+    assert math.isclose(tr_full.opt_d.record._thermal_scale, tr_resumed.opt_d.record._thermal_scale, rel_tol=1e-6, abs_tol=1e-7)
