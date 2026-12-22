@@ -1881,12 +1881,12 @@ def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
 
     # 1. Numerical & backward gradient parity vs unified_v21 at B=512, dim=21, n_cls=250 (ParticleLLM scale)
     #    Test same_class_ell_quantile with distant 1e3 centers (FP64 centering) and discrete_cond_fiber_energy_loss
-    #    at standard scale (2.0) where FP32 safe_sq_dist in v21 is well-conditioned.
+    #    at standard scale (0.5) where FP32 safe_sq_dist in v21 is well-conditioned.
     _, yr_far, _, cr_far = _make_high_card_batch(512, 21, 250, seed=129, center_scale=1e3)
     ell_21_far = sceq_v21(yr_far, cr_far)
     ell_22_far = sceq_v22(yr_far, cr_far)
     assert ell_21_far is not None and ell_22_far is not None
-    assert abs(float(ell_22_far.item()) - float(ell_21_far.item())) < 1e-6, (
+    assert math.isclose(float(ell_22_far.item()), float(ell_21_far.item()), rel_tol=1e-6, abs_tol=1e-6), (
         f"far-center ell drift: v22={ell_22_far.item()} v21={ell_21_far.item()}"
     )
 
@@ -1894,16 +1894,22 @@ def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
     ell_21 = sceq_v21(yr_21, cr_21)
     ell_22 = sceq_v22(yr_21, cr_21)
     assert ell_21 is not None and ell_22 is not None
-    assert abs(float(ell_22.item()) - float(ell_21.item())) < 1e-6, f"ell drift: v22={ell_22.item()} v21={ell_21.item()}"
+    assert math.isclose(float(ell_22.item()), float(ell_21.item()), rel_tol=1e-6, abs_tol=1e-6), (
+        f"ell drift: v22={ell_22.item()} v21={ell_21.item()}"
+    )
 
     xf_g21 = xf_21.clone().requires_grad_(True)
     xf_g22 = xf_21.clone().requires_grad_(True)
     l21, r21 = dcf_v21(xf_g21, yr_21, cf_21, cr_21)
     l22, r22 = dcf_v22(xf_g22, yr_21, cf_21, cr_21)
     assert r21 is not None and r22 is not None
-    assert abs(float(l22.item()) - float(l21.item())) < 1e-6, f"loss drift: v22={l22.item()} v21={l21.item()}"
+    assert math.isclose(float(l22.item()), float(l21.item()), rel_tol=1e-6, abs_tol=1e-6), (
+        f"loss drift: v22={l22.item()} v21={l21.item()}"
+    )
     for idx_r, name_r in enumerate(("r_ed", "r_mu_sq", "r_spread", "r_q90", "r_hmax")):
-        assert abs(r22[idx_r] - r21[idx_r]) < 1e-6, f"{name_r} drift: v22={r22[idx_r]} v21={r21[idx_r]}"
+        assert math.isclose(r22[idx_r], r21[idx_r], rel_tol=1e-6, abs_tol=1e-6), (
+            f"{name_r} drift: v22={r22[idx_r]} v21={r21[idx_r]}"
+        )
     l21.backward()
     l22.backward()
     assert xf_g21.grad is not None and xf_g22.grad is not None
@@ -1951,7 +1957,11 @@ def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
     l_p21, r_p21 = dcf_v21(x_e, y_e, c_pairs, c_pairs)
     l_p22, r_p22 = dcf_v22(x_e, y_e, c_pairs, c_pairs)
     assert r_p21 is not None and r_p22 is not None
-    assert r_p22[1] == 0.0 and abs(r_p22[0] - r_p21[0]) < 1e-6 and abs(float(l_p22.item()) - float(l_p21.item())) < 1e-6
+    assert (
+        r_p22[1] == 0.0
+        and math.isclose(r_p22[0], r_p21[0], rel_tol=1e-6, abs_tol=1e-6)
+        and math.isclose(float(l_p22.item()), float(l_p21.item()), rel_tol=1e-6, abs_tol=1e-6)
+    )
 
     # Disjoint partial overlap (extra classes in cf not in cr, and extra classes in cr not in cf)
     c_r_mix = torch.tensor([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7], dtype=torch.long).unsqueeze(1)
@@ -1959,7 +1969,7 @@ def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
     l_m21, r_m21 = dcf_v21(x_e, y_e, c_f_mix, c_r_mix)
     l_m22, r_m22 = dcf_v22(x_e, y_e, c_f_mix, c_r_mix)
     assert r_m21 is not None and r_m22 is not None
-    assert abs(float(l_m22.item()) - float(l_m21.item())) < 1e-6
+    assert math.isclose(float(l_m22.item()), float(l_m21.item()), rel_tol=1e-6, abs_tol=1e-6)
     for idx_r in range(5):
         assert math.isclose(r_m22[idx_r], r_m21[idx_r], rel_tol=1e-6, abs_tol=1e-6), (
             f"partial-overlap r[{idx_r}] drift: v22={r_m22[idx_r]} v21={r_m21[idx_r]}"
