@@ -3595,17 +3595,19 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                 total = x_real.new_zeros((), dtype=torch.float32)
                 lam_up_vec = None
 
-            # Law 2.3 Zero-Jensen Linear EBI on span-normalized high-D per-sample-norm/attention critics
-            # (exact unbiased RoR direction, scale-equivariant via span_scale_sq); retain exact v21
-            # Partition-of-Unity kink on dim <= 16 and plain/BN non-attention MLPs/Conv1x1.
+            # Law 2.3 Zero-Jensen Linear EBI on span-normalized high-D attention critics (exact unbiased
+            # RoR direction, scale-equivariant via span_scale_sq); retain exact v21 Partition-of-Unity
+            # kink on dim <= 16 and non-attention MLPs/ResBN/Conv1d/Conv1x1 (clamping lam_cap to [0, 1]
+            # so Stage-2 cov_floor > 1 on wide Conv1d(k>1) critics never makes w_out negative).
             if not use_span_norm:
                 n_out_r = (sq_outlier_r.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_r is not None else norm_r
                 n_out_f = (sq_outlier_f.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_f is not None else norm_f
                 dim_v = int(x_real[0].numel()) if (x_real.ndim >= 2 and int(x_real.shape[0]) > 0) else 1
+                lam_cap_w = lam_cap.clamp(0.0, 1.0)
                 w_out = (
-                    (1.0 - 0.80 * lam_cap).detach()
+                    (1.0 - 0.80 * lam_cap_w).detach()
                     if dim_v <= 16
-                    else (0.50 - 0.30 * lam_cap).detach()
+                    else (0.50 - 0.30 * lam_cap_w).detach()
                 )
                 b_out = max(float(eff_beta), 10.0)
                 k_out = self.kappa

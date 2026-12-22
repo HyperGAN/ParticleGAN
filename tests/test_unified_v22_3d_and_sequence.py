@@ -783,6 +783,43 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
     assert o_rb.record._critic_has_per_sample_norm is True and o_rb.record._critic_has_attention is False
     assert p_rb.regularizer._use_highd_span_norm(torch.randn(16, 128), d_resbn) is False
 
+    # Wide Conv1d(k=3) non-attention critic (dim=128, spatial_cap=1.0) with active Stage-2 Cov-R1 (lam_cap > 1)
+    # must keep w_out >= 0.20 > 0 so outlier slopes are strictly penalized, never rewarded!
+    d_c1d_wide = nn.Sequential(
+        nn.Conv1d(8, 128, kernel_size=3, padding=1),
+        nn.SiLU(),
+        nn.Conv1d(128, 128, kernel_size=3, padding=1),
+        nn.SiLU(),
+        nn.Conv1d(128, 1, kernel_size=1),
+    )
+    for sc_c1d in (1.0, 5.0):
+        rec_c1d = _UnifiedV22ObserverStepRecord()
+        rec_c1d.ema_push_res = 0.05
+        rec_c1d.p_mem = 0.50
+        rec_c1d.ema_margin = 0.0
+        rec_c1d.margin_initialized = True
+        rec_c1d.ema_grad_sq = 0.04
+        rec_c1d.grad_sq_initialized = True
+        opt_c1d = recipe.make_critic_optimizer(d_c1d_wide)
+        opt_c1d.record = rec_c1d
+        pen_c1d = UnifiedV22CriticPenalty(recipe, opt_c1d)
+        x_c1d = torch.randn(16, 8, 16) * sc_c1d
+        assert rec_c1d._critic_spatial_cap == pytest.approx(1.0)
+        assert rec_c1d._critic_has_attention is False
+        assert pen_c1d.regularizer._use_highd_span_norm(x_c1d, d_c1d_wide) is False
+        d0_c1d = torch.zeros(16, 1)
+        sq_base_c1d = torch.full((16,), 0.04)
+        sq_out_c1d = torch.full((16,), 10000.0)
+        pv_c1d, _ = pen_c1d.regularizer._finish_vector_penalty(
+            x_c1d, d0_c1d, d0_c1d, sq_base_c1d, sq_base_c1d, None,
+            coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+            sq_outlier_r=sq_out_c1d, sq_outlier_f=sq_out_c1d,
+            is_conditioned=False, has_batchnorm=False, critic_module=d_c1d_wide,
+        )
+        assert float(pv_c1d.item()) > 1000.0 and math.isfinite(float(pv_c1d.item())), (
+            f"Wide Conv1d(k=3) outlier penalty went negative/non-penalizing at scale={sc_c1d}: {pv_c1d.item()}"
+        )
+
     # Plain high-D (dim=128) non-attention non-PSN MLP matches unified_v21 exact 0.00e+00 over 5 training steps
     g_hd = nn.Sequential(nn.Linear(4, 64), nn.SiLU(), nn.Linear(64, 128))
     d_hd = nn.Sequential(nn.Linear(128, 64), nn.SiLU(), nn.Linear(64, 1))
