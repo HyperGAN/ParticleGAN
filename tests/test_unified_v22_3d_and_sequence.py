@@ -2235,6 +2235,177 @@ def test_prototype_initial_variance_preserves_duplicates_and_small_gaps():
     _check_initial_covariance(reg_mix, 0.25 * (nn_mix[nn_mix > 0].median().item() ** 2) / 4.0)
 
 
+def test_fwad_path_is_attn_free_opt_in_and_fallback():
+    """ParticleLLM opt-in `_fwad_path_is_attn_free` across nested wrappers + sticky runtime fallback."""
+    from particlegan._unified_v22.critic import _critic_has_attention_ops
+    from particlegan._unified_v22.penalty import _critic_needs_fwad_attn_mode
+
+    class _HybridPrefixCritic(nn.Module):
+        def __init__(self, dim: int = 32, *, opt_in: bool = False):
+            super().__init__()
+            self.prefix_attn = nn.MultiheadAttention(embed_dim=16, num_heads=4, batch_first=True)
+            self.head = nn.Sequential(nn.Linear(dim, 32), nn.SiLU(), nn.Linear(32, 1))
+            if opt_in:
+                self._fwad_path_is_attn_free = True
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.head(x.reshape(x.shape[0], -1))
+
+    class _ScoredWrapper(nn.Module):
+        def __init__(self, critic: nn.Module):
+            super().__init__()
+            self.critic = critic
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.critic(x)
+
+    class _DdpWrapper(nn.Module):
+        def __init__(self, module: nn.Module):
+            super().__init__()
+            self.module = module
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.module(x)
+
+    # 1. Without opt-in flag: both fwAD attn-mode and critic attention-ops detect MultiheadAttention
+    d_plain = _DdpWrapper(_ScoredWrapper(_HybridPrefixCritic(dim=32, opt_in=False)))
+    assert _critic_needs_fwad_attn_mode(d_plain) is True
+    assert _critic_has_attention_ops(d_plain) is True
+
+    # 2. With `_fwad_path_is_attn_free = True` on inner critic behind nested `.module` -> `.critic` wrappers:
+    #    `_critic_needs_fwad_attn_mode` returns False while `_critic_has_attention_ops` & `record._critic_has_attention` stay True!
+    d_opt = _DdpWrapper(_ScoredWrapper(_HybridPrefixCritic(dim=32, opt_in=True)))
+    assert _critic_needs_fwad_attn_mode(d_opt) is False
+    assert _critic_has_attention_ops(d_opt) is True
+
+    # Cycle protection: cyclic wrapper reference must terminate cleanly without RecursionError
+    class _CycleWrapper(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.net = nn.Linear(8, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.net(x)
+
+    cyc = _CycleWrapper()
+    cyc.__dict__["critic"] = cyc
+    cyc.__dict__["module"] = cyc
+    assert _critic_needs_fwad_attn_mode(cyc) is False
+
+    # 3. Exact numerical parity (penalty value + parameter gradients) between opt-in (attn_mode=False) and attn_mode=True
+    init.deterministic_orthogonal_(d_plain, seed=91)
+    d_opt_clone = copy.deepcopy(d_plain)
+    d_opt_clone.module.critic._fwad_path_is_attn_free = True
+
+    rec_v22 = get_recipe("unified_v22", batch_size=16)
+    opt_a = rec_v22.make_critic_optimizer(d_plain)
+    pen_a = rec_v22.make_critic_penalty(opt_a)
+    opt_b = rec_v22.make_critic_optimizer(d_opt_clone)
+    pen_b = rec_v22.make_critic_penalty(opt_b)
+    assert opt_b.record._critic_has_attention is True
+    assert pen_a.regularizer._should_use_fwad_attn_mode(d_plain) is True
+    assert pen_b.regularizer._should_use_fwad_attn_mode(d_opt_clone) is False
+
+    rng_p = torch.Generator().manual_seed(123)
+    xr = torch.randn(16, 4, 8, generator=rng_p)
+    xf = torch.randn(16, 4, 8, generator=rng_p)
+    torch.manual_seed(505)
+    pa = pen_a(d_plain, xr, xf)
+    pa.backward()
+    torch.manual_seed(505)
+    pb = pen_b(d_opt_clone, xr, xf)
+    pb.backward()
+    assert math.isclose(float(pa.item()), float(pb.item()), rel_tol=1e-6, abs_tol=1e-7), (
+        f"Opt-in attn_mode=False diverged from attn_mode=True: {pa.item()} vs {pb.item()}"
+    )
+    for ga, gb in zip(d_plain.parameters(), d_opt_clone.parameters()):
+        if ga.grad is not None and gb.grad is not None:
+            torch.testing.assert_close(ga.grad, gb.grad, rtol=1e-5, atol=1e-6)
+
+    # 4. Runtime fallback in `_run_fwad_call` must still stick `_critic_attn_cache[critic] = True` on NotImplementedError
+    class _FailingOptInCritic(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self._fwad_path_is_attn_free = True
+            self.lin = nn.Linear(8, 1)
+            self.calls = 0
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            self.calls += 1
+            if self.calls == 1:
+                raise NotImplementedError("simulated unsupported dual op under raw fwAD")
+            return self.lin(x)
+
+    d_fb = _FailingOptInCritic()
+    opt_fb = rec_v22.make_critic_optimizer(d_fb)
+    pen_fb = rec_v22.make_critic_penalty(opt_fb)
+    assert pen_fb.regularizer._should_use_fwad_attn_mode(d_fb) is False
+    x_fb = torch.randn(4, 8)
+    u_fb = torch.randn(4, 8)
+    y_fb, jvp_fb = pen_fb.regularizer._run_fwad_call(
+        d_fb, x_fb, u_fb, critic_module=d_fb, use_attn_mode=False
+    )
+    assert torch.isfinite(y_fb).all() and torch.isfinite(jvp_fb).all()
+    assert pen_fb.regularizer._should_use_fwad_attn_mode(d_fb) is True, (
+        "Runtime fallback failed to stick True in _critic_attn_cache"
+    )
+
+
+def test_streaming_charts_preserve_unhit_centroid_and_variance():
+    """Unhit charts must preserve last valid centroid & variance across >1000 unhit steps and re-enter cleanly."""
+    from particlegan._unified_v21.charts import update_streaming_charts as update_charts_v21
+    from particlegan._unified_v22.charts import _CHART_COUNT_FLOOR, update_streaming_charts as update_charts_v22
+
+    # 1. Long unhit horizon (>1200 steps, allow_dead_revival=False) preserves unhit centroid & radius with 0 drift
+    g0 = torch.Generator().manual_seed(0)
+    c0 = torch.tensor([[-5.0, -5.0], [-5.0, +5.0], [+5.0, +5.0]])
+    y0 = torch.cat([c0[i].unsqueeze(0).repeat(6, 1) + 0.05 * torch.randn(6, 2, generator=g0) for i in range(3)], dim=0)
+    c, w, r, bc, cs, cc, csq, cfm, ph, rev = update_charts_v22(
+        y0, None, None, None, None, 0.0, 0, max_charts=3, allow_dead_revival=False
+    )
+    unhit_idx = int((c - torch.tensor([5.0, 5.0])).norm(dim=1).argmin().item())
+    c_init_unhit = c[unhit_idx].clone()
+    r_init_unhit = r[unhit_idx].clone()
+
+    y_act = torch.cat([c0[0].unsqueeze(0).repeat(8, 1), c0[1].unsqueeze(0).repeat(8, 1)], dim=0) + 0.05 * torch.randn(16, 2, generator=g0)
+    for _ in range(1200):
+        c, w, r, bc, cs, cc, csq, cfm, ph, rev = update_charts_v22(
+            y_act, cs, cc, csq, cfm, ph, rev, max_charts=3, allow_dead_revival=False
+        )
+    torch.testing.assert_close(c[unhit_idx], c_init_unhit, rtol=1e-5, atol=1e-5)
+    torch.testing.assert_close(r[unhit_idx], r_init_unhit, rtol=1e-5, atol=1e-5)
+    assert math.isclose(float(cc[unhit_idx].item()), _CHART_COUNT_FLOOR, rel_tol=1e-6, abs_tol=0.0)
+    assert float(w[unhit_idx].item()) < 1e-6
+
+    # 2. Clean re-entry when unhit chart is hit again later
+    y_rehit = torch.cat([
+        c0[0].unsqueeze(0).repeat(6, 1),
+        c0[1].unsqueeze(0).repeat(6, 1),
+        torch.tensor([[5.1, 5.1]]).repeat(4, 1),
+    ], dim=0) + 0.02 * torch.randn(16, 2, generator=g0)
+    c_re, w_re, r_re, bc_re, cs_re, cc_re, csq_re, cfm_re, ph_re, rev_re = update_charts_v22(
+        y_rehit, cs, cc, csq, cfm, ph, rev, max_charts=3, allow_dead_revival=False
+    )
+    assert float(bc_re[unhit_idx].item()) == 4.0
+    assert float(cc_re[unhit_idx].item()) > 1e-2
+    assert float((c_re[unhit_idx] - torch.tensor([5.1, 5.1])).norm().item()) < 0.05
+    assert torch.isfinite(r_re[unhit_idx]) and float(r_re[unhit_idx].item()) > 0.0
+
+    # 3. Exact 0.00e+00 parity with unified_v21 on all-active charts
+    g1 = torch.Generator().manual_seed(7)
+    s21 = (None, None, None, None, 0.0, 0)
+    s22 = (None, None, None, None, 0.0, 0)
+    for _ in range(15):
+        yb = torch.cat([c0[0].unsqueeze(0).repeat(8, 1), c0[1].unsqueeze(0).repeat(8, 1)], dim=0) + 0.1 * torch.randn(16, 2, generator=g1)
+        out21 = update_charts_v21(yb, *s21, max_charts=2, allow_dead_revival=True)
+        out22 = update_charts_v22(yb, *s22, max_charts=2, allow_dead_revival=True)
+        s21 = out21[4:]
+        s22 = out22[4:]
+        for t1, t2 in zip(out21[:8], out22[:8]):
+            assert float((t1 - t2).abs().max().item()) == 0.0
+
+
+
 
 
 

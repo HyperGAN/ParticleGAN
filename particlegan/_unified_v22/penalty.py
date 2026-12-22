@@ -1166,6 +1166,27 @@ def _critic_needs_fwad_attn_mode(critic: Optional[nn.Module]) -> bool:
     """Detect Attention/SDPA/Softmax/LayerNorm critics that benefit from ``_FwADSafeAttentionMode`` (0 DCGAN overhead)."""
     if not isinstance(critic, nn.Module):
         return True
+    # Opt-in fast path for critics whose live fwAD candidate path is attention/SDPA/LN-free
+    # (e.g. detached/frozen attention prefix + plain MLP scoring head), honoring arbitrarily
+    # nested `.critic` / `.module` wrappers (ScoredCritic, DDP, etc.) with cycle protection.
+    # `_should_use_fwad_attn_mode` checks `_critic_attn_cache` first, so `_run_fwad_call`'s
+    # runtime fallback to `True` on NotImplementedError still sticks.
+    seen_wrap: set[int] = set()
+    stack_wrap: List[Any] = [critic]
+    while stack_wrap:
+        cur = stack_wrap.pop()
+        if cur is None:
+            continue
+        cid_w = id(cur)
+        if cid_w in seen_wrap:
+            continue
+        seen_wrap.add(cid_w)
+        if bool(getattr(cur, "_fwad_path_is_attn_free", False)):
+            return False
+        for attr_w in ("critic", "module"):
+            inner_w = getattr(cur, attr_w, None)
+            if isinstance(inner_w, nn.Module) and id(inner_w) not in seen_wrap:
+                stack_wrap.append(inner_w)
     visited: set[int] = set()
     for mod in critic.modules():
         if isinstance(mod, _ATTN_FWAD_MODULE_TYPES):

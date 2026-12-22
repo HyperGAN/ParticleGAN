@@ -21,6 +21,9 @@ from .._stats import pairwise_sq_dist
 
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
+# Exact power-of-2 count floor (> 1e-8) for unhit charts so pinning (sum = c * floor, sq_dev = var * floor)
+# preserves centroids & variances with 0-ULP IEEE-754 mantissa drift across arbitrary unhit horizons.
+_CHART_COUNT_FLOOR: float = 2.0**-26
 _WEYL_CPU_CACHE: Dict[int, torch.Tensor] = {}
 _WEYL_NP_CACHE: Dict[int, np.ndarray] = {}
 
@@ -336,8 +339,9 @@ def update_streaming_charts(
     # Novelty-gated progressive streaming growth when unseen modes arrive (breaks B_r < M cleanly).
     k_cur = cur_sum.shape[0]
     if k_cur < k_cap:
-        c_existing = cur_sum / cur_count.clamp_min(1e-8).unsqueeze(1)
-        r_existing = (cur_sq_dev / cur_count.clamp_min(1e-8)).clamp_min(1e-24).sqrt()
+        cur_cnt_g = cur_count.clamp_min(1e-30)
+        c_existing = cur_sum / cur_cnt_g.unsqueeze(1)
+        r_existing = (cur_sq_dev / cur_cnt_g).clamp_min(1e-24).sqrt()
         scale_g = torch.maximum(y.abs().amax(), c_existing.abs().amax()).clamp_min(1e-12)
         y_ug = y / scale_g
         c_ug = c_existing / scale_g
@@ -396,7 +400,8 @@ def update_streaming_charts(
             )
 
     k = cur_sum.shape[0]
-    centroids_prev = cur_sum / cur_count.clamp_min(1e-8).unsqueeze(1)
+    prev_count_safe = cur_count.clamp_min(1e-30)
+    centroids_prev = cur_sum / prev_count_safe.unsqueeze(1)
     scale_u = torch.maximum(y_amax, centroids_prev.abs().amax()).clamp_min(1e-12)
     y_u = y / scale_u
     c_u = centroids_prev / scale_u
@@ -423,7 +428,8 @@ def update_streaming_charts(
 
     pair_spread_u = (2.0 * y_u.var(dim=0, unbiased=False).sum()).clamp_min(1e-12)
     r2c_rms_t = torch.sqrt(d2_min_u.mean() / pair_spread_u)
-    prev_var = (cur_sq_dev / cur_count.clamp_min(1e-8)).clamp_min((1e-10 * scale_u * scale_u).clamp_min(1e-24))
+    prev_var_raw = (cur_sq_dev / prev_count_safe).clamp_min(1e-24)
+    prev_var = prev_var_raw.clamp_min((1e-10 * scale_u * scale_u).clamp_min(1e-24))
     out_of_chart = (d2_min > 12.0 * prev_var[assign]).to(dtype=torch.float32).mean()
     # P3F-1: Precompute on-device dead_mask & pack into the existing shock sync (-1 full CUDA sync/step, bit-exact!).
     shock_t = torch.maximum(((r2c_rms_t - 0.50) / 0.35).clamp(0.0, 1.0), ((out_of_chart - 0.55) / 0.30).clamp(0.0, 1.0))
@@ -527,9 +533,19 @@ def update_streaming_charts(
 
         phase = (phase + _PHI1) % 1.0
 
-    centroids = new_sum / new_count.clamp_min(1e-8).unsqueeze(1)
+    # Preserve last valid centroid & variance when an unhit chart decays below _CHART_COUNT_FLOOR
+    # (0 host syncs, 0-ULP power-of-2 pinning across arbitrary unhit horizons, 0.00e+00 delta on
+    # active/hit charts, and clean re-entry when the chart is hit again later).
+    pin_unhit = (batch_count <= 0.0) & (new_count < _CHART_COUNT_FLOOR)
+    pin_cnt = new_count.new_full((), _CHART_COUNT_FLOOR)
+    new_count = torch.where(pin_unhit, pin_cnt, new_count)
+    new_sum = torch.where(pin_unhit.unsqueeze(1), centroids_prev * pin_cnt, new_sum)
+    new_sq_dev = torch.where(pin_unhit, (prev_var_raw * pin_cnt).clamp_min(1e-36), new_sq_dev)
+
+    out_count_safe = new_count.clamp_min(1e-30)
+    centroids = new_sum / out_count_safe.unsqueeze(1)
     weights = new_count / new_count.sum().clamp_min(1e-8)
-    radii = (new_sq_dev / new_count.clamp_min(1e-8)).clamp_min(1e-24).sqrt()
+    radii = (new_sq_dev / out_count_safe).clamp_min(1e-24).sqrt()
     return (
         centroids,
         weights,
