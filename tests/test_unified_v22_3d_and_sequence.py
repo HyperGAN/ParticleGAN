@@ -2188,6 +2188,54 @@ def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
     )
 
 
+def test_prototype_initial_variance_preserves_duplicates_and_small_gaps():
+    """PR #766 parity: initial prototype variance must distinguish exact duplicates from small gaps."""
+
+    def _check_initial_covariance(reg, expected: float) -> None:
+        k, dim = reg.proto_c.shape
+        var = torch.full_like(reg.proto_var, expected)
+        cov = torch.eye(dim, device=var.device) * var[:, None, None]
+        assert cov.shape == (k, dim, dim)
+        for actual, target in (
+            (reg.proto_var, var),
+            (reg.proto_cov, cov),
+            (reg.push_cov, cov),
+        ):
+            torch.testing.assert_close(actual, target, rtol=2e-6, atol=0)
+
+    # 1. Repeated prototypes (every center has an exact twin): positive set is empty -> variance fallback
+    reg_rep = get_recipe("unified_v22", batch_size=64, num_particles=64).make_prior_regularizer()
+    centers = torch.tensor([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6], [0.7, 0.8]])
+    batch_rep = centers.repeat_interleave(16, dim=0)
+    reg_rep.update_quantizer(batch_rep)
+    assert reg_rep.proto_c.shape == (48, 2)
+    assert torch.unique(reg_rep.proto_c, dim=0, return_counts=True)[1].tolist() == [12] * 4
+    expected_rep = batch_rep.var(dim=0, unbiased=False).mean().item() / len(reg_rep.proto_c)
+    _check_initial_covariance(reg_rep, expected_rep)
+
+    # 2. Real small spacing (2^-16 binary fractions): must not be collapsed to duplicate or inflated by GEMM residue
+    reg_gap = get_recipe("unified_v22", batch_size=64, num_particles=64).make_prior_regularizer()
+    delta = 2.0**-16
+    x_gap = 1.0 + torch.arange(64, dtype=torch.float32) * delta
+    batch_gap = torch.stack([x_gap, -torch.ones_like(x_gap)], dim=1)
+    reg_gap.update_quantizer(batch_gap)
+    p_gap = reg_gap.proto_c.double()
+    nn_gap = torch.linalg.vector_norm(p_gap[:, None] - p_gap[None], dim=-1).fill_diagonal_(float("inf")).amin(dim=1)
+    assert nn_gap.median().item() == delta
+    _check_initial_covariance(reg_gap, 0.25 * (delta**2) / 4.0)
+
+    # 3. Mixed duplicates + isolated singletons: only real positive neighbors set the scale
+    reg_mix = get_recipe("unified_v22", batch_size=64, num_particles=64).make_prior_regularizer()
+    repeated = torch.tensor([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]]).repeat_interleave(20, dim=0)
+    unique = torch.tensor([[2.0, 0.0], [4.0, 0.0], [6.0, 0.0], [8.0, 0.0]])
+    reg_mix.update_quantizer(torch.cat([repeated, unique]))
+    p_mix = reg_mix.proto_c.double()
+    nn_mix = torch.linalg.vector_norm(p_mix[:, None] - p_mix[None], dim=-1).fill_diagonal_(float("inf")).amin(dim=1)
+    assert 0 < int((nn_mix > 0).sum()) < 5
+    _check_initial_covariance(reg_mix, 0.25 * (nn_mix[nn_mix > 0].median().item() ** 2) / 4.0)
+
+
+
 
 
 

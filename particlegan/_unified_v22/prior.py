@@ -1059,7 +1059,12 @@ class UnifiedV22PriorRegularizer(nn.Module):
             slots = ((torch.arange(k, device=x.device) * b + b // 2) // k).clamp(0, b - 1)
             self.proto_c = x[order[slots]].clone()
             if k >= 2:
-                d_cc0 = torch.cdist(self.proto_c, self.proto_c)
+                # A GEMM roundoff residue between exact duplicates can become
+                # the median positive distance, or erase a real small gap.
+                # Use coordinate differences once, on the bounded initial bank.
+                d_cc0 = torch.cdist(
+                    self.proto_c, self.proto_c, compute_mode="donot_use_mm_for_euclid_dist"
+                )
                 d_cc0.fill_diagonal_(float("inf"))
                 d_nn = d_cc0.min(dim=1).values
                 nn_tol = 1e-7 * float(d_nn.amax().clamp_min(1e-30).item())
