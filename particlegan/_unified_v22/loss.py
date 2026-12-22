@@ -2481,18 +2481,28 @@ class _UnifiedV22CouplingBase(nn.Module):
                 drift_buf = torch.zeros_like(y_det_f)
                 eye_c = torch.eye(d_ctx, device=x_fake.device, dtype=torch.float32)
 
+                min_drift_n = max(6, d_ctx + 2)
                 if cond_disc is None:
                     fiber_masks = [valid_row]
                 else:
                     disc_flat = cond_disc.detach().reshape(b_n, -1)
-                    uniq_disc = torch.unique(disc_flat, dim=0)
-                    fiber_masks = [
-                        (disc_flat == uniq_disc[u_i].unsqueeze(0)).all(dim=-1) & valid_row
-                        for u_i in range(uniq_disc.shape[0])
-                    ]
+                    same_d_v = (
+                        (disc_flat.unsqueeze(1) == disc_flat.unsqueeze(0)).all(dim=-1)
+                        & valid_row.unsqueeze(0)
+                        & valid_row.unsqueeze(1)
+                    )
+                    qual_row = same_d_v.sum(dim=1) >= min_drift_n
+                    if bool(qual_row.any()):
+                        uniq_disc = torch.unique(disc_flat[qual_row], dim=0)
+                        fiber_masks = [
+                            (disc_flat == uniq_disc[u_i].unsqueeze(0)).all(dim=-1) & valid_row
+                            for u_i in range(int(uniq_disc.shape[0]))
+                        ]
+                    else:
+                        fiber_masks = []
                 for f_mask in fiber_masks:
                     n_f = int(f_mask.sum().item())
-                    if n_f < max(6, d_ctx + 2):
+                    if n_f < min_drift_n:
                         continue
                     c_sub = c_f32[f_mask]
                     m_sub = mid_f[f_mask]

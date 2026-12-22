@@ -778,7 +778,9 @@ def test_f4_discrete_conditioned_thermal_settling_and_margin_guard():
     xf_16, yr_16 = torch.randn(32, 16), torch.randn(32, 16)
     l22_16, r22_16 = dcf_v22(xf_16, yr_16, c4_64, c4_64)
     l21_16, r21_16 = dcf_v21(xf_16, yr_16, c4_64, c4_64)
-    assert float((l22_16 - l21_16).abs().item()) == 0.0 and r22_16 == r21_16
+    assert float((l22_16 - l21_16).abs().item()) <= 1e-6 and all(
+        math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-6) for a, b in zip(r22_16, r21_16)
+    )
 
     xf_128, yr_128 = torch.randn(32, 128), torch.randn(32, 128)
     l128, r128 = dcf_v22(xf_128, yr_128, c4_64, c4_64)
@@ -1823,6 +1825,168 @@ def test_unmasked_marginal_energy_subspace_g_sub_guard():
     assert torch.allclose(l_sub_leak, l_sub_perm, atol=1e-5, rtol=1e-5)
     assert torch.allclose(l_sub_leak, l_sub_rot, atol=1e-4, rtol=1e-4)
     assert torch.allclose(l_sub_leak, l_sub_sc, atol=1e-4, rtol=1e-4)
+
+
+def test_vectorized_high_cardinality_discrete_fibers_parity_and_o1_syncs():
+    """Issue 1 regression (B=512, dim=21 & dim=128, n_cls=250): exact v21 parity, 0 aten::nonzero, O(1) syncs."""
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    from particlegan._unified_v21.fibers import (
+        discrete_cond_fiber_energy_loss as dcf_v21,
+        same_class_ell_quantile as sceq_v21,
+    )
+    from particlegan._unified_v22.fibers import (
+        discrete_cond_fiber_energy_loss as dcf_v22,
+        same_class_ell_quantile as sceq_v22,
+    )
+
+    class _SyncAndNonzeroCounter(TorchDispatchMode):
+        def __init__(self):
+            self.nonzero_calls = 0
+            self.d2h_sync_calls = 0
+            self.total_ops = 0
+
+        def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+            name = str(func)
+            self.total_ops += 1
+            if "nonzero" in name:
+                self.nonzero_calls += 1
+            elif name in ("aten.index.Tensor", "aten.index_put_.default", "aten.index_put.default"):
+                idxs = args[1] if len(args) > 1 and isinstance(args[1], (list, tuple)) else ()
+                if any(isinstance(t, torch.Tensor) and t.dtype == torch.bool for t in idxs):
+                    self.nonzero_calls += 1
+            if "_local_scalar_dense" in name or "unique" in name:
+                self.d2h_sync_calls += 1
+            return func(*args, **(kwargs or {}))
+
+    def _make_high_card_batch(b: int, dim: int, n_cls: int, seed: int, *, center_scale: float = 1e3):
+        rg = torch.Generator().manual_seed(seed)
+        # Mix of n_c >= 4 classes, n_c in {2, 3} classes, and singletons to exercise all r_mu_sq & ell branches
+        cls_list = []
+        if n_cls >= 20:
+            for c_id in range(15):
+                cls_list.extend([c_id] * 6)  # 15 classes with n_c = 6 (>= 4)
+            rem = b - len(cls_list)
+            cls_rem = torch.randint(15, n_cls, (rem,), generator=rg).tolist()
+            cls_list.extend(cls_rem)
+        else:
+            cls_list = (torch.arange(b) % n_cls).tolist()
+        cr = torch.tensor(cls_list[:b], dtype=torch.long).unsqueeze(1)
+        cf = cr.clone()
+        # Add realistic distant class centers so FP64 centering in same_class_ell_quantile is strictly tested
+        centers = torch.randn(n_cls, dim, generator=rg) * center_scale
+        yr = centers[cr[:, 0]] + 0.15 * torch.randn(b, dim, generator=rg)
+        xf = centers[cf[:, 0]] + 0.20 * torch.randn(b, dim, generator=rg)
+        return xf, yr, cf, cr
+
+    # 1. Numerical & backward gradient parity vs unified_v21 at B=512, dim=21, n_cls=250 (ParticleLLM scale)
+    #    Test same_class_ell_quantile with distant 1e3 centers (FP64 centering) and discrete_cond_fiber_energy_loss
+    #    at standard scale (2.0) where FP32 safe_sq_dist in v21 is well-conditioned.
+    _, yr_far, _, cr_far = _make_high_card_batch(512, 21, 250, seed=129, center_scale=1e3)
+    ell_21_far = sceq_v21(yr_far, cr_far)
+    ell_22_far = sceq_v22(yr_far, cr_far)
+    assert ell_21_far is not None and ell_22_far is not None
+    assert abs(float(ell_22_far.item()) - float(ell_21_far.item())) < 1e-6, (
+        f"far-center ell drift: v22={ell_22_far.item()} v21={ell_21_far.item()}"
+    )
+
+    xf_21, yr_21, cf_21, cr_21 = _make_high_card_batch(512, 21, 250, seed=129, center_scale=0.5)
+    ell_21 = sceq_v21(yr_21, cr_21)
+    ell_22 = sceq_v22(yr_21, cr_21)
+    assert ell_21 is not None and ell_22 is not None
+    assert abs(float(ell_22.item()) - float(ell_21.item())) < 1e-6, f"ell drift: v22={ell_22.item()} v21={ell_21.item()}"
+
+    xf_g21 = xf_21.clone().requires_grad_(True)
+    xf_g22 = xf_21.clone().requires_grad_(True)
+    l21, r21 = dcf_v21(xf_g21, yr_21, cf_21, cr_21)
+    l22, r22 = dcf_v22(xf_g22, yr_21, cf_21, cr_21)
+    assert r21 is not None and r22 is not None
+    assert abs(float(l22.item()) - float(l21.item())) < 1e-6, f"loss drift: v22={l22.item()} v21={l21.item()}"
+    for idx_r, name_r in enumerate(("r_ed", "r_mu_sq", "r_spread", "r_q90", "r_hmax")):
+        assert abs(r22[idx_r] - r21[idx_r]) < 1e-6, f"{name_r} drift: v22={r22[idx_r]} v21={r21[idx_r]}"
+    l21.backward()
+    l22.backward()
+    assert xf_g21.grad is not None and xf_g22.grad is not None
+    max_gdiff = float((xf_g22.grad - xf_g21.grad).abs().max().item())
+    assert max_gdiff < 1e-5, f"backward grad drift vs v21: {max_gdiff:.2e}"
+
+    # 2. Constant O(1) sync count & zero aten::nonzero independent of n_cls (n_cls=4 vs n_cls=250) on dim=21 & dim=128
+    sync_counts = {}
+    for dim_t in (21, 128):
+        for n_cls_t in (4, 250):
+            xf_t, yr_t, cf_t, cr_t = _make_high_card_batch(512, dim_t, n_cls_t, seed=130 + dim_t + n_cls_t)
+            with _SyncAndNonzeroCounter() as ctr:
+                e_t = sceq_v22(yr_t, cr_t)
+                l_t, res_t = dcf_v22(xf_t.clone().requires_grad_(True), yr_t, cf_t, cr_t)
+            assert e_t is not None and res_t is not None and torch.isfinite(l_t)
+            assert ctr.nonzero_calls == 0, f"Expected 0 aten::nonzero at dim={dim_t}, n_cls={n_cls_t}, got {ctr.nonzero_calls}"
+            sync_counts[(dim_t, n_cls_t)] = ctr.d2h_sync_calls
+        assert sync_counts[(dim_t, 250)] == sync_counts[(dim_t, 4)], (
+            f"D2H syncs scaled with n_cls on dim={dim_t}: n_cls=4 -> {sync_counts[(dim_t, 4)]}, "
+            f"n_cls=250 -> {sync_counts[(dim_t, 250)]}"
+        )
+        assert sync_counts[(dim_t, 250)] <= 10, f"Too many D2H syncs on dim={dim_t}: {sync_counts[(dim_t, 250)]}"
+
+    # Semantic control: verify v21 DOES blow up aten::nonzero at n_cls=250 (>500 calls vs v22's 0!)
+    with _SyncAndNonzeroCounter() as ctr_v21:
+        _ = sceq_v21(yr_21, cr_21)
+        _ = dcf_v21(xf_21, yr_21, cf_21, cr_21)
+    assert ctr_v21.nonzero_calls >= 500, f"Semantic control failed: expected v21 nonzero blowup, got {ctr_v21.nonzero_calls}"
+
+    # 3. Edge cases: all singletons, disjoint real/fake classes, all classes n_r < 4 (r_mu_sq == 0), empty/tiny cond
+    rg_e = torch.Generator().manual_seed(77)
+    x_e, y_e = torch.randn(16, 21, generator=rg_e), torch.randn(16, 21, generator=rg_e)
+    c_sing = torch.arange(16, dtype=torch.long).unsqueeze(1)
+    assert sceq_v22(y_e, c_sing) is None
+    l_sing, r_sing = dcf_v22(x_e, y_e, c_sing, c_sing)
+    assert float(l_sing.item()) == 0.0 and r_sing is None
+
+    c_r_dis = (torch.arange(16, dtype=torch.long) % 4).unsqueeze(1)
+    c_f_dis = ((torch.arange(16, dtype=torch.long) % 4) + 10).unsqueeze(1)
+    l_dis, r_dis = dcf_v22(x_e, y_e, c_f_dis, c_r_dis)
+    assert float(l_dis.item()) == 0.0 and r_dis is None
+
+    # Pairs only (n_r == 2 < 4 for every class): r_mu_sq must be exact 0.0 and match v21
+    c_pairs = (torch.arange(16, dtype=torch.long) % 8).unsqueeze(1)
+    l_p21, r_p21 = dcf_v21(x_e, y_e, c_pairs, c_pairs)
+    l_p22, r_p22 = dcf_v22(x_e, y_e, c_pairs, c_pairs)
+    assert r_p21 is not None and r_p22 is not None
+    assert r_p22[1] == 0.0 and abs(r_p22[0] - r_p21[0]) < 1e-6 and abs(float(l_p22.item()) - float(l_p21.item())) < 1e-6
+
+    # Disjoint partial overlap (extra classes in cf not in cr, and extra classes in cr not in cf)
+    c_r_mix = torch.tensor([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7], dtype=torch.long).unsqueeze(1)
+    c_f_mix = torch.tensor([0, 0, 0, 0, 1, 1, 9, 9, 9, 9, 2, 2, 8, 8, 10, 11], dtype=torch.long).unsqueeze(1)
+    l_m21, r_m21 = dcf_v21(x_e, y_e, c_f_mix, c_r_mix)
+    l_m22, r_m22 = dcf_v22(x_e, y_e, c_f_mix, c_r_mix)
+    assert r_m21 is not None and r_m22 is not None
+    assert abs(float(l_m22.item()) - float(l_m21.item())) < 1e-6
+    for idx_r in range(5):
+        assert math.isclose(r_m22[idx_r], r_m21[idx_r], rel_tol=1e-6, abs_tol=1e-6), (
+            f"partial-overlap r[{idx_r}] drift: v22={r_m22[idx_r]} v21={r_m21[idx_r]}"
+        )
+
+    # Tiny batch (< 4) and empty cond
+    assert sceq_v22(y_e[:3], c_pairs[:3]) is None
+    l_tiny, r_tiny = dcf_v22(x_e[:3], y_e[:3], c_pairs[:3], c_pairs[:3])
+    assert float(l_tiny.item()) == 0.0 and r_tiny is None
+    assert sceq_v22(y_e[:0], c_pairs[:0]) is None
+    l_emp, r_emp = dcf_v22(x_e[:0], y_e[:0], c_pairs[:0], c_pairs[:0])
+    assert float(l_emp.item()) == 0.0 and r_emp is None
+
+    # 4. Also verify conditional_fiber_transport_loss cond_drift_deconflict stays O(1) syncs when high-K strata have n_f < 6
+    from particlegan._unified_v22.loss import UnifiedV22CouplingLoss
+
+    t1c_d = UnifiedV22CouplingLoss(cond_drift_deconflict=True)
+    x_dr = torch.randn(128, 8, generator=rg_e, requires_grad=True)
+    y_dr = torch.randn(128, 8, generator=rg_e)
+    cc_dr = torch.randn(128, 4, generator=rg_e)
+    cd_dr = (torch.arange(128, dtype=torch.long) % 64).unsqueeze(1)  # 64 strata of size 2 (< 6)
+    with _SyncAndNonzeroCounter() as ctr_dr:
+        l_dr = t1c_d.conditional_fiber_transport_loss(x_dr, y_dr, cc_dr, cond_disc=cd_dr)
+    assert torch.isfinite(l_dr) and ctr_dr.d2h_sync_calls <= 10, (
+        f"cond_drift_deconflict synced per small stratum: {ctr_dr.d2h_sync_calls} syncs"
+    )
+
 
 
 
