@@ -623,6 +623,7 @@ class _UnifiedV22RecordMixin(_T1CouplingRecordMixin):
         self._critic_spatial_cap: float = 0.0
         self._critic_has_batchnorm: bool = False
         self._critic_has_per_sample_norm: bool = False
+        self._critic_has_attention: bool = False
         self._critic_bn_weight_ids: FrozenSet[int] = frozenset()
         self._critic_pre_bn_conv_ids: FrozenSet[int] = frozenset()
         self._c64_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = {}
@@ -1892,6 +1893,7 @@ class _UnifiedV22RecordMixin(_T1CouplingRecordMixin):
         dup._critic_spatial_cap = float(getattr(self, "_critic_spatial_cap", 0.0))
         dup._critic_has_batchnorm = bool(getattr(self, "_critic_has_batchnorm", False))
         dup._critic_has_per_sample_norm = bool(getattr(self, "_critic_has_per_sample_norm", False))
+        dup._critic_has_attention = bool(getattr(self, "_critic_has_attention", False))
         dup._critic_bn_weight_ids = getattr(self, "_critic_bn_weight_ids", frozenset())
         dup._critic_pre_bn_conv_ids = getattr(self, "_critic_pre_bn_conv_ids", frozenset())
         dup.clear_step_etc()
@@ -2787,6 +2789,7 @@ def _attach_unified_v22_critic_hook(critic: nn.Module | None, record: CriticStep
         for m in critic.modules()
     )
     record._critic_has_per_sample_norm = _detect_per_sample_norm(critic)
+    record._critic_has_attention = _critic_has_attention_ops(critic)
     bn_weight_ids = frozenset(
         id(m.weight)
         for m in critic.modules()

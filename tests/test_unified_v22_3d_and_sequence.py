@@ -455,18 +455,27 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
     q_eq, _ = torch.linalg.qr(torch.randn(dim_eq, dim_eq))
 
     class _ScaleShiftRotCritic(nn.Module):
-        def __init__(self, base: nn.Module, *, scale: float = 1.0, shift: float = 0.0, rot: torch.Tensor | None = None):
+        def __init__(
+            self,
+            base: nn.Module,
+            *,
+            scale: float = 1.0,
+            shift: float = 0.0,
+            rot: torch.Tensor | None = None,
+            out_shape: tuple[int, ...] | None = None,
+        ):
             super().__init__()
             self.base = base
             self.scale = float(scale)
             self.shift = float(shift)
             self.rot = rot
+            self.out_shape = (l_eq, d_eq) if out_shape is None else out_shape
 
         def forward(self, x: torch.Tensor) -> torch.Tensor:
             xf = (x.reshape(x.shape[0], -1) - self.shift) / self.scale
             if self.rot is not None:
                 xf = xf @ self.rot.T
-            return self.base(xf.view(x.shape[0], l_eq, d_eq))
+            return self.base(xf.view(x.shape[0], *self.out_shape))
 
     base_tf = _CompactRoPETransformerCritic(seq_len=l_eq, feat_dim=d_eq, d_model=64, n_heads=4)
     pen_vals_eq = {}
@@ -668,17 +677,19 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
     )
     assert float(lam_sl.item()) == 0.0
 
-    # 5. Extreme high-scale (s=2e4) high-D vector penalty stays strictly positive and finite under span_scale_sq
+    # 5. Extreme high-scale (s=2e4) high-D attention critic penalty stays strictly positive and finite under span_scale_sq
     rec_big = _UnifiedV22ObserverStepRecord()
     rec_big.ema_data_scale = 2e4
     rec_big.ema_margin = 6.0
     rec_big.margin_initialized = True
     rec_big.ema_grad_sq = (5e-4) ** 2  # r_hat = 10.0 / 2.5 = 4.0 -> active span-normalized Hill cap
     rec_big.grad_sq_initialized = True
-    opt_big = recipe.make_critic_optimizer(nn.Linear(4, 1))
+    d_big_att = _CompactRoPETransformerCritic(seq_len=4, feat_dim=8, d_model=32, n_heads=4)
+    opt_big = recipe.make_critic_optimizer(d_big_att)
     opt_big.record = rec_big
     pen_big = UnifiedV22CriticPenalty(recipe, opt_big)
-    x_r = torch.randn(8, 32) * 2e4
+    x_r = torch.randn(8, 4, 8) * 2e4
+    assert pen_big.regularizer._use_highd_span_norm(x_r, d_big_att) is True
     d_r = torch.zeros(8, 1)
     d_f = torch.zeros(8, 1)
     sq_r = torch.full((8,), 4.0)
@@ -686,9 +697,151 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
     pen_val, _ = pen_big.regularizer._finish_vector_penalty(
         x_r, d_r, d_f, sq_r, sq_f, None,
         coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
-        is_conditioned=False, has_batchnorm=False,
+        is_conditioned=False, has_batchnorm=False, critic_module=d_big_att,
     )
     assert float(pen_val.item()) > 0.0 and math.isfinite(float(pen_val.item()))
+
+    # 6. Wave-1 F2 architecture scoping:
+    #    - Zero-norm Attention critic (att=True, psn=False) & RoPE Transformer (att=True, psn=True) stay
+    #      span-normalized with exact degree-0 scale equivariance (1x vs 22.6x).
+    #    - Non-attention Branch-RMSNorm/ResBN MLP (psn=True, att=False, fl_law42 family) stays unscaled
+    #      (use_span_norm=False) while retaining psn=True for Law 2.4 H5 cadence.
+    #    - Plain/BN non-attention high-D MLP (dim=128, psn=False, att=False) matches unified_v21 bit-identically (0.00e+00).
+    class _ZeroNormAttnCritic(nn.Module):
+        def __init__(self, seq_len: int = 8, feat_dim: int = 8, d_model: int = 32):
+            super().__init__()
+            self.in_proj = nn.Linear(feat_dim, d_model)
+            self.qkv = nn.Linear(d_model, 3 * d_model)
+            self.out_proj = nn.Linear(d_model, 1)
+            self.seq_len = seq_len
+            self.d_model = d_model
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            h = self.in_proj(x.reshape(x.shape[0], self.seq_len, -1))
+            q, k, v = self.qkv(h).chunk(3, dim=-1)
+            a = F.scaled_dot_product_attention(q.unsqueeze(1), k.unsqueeze(1), v.unsqueeze(1)).squeeze(1)
+            return self.out_proj((h + a).mean(dim=1))
+
+    class _BranchRmsNormMlp(nn.Module):
+        def __init__(self, dim: int = 128):
+            super().__init__()
+            self.stem = nn.Linear(dim, 64)
+            self.fc1 = nn.Linear(64, 64)
+            self.fc2 = nn.Linear(64, 64)
+            self.head = nn.Linear(64, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            h = F.silu(self.stem(x.reshape(x.shape[0], -1)))
+            b = F.rms_norm(self.fc2(F.silu(self.fc1(F.rms_norm(h, (h.shape[-1],))))), (h.shape[-1],))
+            return self.head(h + 0.125 * b)
+
+    class _LnAttnCritic(nn.Module):
+        def __init__(self, seq_len: int = 8, feat_dim: int = 8, d_model: int = 32):
+            super().__init__()
+            self.in_proj = nn.Linear(feat_dim, d_model)
+            self.norm = nn.LayerNorm(d_model)
+            self.qkv = nn.Linear(d_model, 3 * d_model)
+            self.out_proj = nn.Linear(d_model, 1)
+            self.seq_len = seq_len
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            h = self.norm(self.in_proj(x.reshape(x.shape[0], self.seq_len, -1)))
+            q, k, v = self.qkv(h).chunk(3, dim=-1)
+            a = F.scaled_dot_product_attention(q.unsqueeze(1), k.unsqueeze(1), v.unsqueeze(1)).squeeze(1)
+            return self.out_proj((h + a).mean(dim=1))
+
+    for tag_sc, base_m in (
+        ("zero_norm_attn", _ZeroNormAttnCritic()),
+        ("ln_attn_tf", _LnAttnCritic()),
+    ):
+        init.deterministic_orthogonal_(base_m, seed=31)
+        x_sc_base = torch.randn(16, 8, 8)
+        xf_sc_base = torch.randn(16, 8, 8)
+        pen_pair = []
+        for s_mult in (1.0, 22.6):
+            d_m = _ScaleShiftRotCritic(copy.deepcopy(base_m), scale=s_mult, shift=0.0, rot=None, out_shape=(8, 8))
+            r_sc = get_recipe("unified_v22", batch_size=16)
+            o_sc = r_sc.make_critic_optimizer(d_m)
+            p_sc = r_sc.make_critic_penalty(o_sc)
+            assert p_sc.regularizer._use_highd_span_norm(x_sc_base * s_mult, d_m) is True
+            if tag_sc == "zero_norm_attn":
+                assert o_sc.record._critic_has_attention is True and o_sc.record._critic_has_per_sample_norm is False
+            else:
+                assert o_sc.record._critic_has_attention is True and o_sc.record._critic_has_per_sample_norm is True
+            torch.manual_seed(303)
+            pv_sc = float(p_sc(d_m, x_sc_base * s_mult, xf_sc_base * s_mult).item())
+            pen_pair.append(pv_sc)
+        assert math.isclose(pen_pair[0], pen_pair[1], rel_tol=1e-5, abs_tol=1e-6), (
+            f"{tag_sc} broke scale equivariance (1x vs 22.6x): {pen_pair}"
+        )
+
+    # Branch-RMSNorm / ResBN non-attention MLP (fl_law42): psn=True, att=False -> use_span_norm=False (no false damping!)
+    d_resbn = _BranchRmsNormMlp(dim=128)
+    r_rb = get_recipe("unified_v22", batch_size=16)
+    o_rb = r_rb.make_critic_optimizer(d_resbn)
+    p_rb = r_rb.make_critic_penalty(o_rb)
+    assert o_rb.record._critic_has_per_sample_norm is True and o_rb.record._critic_has_attention is False
+    assert p_rb.regularizer._use_highd_span_norm(torch.randn(16, 128), d_resbn) is False
+
+    # Wide Conv1d(k=3) non-attention critic (dim=128, spatial_cap=1.0) with active Stage-2 Cov-R1 (lam_cap > 1)
+    # must keep w_out >= 0.20 > 0 so outlier slopes are strictly penalized, never rewarded!
+    d_c1d_wide = nn.Sequential(
+        nn.Conv1d(8, 128, kernel_size=3, padding=1),
+        nn.SiLU(),
+        nn.Conv1d(128, 128, kernel_size=3, padding=1),
+        nn.SiLU(),
+        nn.Conv1d(128, 1, kernel_size=1),
+    )
+    for sc_c1d in (1.0, 5.0):
+        rec_c1d = _UnifiedV22ObserverStepRecord()
+        rec_c1d.ema_push_res = 0.05
+        rec_c1d.p_mem = 0.50
+        rec_c1d.ema_margin = 0.0
+        rec_c1d.margin_initialized = True
+        rec_c1d.ema_grad_sq = 0.04
+        rec_c1d.grad_sq_initialized = True
+        opt_c1d = recipe.make_critic_optimizer(d_c1d_wide)
+        opt_c1d.record = rec_c1d
+        pen_c1d = UnifiedV22CriticPenalty(recipe, opt_c1d)
+        x_c1d = torch.randn(16, 8, 16) * sc_c1d
+        assert rec_c1d._critic_spatial_cap == pytest.approx(1.0)
+        assert rec_c1d._critic_has_attention is False
+        assert pen_c1d.regularizer._use_highd_span_norm(x_c1d, d_c1d_wide) is False
+        d0_c1d = torch.zeros(16, 1)
+        sq_base_c1d = torch.full((16,), 0.04)
+        sq_out_c1d = torch.full((16,), 10000.0)
+        pv_c1d, _ = pen_c1d.regularizer._finish_vector_penalty(
+            x_c1d, d0_c1d, d0_c1d, sq_base_c1d, sq_base_c1d, None,
+            coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+            sq_outlier_r=sq_out_c1d, sq_outlier_f=sq_out_c1d,
+            is_conditioned=False, has_batchnorm=False, critic_module=d_c1d_wide,
+        )
+        assert float(pv_c1d.item()) > 1000.0 and math.isfinite(float(pv_c1d.item())), (
+            f"Wide Conv1d(k=3) outlier penalty went negative/non-penalizing at scale={sc_c1d}: {pv_c1d.item()}"
+        )
+
+    # Plain high-D (dim=128) non-attention non-PSN MLP matches unified_v21 exact 0.00e+00 over 5 training steps
+    g_hd = nn.Sequential(nn.Linear(4, 64), nn.SiLU(), nn.Linear(64, 128))
+    d_hd = nn.Sequential(nn.Linear(128, 64), nn.SiLU(), nn.Linear(64, 1))
+    init.deterministic_orthogonal_(g_hd, seed=41)
+    init.deterministic_orthogonal_(d_hd, seed=42)
+    r21_hd = get_recipe("unified_v21", batch_size=32, num_particles=32, z_dim=4, training_precision="float32")
+    r22_hd = get_recipe("unified_v22", batch_size=32, num_particles=32, z_dim=4, training_precision="float32")
+    p21_hd = r21_hd.make_prior()
+    init.deterministic_orthogonal_(p21_hd, seed=43)
+    t21_hd = GANTrainer(r21_hd, copy.deepcopy(g_hd), copy.deepcopy(d_hd), prior=p21_hd, seed=0)
+    t22_hd = GANTrainer(r22_hd, copy.deepcopy(g_hd), copy.deepcopy(d_hd), prior=copy.deepcopy(p21_hd), seed=0)
+    assert t22_hd.penalty.regularizer._use_highd_span_norm(torch.randn(32, 128), t22_hd.D) is False
+    rng_hd = torch.Generator().manual_seed(44)
+    for _ in range(5):
+        xb_hd = torch.randn(32, 128, generator=rng_hd) * 0.40  # R_data ~ 4.53 (fl_law42 scale)
+        t21_hd.step(xb_hd)
+        t22_hd.step(xb_hd)
+    max_hd_diff = max(
+        float((p1 - p2).abs().max().item())
+        for p1, p2 in list(zip(t21_hd.G.parameters(), t22_hd.G.parameters())) + list(zip(t21_hd.D.parameters(), t22_hd.D.parameters()))
+    )
+    assert max_hd_diff == 0.0, f"Plain high-D MLP diverged from unified_v21: max_diff={max_hd_diff}"
 
 
 def test_f3_nondegen_revival_gated_on_is_conditioned():
@@ -726,6 +879,43 @@ def test_f3_nondegen_revival_gated_on_is_conditioned():
     val_bn = _run_finish(is_conditioned=True, has_batchnorm=True)
     assert val_uncond > 0.0, f"Unconditioned should not fire revival floor: {val_uncond}"
     assert val_bn > 0.0, f"BatchNorm should not fire revival floor: {val_bn}"
+
+    # Wave-1 F3 scoping: continuous-conditioned MLPs (t1c_cond_initialized=True, spatial_cap=0.0) retain v21's
+    # 0.0155/0.0055/0.0010 thresholds (zero revival at lip_unb=0.0233 like bipolar_det, gentle 0.0010 cap at
+    # lip_unb=0.0123 like highd_bank), whereas wide non-continuous-fiber vector critics (t1c_cond_initialized=False,
+    # spatial_cap>0.0, like pm1) keep stronger 0.030/0.010/0.010 revival!
+    d_mlp_f3 = nn.Sequential(nn.Linear(512, 128), nn.SiLU(), nn.Linear(128, 1))
+    d_wide_f3 = _CompactRoPETransformerCritic(seq_len=16, feat_dim=32, d_model=128, n_heads=4)
+
+    def _eval_revival(critic_mod: nn.Module, t1c_init: bool, slope: float, coord_var: float) -> float:
+        rec_s = _UnifiedV22ObserverStepRecord()
+        rec_s.t1c_cond_initialized = t1c_init
+        rec_s.ema_grad_sq = slope * slope
+        rec_s.grad_sq_initialized = True
+        rec_s._ema_batch_size = 16.0
+        opt_s = recipe.make_critic_optimizer(critic_mod)
+        opt_s.record = rec_s
+        pen_s = UnifiedV22CriticPenalty(recipe, opt_s)
+        x_s = torch.randn(16, 512)
+        x_s = x_s / x_s.var(dim=0, unbiased=False).mean().sqrt() * math.sqrt(coord_var)
+        d0 = torch.zeros(16, 1)
+        sq0 = torch.full((16,), slope * slope, requires_grad=True)
+        val_s, _ = pen_s.regularizer._finish_vector_penalty(
+            x_s, d0, d0, sq0, sq0, None,
+            coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+            is_conditioned=True, has_batchnorm=False, critic_module=critic_mod,
+        )
+        return float(val_s.item())
+
+    # Healthy continuous-conditioned MLP at bipolar_det regime (lip_unb ~ 0.023 > 0.0155): strictly non-negative!
+    v_bipolar = _eval_revival(d_mlp_f3, t1c_init=True, slope=0.022, coord_var=1.0)
+    assert v_bipolar > 0.0, f"Healthy continuous MLP falsely triggered revival: {v_bipolar}"
+    # Continuous-conditioned MLP at highd_bank regime (lip_unb ~ 0.0124 < 0.0155): gentle v21 cap (|revival| <= 0.0005)!
+    v_highd = _eval_revival(d_mlp_f3, t1c_init=True, slope=0.012, coord_var=1.0)
+    assert -0.0006 < v_highd < 0.0, f"Continuous MLP did not stay at gentle v21 revival cap: {v_highd}"
+    # Wide non-continuous-fiber vector critic (like pm1) at bipolar_det lip_unb ~ 0.023 (< 0.030): active stronger revival!
+    v_wide_disc = _eval_revival(d_wide_f3, t1c_init=False, slope=0.022, coord_var=1.0)
+    assert v_wide_disc < -1e-3, f"Wide non-continuous-fiber vector critic failed stronger revival: {v_wide_disc}"
 
 
 def test_f4_discrete_conditioned_thermal_settling_and_margin_guard():
