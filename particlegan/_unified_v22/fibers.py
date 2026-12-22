@@ -824,6 +824,25 @@ def compute_eb_cond_fiber_loss(
 # ---------------------------------------------------------------------------
 
 @torch.no_grad()
+def _sorted_finite_quantile(v: torch.Tensor, valid: torch.Tensor, q: float) -> torch.Tensor:
+    """Exact linear-interpolation quantile over ``v[valid]`` with 0 ``aten::nonzero`` and 0 D2H syncs."""
+    n_tot = int(v.shape[0])
+    if n_tot <= 0:
+        return v.new_zeros(())
+    clean = torch.where(valid, v, v.new_tensor(float("inf")))
+    s = torch.sort(clean).values
+    n_v = valid.sum()
+    pos = float(q) * (n_v.to(dtype=torch.float64) - 1.0).clamp_min(0.0)
+    lo = pos.floor().long().clamp(0, n_tot - 1)
+    hi = pos.ceil().long().clamp(0, n_tot - 1)
+    frac_d = pos - lo.to(dtype=torch.float64)
+    v_lo = s.gather(0, lo.view(1)).squeeze(0).to(dtype=torch.float64)
+    v_hi = s.gather(0, hi.view(1)).squeeze(0).to(dtype=torch.float64)
+    q_val = (v_lo + frac_d * (v_hi - v_lo)).to(dtype=v.dtype)
+    return torch.where(n_v > 0, q_val, v.new_zeros(()))
+
+
+@torch.no_grad()
 def same_class_ell_quantile(
     y_real: torch.Tensor,
     cond_real: torch.Tensor,
@@ -838,28 +857,28 @@ def same_class_ell_quantile(
     if b_y < 4 or int(cond_real.shape[0]) != b_y:
         return None
     cr = cond_real.detach().reshape(b_y, -1)
-    same_c = (cr.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1)
+    m_same = (cr.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1)
+    same_c = m_same.clone()
     same_c.fill_diagonal_(False)
     if not bool(same_c.any()):
         return None
 
     y_flat = project_transport_features(y_real.detach(), max_spatial=max_spatial).float()
     dim = max(1, int(y_flat.shape[-1]))
-    # Center each discrete class before pairwise distance to eliminate FP32 catastrophic cancellation
+    # Center each discrete class via pure FP64 matmul (0 loops, 0 torch.unique, 0 aten::nonzero,
+    # 0 per-class GPU->CPU syncs, 100% CUDA-deterministic) to eliminate FP32 catastrophic cancellation
     # when class centers are separated by orders of magnitude beyond within-class spread.
-    uniq_c, inv_c = torch.unique(cr, dim=0, return_inverse=True)
-    y_cen = y_flat.double()
-    for ci in range(int(uniq_c.shape[0])):
-        m_c = inv_c == ci
-        if bool(m_c.any()):
-            y_cen[m_c] = y_cen[m_c] - y_cen[m_c].mean(dim=0, keepdim=True)
+    y_d = y_flat.double()
+    m_same_d = m_same.to(dtype=y_d.dtype)
+    y_cen = y_d - (m_same_d @ y_d) / m_same_d.sum(dim=1, keepdim=True).clamp_min(1.0)
     scale = y_cen.abs().amax().clamp_min(1.0)
     y_u = y_cen / scale
     d_yy = (torch.cdist(y_u, y_u, p=2.0) * scale).float()
     d_yy_c = d_yy.masked_fill(~same_c, float("inf"))
     nn_c = d_yy_c.amin(dim=-1)
-    fin = nn_c[torch.isfinite(nn_c)]
-    if fin.numel() < 2:
+    fin_mask = torch.isfinite(nn_c)
+    n_fin = int(fin_mask.sum().item())
+    if n_fin < 2:
         return None
 
     akt_exp = max(0.0, (1.0 / float(dim)) - 0.5)
@@ -872,11 +891,12 @@ def same_class_ell_quantile(
     else:
         akt_factor = 1.0
 
-    q_raw = torch.quantile(fin, float(nn_quantile))
+    q_raw = _sorted_finite_quantile(nn_c, fin_mask, float(nn_quantile))
     d_max = d_yy.amax()
     thresh = 1e-5 * d_max
-    pos_vals = d_yy_c[torch.isfinite(d_yy_c) & (d_yy_c > thresh)]
-    tie_base = 0.15 * pos_vals.amin() if pos_vals.numel() > 0 else 0.05 * d_max
+    pos_cand = torch.where(torch.isfinite(d_yy_c) & (d_yy_c > thresh), d_yy_c, d_yy_c.new_tensor(float("inf")))
+    min_pos = pos_cand.amin()
+    tie_base = torch.where(torch.isfinite(min_pos), 0.15 * min_pos, 0.05 * d_max)
     raw_val = torch.where(q_raw <= thresh, tie_base, q_raw)
     return (akt_factor * raw_val + 1e-6).to(dtype=torch.float32)
 
@@ -906,9 +926,11 @@ def discrete_cond_fiber_energy_loss(
         if cf.shape[1] != cr.shape[1]:
             return x_fake.new_zeros(()), None
         w_fr = (cf.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1).float()
-        w_ff = (cf.unsqueeze(1) == cf.unsqueeze(0)).all(dim=-1).float()
+        m_ff_full = (cf.unsqueeze(1) == cf.unsqueeze(0)).all(dim=-1).float()
+        m_rr_full = (cr.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1).float()
+        w_ff = m_ff_full.clone()
         w_ff.fill_diagonal_(0.0)
-        w_rr = (cr.unsqueeze(1) == cr.unsqueeze(0)).all(dim=-1).float()
+        w_rr = m_rr_full.clone()
         w_rr.fill_diagonal_(0.0)
         if float(torch.stack((w_fr.sum(), w_ff.sum(), w_rr.sum())).amin().item()) < 1.0:
             return x_fake.new_zeros(()), None
@@ -920,12 +942,12 @@ def discrete_cond_fiber_energy_loss(
         w_ff_n = w_ff_n / w_ff_n.sum().clamp_min(1.0)
         w_rr_n = w_rr_n / w_rr_n.sum().clamp_min(1.0)
 
-        uniq_c, inv_r = torch.unique(cr, dim=0, return_inverse=True)
-        n_cls = int(uniq_c.shape[0])
-        yr_centered = yr.clone()
-        for ci in range(n_cls):
-            m_c = inv_r == ci
-            yr_centered[m_c] = yr[m_c] - yr[m_c].mean(dim=0, keepdim=True)
+        # Vectorized per-class centering in FP64 (0 loops, 0 torch.unique, 0 aten::nonzero, 100% CUDA-deterministic;
+        # avoids FP32 GEMM summation drift across large batches with distant class centers).
+        nr_row = m_rr_full.sum(dim=1)
+        m_rr_d = m_rr_full.double()
+        yr_d = yr.double()
+        yr_centered = (yr_d - (m_rr_d @ yr_d) / nr_row.double().clamp_min(1.0).unsqueeze(1)).float()
         mu_glob = yr.mean(dim=0)
         if dim <= 64:
             _, inv_l = cholesky_whitener(yr_centered)
@@ -949,12 +971,13 @@ def discrete_cond_fiber_energy_loss(
         d_rr = safe_sq_dist(ur, ur)
         d_rr_cls = torch.where(w_rr > 0.5, d_rr, d_rr.new_tensor(float("inf")))
         min_cls = d_rr_cls.amin(dim=1)
-        fin_cls = min_cls[torch.isfinite(min_cls)]
-        ell = (
-            torch.median(fin_cls.clamp_min(1e-12).sqrt()).clamp_min(1e-3)
-            if fin_cls.numel() > 0
-            else d_rr.new_tensor(0.5)
-        )
+        fin_min_mask = torch.isfinite(min_cls)
+        n_fin_cls = fin_min_mask.sum()
+        min_clean = torch.where(fin_min_mask, min_cls.clamp_min(1e-12), min_cls.new_tensor(float("inf")))
+        sorted_min = torch.sort(min_clean).values
+        med_idx = ((n_fin_cls - 1) // 2).clamp(0, br - 1)
+        med_val = sorted_min.gather(0, med_idx.view(1)).squeeze(0).sqrt().clamp_min(1e-3)
+        ell = torch.where(n_fin_cls > 0, med_val, d_rr.new_tensor(0.5))
 
     inv_sd = 1.0 / math.sqrt(float(dim))
     acc = uf.new_zeros(())
@@ -977,8 +1000,29 @@ def discrete_cond_fiber_energy_loss(
             (w_ff_n * d_ff.detach().clamp_min(0.0).sqrt()).sum()
             - (w_rr_n * d_rr.clamp_min(0.0).sqrt()).sum()
         )
-        m_r_all = (cr.unsqueeze(0) == uniq_c.unsqueeze(1)).all(dim=-1)
-        m_f_all = (cf.unsqueeze(0) == uniq_c.unsqueeze(1)).all(dim=-1)
+        # Vectorized per-class mean & unbiased variance diagnostics (0 loops, 0 aten::nonzero, 0 per-class syncs):
+        # each real row i belongs to class cr[i] with nr_row[i] real & nf_at_r[i] fake peers; weighting valid
+        # rows by 1/nr_row[i] in FP64 gives exact equal-weight averaging over unique classes with n_r>=4 & n_f>=4.
+        nf_row_f = m_ff_full.sum(dim=1)
+        nf_at_r = w_fr.sum(dim=0)
+        mean_ur_row = (m_rr_full @ ur) / nr_row.clamp_min(1.0).unsqueeze(1)
+        mean_uf_row = (m_ff_full @ uf_det) / nf_row_f.clamp_min(1.0).unsqueeze(1)
+        mean_uf_at_r = (w_fr.T @ uf_det) / nf_at_r.clamp_min(1.0).unsqueeze(1)
+        sq_ur_row = (ur - mean_ur_row).square().sum(dim=1)
+        sq_uf_row = (uf_det - mean_uf_row).square().sum(dim=1)
+        ss_ur_at_r = m_rr_full @ sq_ur_row
+        ss_uf_at_r = w_fr.T @ sq_uf_row
+        valid_r = (nr_row >= 3.5) & (nf_at_r >= 3.5)
+        md_row = (mean_uf_at_r - mean_ur_row).square().sum(dim=1)
+        vx_row = ss_uf_at_r / (nf_at_r * (nf_at_r - 1.0)).clamp_min(1.0)
+        vy_row = ss_ur_at_r / (nr_row * (nr_row - 1.0)).clamp_min(1.0)
+        ed_den_sq_t = (ed_den_t * ed_den_t).clamp_min(1e-12)
+        mu_row = torch.where(valid_r, (md_row - vx_row - vy_row) / ed_den_sq_t, md_row.new_zeros(()))
+        inv_nr_d = torch.where(
+            valid_r, nr_row.double().clamp_min(1.0).reciprocal(), nr_row.new_zeros((), dtype=torch.float64)
+        )
+        r_mu_sq_t = (0.16 * ((inv_nr_d * mu_row.double()).sum() / inv_nr_d.sum().clamp_min(1.0))).to(dtype=uf_det.dtype)
+
         d_fr_cls = torch.where(w_fr > 0.5, d_fr.detach().clamp_min(0.0).sqrt(), d_fr.new_tensor(float("inf")))
         d_rr_e = torch.where(w_rr > 0.5, d_rr.clamp_min(0.0).sqrt(), d_rr.new_tensor(float("inf")))
         xy_row = d_fr_cls.amin(dim=1)
@@ -986,58 +1030,23 @@ def discrete_cond_fiber_energy_loss(
         yy_loo = d_rr_e.amin(dim=1)
         v_r = torch.isfinite(xy_row)
         v_c = torch.isfinite(xy_col) & torch.isfinite(yy_loo)
-        # Single packed D2H transfer for (ed_num, ed_den, spread_num, has_vr, has_vc, counts_r, counts_f).
-        meta_vals = torch.cat(
-            (
-                torch.stack((ed_num_t, ed_den_t, spread_num_t, v_r.any().float(), v_c.any().float())),
-                m_r_all.sum(dim=1).float(),
-                m_f_all.sum(dim=1).float(),
-            )
+        has_vr_vc_t = (v_r.any() & v_c.any()).to(dtype=uf_det.dtype)
+        q75_row = _sorted_finite_quantile(xy_row, v_r, 0.75)
+        q75_loo = _sorted_finite_quantile(yy_loo, v_c, 0.75)
+        q90_col = _sorted_finite_quantile(xy_col, v_c, 0.90)
+        q90_loo = _sorted_finite_quantile(yy_loo, v_c, 0.90)
+        # Single packed D2H transfer (constant O(1) sync count independent of n_cls).
+        packed_res = torch.stack(
+            (ed_num_t, ed_den_t, r_mu_sq_t, spread_num_t, q75_row, q75_loo, q90_col, q90_loo, has_vr_vc_t)
         ).tolist()
-        ed_num = float(meta_vals[0])
-        ed_den = float(meta_vals[1])
-        ed_den_safe = max(ed_den, 1e-6)
-        r_ed = ed_num / ed_den_safe
-        r_spread = float(meta_vals[2]) / ed_den_safe
-        has_vr_vc = (meta_vals[3] > 0.5) and (meta_vals[4] > 0.5)
-        counts_r = meta_vals[5 : 5 + n_cls]
-        counts_f = meta_vals[5 + n_cls : 5 + 2 * n_cls]
-
-        mu_terms = []
-        ed_den_sq = ed_den * ed_den
-        for ci in range(n_cls):
-            nr_c = int(round(counts_r[ci]))
-            nf_c = int(round(counts_f[ci]))
-            if nr_c >= 4 and nf_c >= 4:
-                uf_c = uf_det[m_f_all[ci]]
-                ur_c = ur[m_r_all[ci]]
-                md = (uf_c.mean(dim=0) - ur_c.mean(dim=0)).square().sum()
-                vx = uf_c.var(dim=0, unbiased=True).sum() / float(nf_c)
-                vy = ur_c.var(dim=0, unbiased=True).sum() / float(nr_c)
-                mu_terms.append((md - vx - vy) / ed_den_sq)
-        n_valid_cls = len(mu_terms)
-        tail_terms = list(mu_terms)
-        if has_vr_vc:
-            tail_terms.append(
-                10.2 * (torch.quantile(xy_row[v_r], 0.75) - torch.quantile(yy_loo[v_c], 0.75)) / ed_den_safe
-            )
-            tail_terms.append(
-                (torch.quantile(xy_col[v_c], 0.90) - torch.quantile(yy_loo[v_c], 0.90)) / ed_den_safe
-            )
-        if tail_terms:
-            tail_vals = torch.stack(tail_terms).tolist()
-            mu_sq_acc = 0.0
-            for mv in tail_vals[:n_valid_cls]:
-                mu_sq_acc += float(mv)
-            r_mu_sq = 0.16 * (mu_sq_acc / float(max(1, n_valid_cls)))
-            if has_vr_vc:
-                r_q90 = float(tail_vals[n_valid_cls])
-                r_hmax = float(tail_vals[n_valid_cls + 1])
-            else:
-                r_q90 = r_ed
-                r_hmax = r_ed
+        ed_den_safe = max(float(packed_res[1]), 1e-6)
+        r_ed = float(packed_res[0]) / ed_den_safe
+        r_mu_sq = float(packed_res[2])
+        r_spread = float(packed_res[3]) / ed_den_safe
+        if packed_res[8] > 0.5:
+            r_q90 = 10.2 * (float(packed_res[4]) - float(packed_res[5])) / ed_den_safe
+            r_hmax = (float(packed_res[6]) - float(packed_res[7])) / ed_den_safe
         else:
-            r_mu_sq = 0.0
             r_q90 = r_ed
             r_hmax = r_ed
         res_tuple = (r_ed, r_mu_sq, r_spread, r_q90, r_hmax)
