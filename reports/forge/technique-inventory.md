@@ -47,7 +47,7 @@ Backfill coverage: **1109/1109 distinct recipe/test pairs attempted (selected an
 
 | Family / selected recipe | PASS | FAIL | Not measured | Other outcomes | Held or not counted (of these) | Total tests | Tuning budget and selection |
 | --- | ---: | ---: | ---: | --- | --- | ---: | --- |
-| [Unified](families/unified.md) | 68 | **8** | 9 | 1 blocked | 38: 24 PASS, 7 FAIL, 6 not measured, 1 other | 86 | no registered configuration search; 43 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [Unified](families/unified.md) | 68 | **8** | 9 | 1 blocked | 38: 24 PASS, 7 FAIL, 6 not measured, 1 other | 86 | no registered configuration search; 44 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
 | [Atlas](families/atlas.md) | 5 | **5** | 45 | 31 blocked | 38: 0 PASS, 0 FAIL, 18 not measured, 20 other | 86 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
 | [Axiom](families/axiom.md) | 31 | **34** | 19 | 1 blocked; 1 incomplete | 38: 8 PASS, 17 FAIL, 11 not measured, 2 other | 86 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
 | [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | 7 | **8** | 71 | 0 | 38: 0 PASS, 4 FAIL, 34 not measured | 86 | 85 registered searches (175 grid configurations); 473 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
@@ -817,5 +817,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `379c23e91a2b630e3a39fbcd47f47eecbe46dc9c87bf93d6259b709f9dab0576`.
+Publication input digest `39131d46119596c99e4b40c8ec8c972f46f5ec8ad05ad0767181f91825c52d77`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.

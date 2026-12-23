@@ -433,6 +433,15 @@ def test_legacy_tasks_views_and_pinned_sources_preserved_byte_for_byte() -> None
     )
     for rel in frozen_paths:
         expected = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
+        if rel == "configs/forge/views/discriminator_stability.json":
+            base_doc = json.loads(expected.decode("utf-8"))
+            cur_doc = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+            if cur_doc.get("revision", 0) > base_doc.get("revision", 0):
+                archived = ROOT / f"configs/forge/view-history/discriminator_stability-v{base_doc['revision']}.json"
+                assert archived.is_file(), f"missing archived view {archived}"
+                actual = archived.read_bytes()
+                assert hashlib.sha256(actual).hexdigest() == hashlib.sha256(expected).hexdigest(), str(archived)
+                continue
         actual = (ROOT / rel).read_bytes()
         assert hashlib.sha256(actual).hexdigest() == hashlib.sha256(expected).hexdigest(), rel
 

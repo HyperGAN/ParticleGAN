@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v21"
+DEFAULT_RECIPE = "unified_v22"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3692,20 +3692,28 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v21"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v21``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v21/``, schema-5 fail-closed
-    checkpoints & schema-3 primal/dual bank checkpoints, zero
+    ``"unified_v22"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v22``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v22/``, schema-6 fail-closed
+    optimizer/prior checkpoints & schema-4 primal/dual bank checkpoints, zero
     ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``) extending
-    ``unified_v20`` with Empirical-Bayes Dual/Ring CondFiber Bank (up to
-    8192D), gauge-invariant carrier-chord lockdown removal, PSD full-kernel +
-    Zero-Lag Stationary-Y isometric conditional fiber energy, continuous-
-    conditioned ADA & small-batch (``B < 6``) cross-batch ``_etc_ring`` /
-    ``_contrast_ring`` generalization, leaf-submodule hook secant trust +
-    multi-stratum thermal cooling with pooling-invariance guard, and BF16
-    Part-B FP32 probe protection (``optimizer_family="unified_v21_equil"``,
-    ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
-    ``prior_reg=0.02``, ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    ``unified_v21`` with full 3D ``[B, L, D]`` sequence-tensor & ``Conv1d``
+    layout parity, per-expert 3D MoE ``[E, out, in]`` Polar NS, singleton-
+    stratum discrete conditioning & permutation-invariant marginal energy,
+    zero-``eigh`` Cholesky QDWH bank eigensplit/inv-sqrt, degree-0 scale-
+    equivariant normalized slope & Zero-Jensen Linear EBI on high-D attention
+    critics, scoped vector non-degeneracy revival, high-D isotropic discrete
+    fibers & noiseless-subspace thermal settling, attention-aware ``fwAD``
+    probing, ``O(1)``-sync vectorized discrete fibers, nested-wrapper
+    ``_fwad_path_is_attn_free`` opt-in, exact prototype ``cdist``, and
+    unhit streaming-chart preservation (``optimizer_family="unified_v22_equil"``,
+    ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``,
+    ``prior_lr_mult=2.9``, ``prior_reg=0.02``, ``ebi_beta=12.0``,
+    ``optimizer_smoothing=0.0061``).
+    ``"unified_v21"`` retains the explicit 0.19.x Five-Laws v21 preset
+    (matching ``unified-v21``, ``particlegan/_unified_v21/``, schema-5
+    fail-closed checkpoints & schema-3 primal/dual bank checkpoints,
+    ``optimizer_family="unified_v21_equil"``).
     ``"unified_v20"`` retains the explicit 0.18.x Five-Laws v20 preset (matching
     ``unified-v20``, ``particlegan/_unified_v20/``, schema-4 fail-closed
     checkpoints, ``optimizer_family="unified_v20_equil"``).

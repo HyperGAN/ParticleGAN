@@ -219,7 +219,7 @@ def test_committed_inventory_reports_against_the_fixed_dated_list():
     assert prior_1206["unimplemented_backlog"] == []
     assert prior_1216 and prior_1216["dated"] == "2026-12-16" and len(prior_1216["tests"]) == 77
     assert prior_1216["unimplemented_backlog"] == []
-    assert fixed and fixed["dated"] == "2026-12-21" and len(fixed["tests"]) == 84
+    assert fixed and fixed["dated"] == "2026-12-21" and len(fixed["tests"]) == 86
     assert fixed["unimplemented_backlog"] == []
     v20 = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
     assert set(prior_1123["tests"]) - set(previous["tests"]) == {a["task"] for a in v20["assignments"] if a["importance"] == "stretch"}

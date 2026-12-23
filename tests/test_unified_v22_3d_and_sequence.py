@@ -160,7 +160,7 @@ def _sync_isomorphic_weights(net3d: _Isomorphic3DConv1dNet, net2d: _Isomorphic2D
 
 
 def test_v22_isolation_clockfree_and_zero_forbidden_ops():
-    assert DEFAULT_RECIPE == "unified_v21"
+    assert DEFAULT_RECIPE == "unified_v22"
     recipe = get_recipe("unified_v22")
     assert recipe.critic_formulation == "unified_v22"
     assert recipe.optimizer_family == "unified_v22_equil"

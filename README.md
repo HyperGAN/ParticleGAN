@@ -31,20 +31,25 @@ capability or change the theory. The original measurement stays on record.
 
 ## Current research default
 
-**Unified-v21** uses constant learning rates and adjusts training without a step
+**Unified-v22** uses constant learning rates and adjusts training without a step
 schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
-`get_recipe("unified_v21")` to pin it. Forge identifies this candidate as
-[`unified-v21`](configs/forge/ideas/unified-v21.json).
+`get_recipe("unified_v22")` to pin it (or `get_recipe("unified_v21")` for the
+0.19.x default). Forge identifies this candidate as
+[`unified-v22`](configs/forge/ideas/unified-v22.json).
 
 ```
-Full suite     ████████████████████████████████████████████░░░░░░  68/77 PASS · 88.3%
+Full suite     ██████████████████████████████████████████░░░░░░░░  73/86 PASS · 84.9%
 ```
 
-On NVIDIA L4, **68 of 77 tests passed, 8 failed and 1 was hardware-blocked**.
-Including the separate diagnostic gives 69 passes in 78 tests. On the same
-revision 27 suite, `unified-v21` gained four passes over `unified-v20` with
-no regressions. It reached screening Tier 1. Calibration remains blocked
-and independent confirmation is open (`default_adoption: false`).
+On NVIDIA L4 revision 28 (`864a82e1744b`), **73 of 86 non-diagnostic tests
+passed (`74/87` including the separate diagnostic), 12 failed and 1 was
+hardware-blocked**, gaining **+5 passes over `unified-v21` with zero
+regressions** (`17/17` Tier-1 required, `3/3` Tier-3 endurance) while reducing
+matched suite energy by **-7.5%** (`747.45 kJ` vs `808.01 kJ`). Calibration
+remains blocked and independent confirmation is open (`default_adoption: false`).
+The published [technique inventory](reports/forge/technique-inventory.md#full-suite-results--failures-included)
+remains pinned to `unified-v21` pending the follow-up Forge promotion PR once
+the remaining Wave-3 `aligned-laws-v5` and study-anchor runs finish on NVIDIA L4.
 [Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
 
 ## Install
@@ -305,12 +310,12 @@ explain which conclusions the original measurements support.
 
 ### The 100-Gaussian animations
 
-The lead [`100gaussians.gif`](100gaussians.gif) shows a **0.19.1** Unified-v21 (`get_recipe()` -> `unified_v21`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the stripes GIF shows `unified-v21`'s canonical Forge rev-27 `img_stripes2` run on NVIDIA L4; the third animation retains the opt-in E22 preset identity.
+The lead [`100gaussians.gif`](100gaussians.gif) preserves the **0.19.1** Unified-v21 (`get_recipe("unified_v21")`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the stripes GIF shows the Forge-pinned `unified-v21` canonical rev-27 `img_stripes2` run on NVIDIA L4 (pending Wave-3 `unified-v22` promotion); the third animation retains the opt-in E22 preset identity.
 
 | Animation | Recipe | What it shows | Pass/fail metric | Result |
 | --- | --- | --- | --- | --- |
-| [`100gaussians.gif`](100gaussians.gif) | **Current 0.19.1 default** (`get_recipe()` -> `unified_v21`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 248.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.09% (5/5 terminal checks 96.68%–98.69%), Mode TV `0.04735`, Sliced W1 `0.05678`, core width ratio `1.002` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.11.0 `unified_v11` PASS and 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-0110-default-mogparticleprior-cohort)) |
-| [stripes GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) | **Current default** (`unified-v21`, Forge rev-27 canonical NVIDIA L4 run at `28e07bfc8`) | Fixed 600-update `img_stripes2` image task (live weights, clean enumerated sampling, `24` saved observations) | The task's declared Forge gate (`2/2` modes and `hq` ≥ 0.90 across 5 terminal checks) | **PASS**: 2/2 modes, `hq` 100%, `mean_rmse` `0.00414`, `21/24` passing checks, `623.5 J` to sustained pass ([receipt](reports/forge/technique-receipts/d62ed0d832854039870e6f9019ef67e1.json); archived 0.9.1 BISPF [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) & [readout](reports/forge/bispf-throughput/README.md)) |
+| [`100gaussians.gif`](100gaussians.gif) | **Archived 0.19.1 default** (`get_recipe("unified_v21")`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 248.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.09% (5/5 terminal checks 96.68%–98.69%), Mode TV `0.04735`, Sliced W1 `0.05678`, core width ratio `1.002` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.11.0 `unified_v11` PASS and 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-0110-default-mogparticleprior-cohort)) |
+| [stripes GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) | **Forge-pinned `unified-v21`** (rev-27 canonical NVIDIA L4 run at `28e07bfc8`) | Fixed 600-update `img_stripes2` image task (live weights, clean enumerated sampling, `24` saved observations) | The task's declared Forge gate (`2/2` modes and `hq` ≥ 0.90 across 5 terminal checks) | **PASS**: 2/2 modes, `hq` 100%, `mean_rmse` `0.00414`, `21/24` passing checks, `623.5 J` to sustained pass ([receipt](reports/forge/technique-receipts/d62ed0d832854039870e6f9019ef67e1.json); archived 0.9.1 BISPF [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) & [readout](reports/forge/bispf-throughput/README.md)) |
 | [E22 GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif) | **Not the default.** Opt-in preset `get_recipe("e22", ...)` with an identity `nn.Linear(2, 2)` generator, a 20,000-row table, batch 2,048 and seed 1234 | Grid, rotated and staggered 100-Gaussian layouts, 7,000 updates each | Native gates: worst live precision over the last 5 checks ≥ 0.97 and worst centre error ≤ 0.20σ | **PASS** on all three layouts (precision .9822–.9851); the animation draws reach `hq` 98.3–98.6% ([E22 results](docs/e22.md#results), [animation](reports/e22-animation/README.md)). In the Forge suite, E22 is 0/115: its policy cohort is blocked or incompatible with the current task definitions. |
 
 ![0.19.1 default (unified_v21, MoGParticlePrior) on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (PASS: 100/100 modes, hq 98.1%)](100gaussians.gif)
