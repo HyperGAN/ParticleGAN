@@ -1,0 +1,41 @@
+{
+  "capabilities": {
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "prevent_sparse_highd_critic_collapse"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "highd_manifold",
+  "edge_cases": [
+    "sparse-onehot-highd-3d-4608d",
+    "sparse-onehot-flat-1152d-pm1",
+    "background-mean-flat-critic-saddle",
+    "non-degeneracy-revival-above-transport-dim-cap"
+  ],
+  "failure_mode": "When ambient dimension exceeds transport-cap heuristics (d_x > 4096 on 3D or d_x > 1024 on flat tensors) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.055 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).",
+  "intuition": "Paired sparse high-D critic non-degeneracy probe testing both native 3D [B, 36, 128] (4,608D > 4096, {0, 1} simplex one-hot, coord_var=0.0078, Arm A) and flat [B, 1152] (L=16, V=72, 1,152D > 1024, {-1, +1} bipolar one-hot, coord_var=0.055, Arm B) 4-class discrete-conditioned block-structured sequences. Because active entries are only ~1% of coordinates, predicting the constant background mean achieves tiny MSE; only a non-degenerate critic can distinguish sharp active token peaks from background washout.",
+  "isolation_metrics": {
+    "prevent_sparse_highd_critic_collapse": [
+      "s01_token_peak_acc",
+      "s01_active_peak_height",
+      "s01_cond_pattern_acc",
+      "s01_critic_whitened_slope_med",
+      "pm1_token_peak_acc",
+      "pm1_active_peak_height",
+      "pm1_cond_pattern_acc",
+      "pm1_critic_whitened_slope_med"
+    ]
+  },
+  "laws": [
+    "law2_slope",
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API Tier-2 stretch sparse high-D critic revival probe (1,400 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.20, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_sparse_critic_revival",
+  "title": "Capability Probe: Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival"
+}

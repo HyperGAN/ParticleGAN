@@ -34,7 +34,8 @@ def _load_task(name: str) -> dict:
 
 def test_interpolation_stretch_preserves_view_chain_and_required_assignments():
     view = load_view(ROOT, "discriminator_stability")
-    v26 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v27 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v26 = json.loads((ROOT / v27["previous_revision"]["archive"]).read_text())
     v25 = json.loads((ROOT / v26["previous_revision"]["archive"]).read_text())
     v24 = json.loads((ROOT / v25["previous_revision"]["archive"]).read_text())
     v23 = json.loads((ROOT / v24["previous_revision"]["archive"]).read_text())
@@ -46,7 +47,7 @@ def test_interpolation_stretch_preserves_view_chain_and_required_assignments():
     v17 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
     v16 = json.loads((ROOT / v17["previous_revision"]["archive"]).read_text())
     v15 = json.loads((ROOT / v16["previous_revision"]["archive"]).read_text())
-    assert view["revision"] == 27 and v26["revision"] == 26 and v25["revision"] == 25 and v25["previous_revision"]["revision"] == 24 and v24["revision"] == 24 and v23["revision"] == 23 and v22["revision"] == 22 and v21["revision"] == 21
+    assert view["revision"] == 28 and v27["revision"] == 27 and v26["revision"] == 26 and v25["revision"] == 25 and v25["previous_revision"]["revision"] == 24 and v24["revision"] == 24 and v23["revision"] == 23 and v22["revision"] == 22 and v21["revision"] == 21
     assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
     assert [a for a in v19["assignments"] if not a["task"].startswith("nash_")] == v18["assignments"]
     assert [a for a in v18["assignments"] if not a["task"].startswith("t3_iso_")] == v17["assignments"]

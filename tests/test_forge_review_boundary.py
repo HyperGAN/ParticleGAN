@@ -189,6 +189,7 @@ def test_fixed_denominator_counts_held_and_missing_tests():
 def test_committed_inventory_reports_against_the_fixed_dated_list():
     import json
     fixed = load_fixed_test_list(ROOT)
+    prior_1216 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-16.json")
     prior_1206 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-06.json")
     prior_1202 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json")
     prior_1129 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-29.json")
@@ -216,14 +217,16 @@ def test_committed_inventory_reports_against_the_fixed_dated_list():
     assert prior_1202["unimplemented_backlog"] == []
     assert prior_1206 and prior_1206["dated"] == "2026-12-06" and len(prior_1206["tests"]) == 70
     assert prior_1206["unimplemented_backlog"] == []
-    assert fixed and fixed["dated"] == "2026-12-16" and len(fixed["tests"]) == 77
+    assert prior_1216 and prior_1216["dated"] == "2026-12-16" and len(prior_1216["tests"]) == 77
+    assert prior_1216["unimplemented_backlog"] == []
+    assert fixed and fixed["dated"] == "2026-12-21" and len(fixed["tests"]) == 86
     assert fixed["unimplemented_backlog"] == []
     v20 = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
     assert set(prior_1123["tests"]) - set(previous["tests"]) == {a["task"] for a in v20["assignments"] if a["importance"] == "stretch"}
     text = (ROOT / "reports/forge/technique-inventory.md").read_text()
     section = text.split("## Full-suite results — failures included", 1)[1].split("## ", 1)[0]
     published_list = next(
-        cand for cand in (fixed, prior_1206, prior_1202, prior_1129, prior_1128, prior_1125, prior_1123)
+        cand for cand in (fixed, prior_1216, prior_1206, prior_1202, prior_1129, prior_1128, prior_1125, prior_1123)
         if f"fixed test list `{cand['id']}`" in section
     )
     assert f"fixed test list `{published_list['id']}`" in section

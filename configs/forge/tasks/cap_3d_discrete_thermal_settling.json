@@ -1,0 +1,177 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Engage late-window equilibrium settling on discrete-conditioned 3D [B,16,8] (128D > 64) structured Gaussian sequences across low-cardinality int64[B,1], multi-token int64[B,8], and unconditional control arms (mean_err <= 0.10, cov_err <= 0.25, late_mean_ptp <= 0.05, late_step_jitter_rms <= 0.012).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 2048,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_discrete_thermal_settling",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "7454158f4969e01e471bf039619f99b10e200919f038f53d57bbcca100290489",
+      "experiments/forge/sequence_3d_adapter.py": "ad286c1549ec8fdf0e7d572f806225c1d73d9d69937e2d52228cf36d9c128c80"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "lc_mean_err",
+        "<=",
+        0.1
+      ],
+      [
+        "lc_cov_err",
+        "<=",
+        0.25
+      ],
+      [
+        "lc_late_mean_ptp",
+        "<=",
+        0.05
+      ],
+      [
+        "lc_late_step_jitter_rms",
+        "<=",
+        0.012
+      ],
+      [
+        "mt_mean_err",
+        "<=",
+        0.1
+      ],
+      [
+        "mt_cov_err",
+        "<=",
+        0.25
+      ],
+      [
+        "mt_late_mean_ptp",
+        "<=",
+        0.05
+      ],
+      [
+        "mt_late_step_jitter_rms",
+        "<=",
+        0.012
+      ],
+      [
+        "uc_mean_err",
+        "<=",
+        0.1
+      ],
+      [
+        "uc_cov_err",
+        "<=",
+        0.25
+      ],
+      [
+        "uc_late_mean_ptp",
+        "<=",
+        0.05
+      ],
+      [
+        "uc_late_step_jitter_rms",
+        "<=",
+        0.012
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_discrete_thermal_settling",
+    "host_definition": {
+      "capability": "sustain_conditioned_equilibrium_settling",
+      "case_id": "cap_3d_discrete_thermal_settling",
+      "eval_samples": 2048,
+      "execution_path": "public_components",
+      "goal": "Engage late-window equilibrium settling on discrete-conditioned 3D [B,16,8] (128D > 64) structured Gaussian sequences across low-cardinality int64[B,1], multi-token int64[B,8], and unconditional control arms (mean_err <= 0.10, cov_err <= 0.25, late_mean_ptp <= 0.05, late_step_jitter_rms <= 0.012).",
+      "kind": "cap_3d_discrete_thermal_settling",
+      "law": "law4_cond",
+      "minimum_stable_checks": 3,
+      "model": {
+        "ctx_len": 8,
+        "family": "cond_3d_mlp_thermal_16x8",
+        "feat_dim": 8,
+        "hidden_dim": 128,
+        "num_classes": 4,
+        "seq_len": 16
+      },
+      "observations": 16,
+      "paired_arm_scope": "discrete_lowcard_multitoken_and_uncond_3d_settling",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.4,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 64,
+        "num_particles": 512,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1200,
+      "target": "Three synchronous 3D [B,16,8] low-rank correlated Gaussian sequence arms: 4-class int64[B,1], multi-token int64[B,8], and matched unconditional control.",
+      "task_id": "cap_3d_discrete_thermal_settling",
+      "title": "Capability Probe: Discrete-Conditioned 3D [B,16,8] (128D) Equilibrium Settling",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.4,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 64,
+      "num_particles": 512,
+      "z_dim": 8
+    },
+    "steps": 1200
+  },
+  "id": "cap_3d_discrete_thermal_settling",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_discrete_thermal_settling"
+  ],
+  "schema_version": 1
+}

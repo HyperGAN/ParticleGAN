@@ -8,18 +8,18 @@ from particlegan import get_recipe
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_gaussian_animation_matches_the_current_default_unified_v21_recipe():
+def test_gaussian_animation_matches_the_archived_0191_unified_v21_recipe():
     receipt = json.loads((ROOT / 'reports/readme-100gaussians/summary-current.json').read_text())
-    current_default = get_recipe()
+    archived_default = get_recipe('unified_v21')
     prior = receipt['prior']
-    expected = json.loads(json.dumps(current_default.replace(
+    expected = json.loads(json.dumps(archived_default.replace(
         prior_kind=prior['kind'] if prior['kind'] == 'mog' else 'particles',
         sigma_rel=0.0,
         standardize=prior['standardize'],
         num_particles=prior['num_particles'],
     ).to_dict()))
-    assert receipt['default_recipe'] == current_default.name == 'unified_v21'
-    assert receipt['recipe'] == expected, 'Current README illustration must match get_recipe()'
+    assert receipt['default_recipe'] == archived_default.name == 'unified_v21'
+    assert receipt['recipe'] == expected, 'Archived 0.19.1 README illustration must match get_recipe("unified_v21")'
     assert prior == {
         'kind': 'mog',
         'class_name': 'MoGParticlePrior',

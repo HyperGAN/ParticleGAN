@@ -17,18 +17,28 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_public_default_matches_every_selected_candidate_field_except_label():
-    unified_v21_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v21.json").read_text())
+    unified_v22_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v22.json").read_text())
     actual = json.loads(json.dumps(asdict(get_recipe())))
-    assert DEFAULT_RECIPE == actual["name"] == "unified_v21"
-    for field, value in unified_v21_candidate["recipe_overrides"].items():
+    assert DEFAULT_RECIPE == actual["name"] == "unified_v22"
+    for field, value in unified_v22_candidate["recipe_overrides"].items():
         if field != "name":
             assert actual[field] == value, field
-    assert get_recipe() == get_recipe("unified_v21")
+    assert get_recipe() == get_recipe("unified_v22")
     assert Recipe.from_dict(get_recipe().to_dict()) == get_recipe()
-    assert actual["optimizer_family"] == "unified_v21_equil"
-    assert actual["critic_formulation"] == "unified_v21"
-    assert actual["prior_regularizer"] == "unified_v21"
+    assert actual["optimizer_family"] == "unified_v22_equil"
+    assert actual["critic_formulation"] == "unified_v22"
+    assert actual["prior_regularizer"] == "unified_v22"
     assert actual["training_precision"] == "bf16_channels_last"
+    # Explicit unified_v21 (0.19.x default) matches every non-label unified-v21 candidate field.
+    unified_v21_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v21.json").read_text())
+    v21_actual = json.loads(json.dumps(asdict(get_recipe("unified_v21"))))
+    for field, value in unified_v21_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert v21_actual[field] == value, field
+    assert v21_actual["optimizer_family"] == "unified_v21_equil"
+    assert v21_actual["critic_formulation"] == "unified_v21"
+    assert v21_actual["prior_regularizer"] == "unified_v21"
+    assert v21_actual["training_precision"] == "bf16_channels_last"
     # Explicit unified_v20 (0.18.x default) matches every non-label unified-v20 candidate field.
     unified_v20_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v20.json").read_text())
     v20_actual = json.loads(json.dumps(asdict(get_recipe("unified_v20"))))
@@ -149,7 +159,7 @@ def test_public_default_matches_every_selected_candidate_field_except_label():
     assert get_recipe("bispf").prior_reg == .05
 
 
-@pytest.mark.parametrize("name", ["gan", "unified_v21", "unified_v20", "unified_v19", "unified_v18", "unified_v17", "unified_v16", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
+@pytest.mark.parametrize("name", ["gan", "unified_v22", "unified_v21", "unified_v20", "unified_v19", "unified_v18", "unified_v17", "unified_v16", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
 def test_plain_fields_match_validated_recipe(name):
     assert get_recipe_fields(name) == asdict(get_recipe(name))
 
@@ -169,9 +179,9 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 values = module.get_recipe_fields('ae_gan', z_dim=3)
 assert values['name'] == 'ae_gan'
-assert values['z_dim'] == 3 and values['optimizer_family'] == 'unified_v21_equil'
-assert values['critic_formulation'] == 'unified_v21'
-assert values['prior_regularizer'] == 'unified_v21'
+assert values['z_dim'] == 3 and values['optimizer_family'] == 'unified_v22_equil'
+assert values['critic_formulation'] == 'unified_v22'
+assert values['prior_regularizer'] == 'unified_v22'
 assert values['constraint_geometry_mode'] == 'direction_blend'
 assert values['training_precision'] == 'bf16_channels_last'
 assert 'torch' not in sys.modules and 'particlegan' not in sys.modules

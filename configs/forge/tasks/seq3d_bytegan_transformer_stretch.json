@@ -1,0 +1,170 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Simultaneously satisfy native 3D [B,32,16] shape preservation, high-cardinality int64[B,32] multi-token bimodal z-diversity, non-saturating zero-norm 1D-RoPE Transformer critic margins at R_data=22.6, discrete byte accuracy, late equilibrium settling, and bounded critic forwards per step (cond_template_cos >= 0.88, cond_mode_hq >= 0.85, cond_z_diversity_ratio >= 0.65, token_bit_acc >= 0.88, margin_p95 <= 6.0, logit_sat_frac <= 0.15, late_step_jitter_rms <= 0.02, d_forwards_per_step <= 8.5).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 512,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "seq3d_bytegan_transformer_stretch",
+    "minimum_stable_checks": 5,
+    "observations": 24,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "7454158f4969e01e471bf039619f99b10e200919f038f53d57bbcca100290489",
+      "experiments/forge/sequence_3d_adapter.py": "ad286c1549ec8fdf0e7d572f806225c1d73d9d69937e2d52228cf36d9c128c80"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "cond_template_cos",
+        ">=",
+        0.88
+      ],
+      [
+        "cond_mode_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "cond_z_diversity_ratio",
+        ">=",
+        0.65
+      ],
+      [
+        "cond_sign_balance",
+        ">=",
+        0.3
+      ],
+      [
+        "token_bit_acc",
+        ">=",
+        0.88
+      ],
+      [
+        "margin_p95",
+        "<=",
+        6.0
+      ],
+      [
+        "logit_sat_frac",
+        "<=",
+        0.15
+      ],
+      [
+        "critic_whitened_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "late_step_jitter_rms",
+        "<=",
+        0.02
+      ],
+      [
+        "d_forwards_per_step",
+        "<=",
+        8.5
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "seq3d_bytegan_transformer_stretch",
+    "host_definition": {
+      "capability": "preserve_high_cardinality_discrete_conditional_diversity",
+      "case_id": "seq3d_bytegan_transformer_stretch",
+      "eval_samples": 512,
+      "execution_path": "public_components",
+      "goal": "Simultaneously satisfy native 3D [B,32,16] shape preservation, high-cardinality int64[B,32] multi-token bimodal z-diversity, non-saturating zero-norm 1D-RoPE Transformer critic margins at R_data=22.6, discrete byte accuracy, late equilibrium settling, and bounded critic forwards per step (cond_template_cos >= 0.88, cond_mode_hq >= 0.85, cond_z_diversity_ratio >= 0.65, token_bit_acc >= 0.88, margin_p95 <= 6.0, logit_sat_frac <= 0.15, late_step_jitter_rms <= 0.02, d_forwards_per_step <= 8.5).",
+      "kind": "seq3d_bytegan_transformer_stretch",
+      "law": "law3_cond_fiber",
+      "minimum_stable_checks": 5,
+      "model": {
+        "ctx_len": 32,
+        "d_model": 96,
+        "family": "zero_norm_1d_rope_transformer_bytegan_32x16",
+        "feat_dim": 16,
+        "n_heads": 4,
+        "n_layers": 2,
+        "seq_len": 32,
+        "vocab_size": 32,
+        "zero_norm": true
+      },
+      "observations": 24,
+      "paired_arm_scope": "compound_3d_bytegan_zero_norm_rope_transformer",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.15,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 32,
+        "num_particles": 128,
+        "z_dim": 16
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1600,
+      "target": "Conditional bimodal bipolar byte-sequence distribution over 3D [B,32,16] (R_data=22.6) conditioned on high-cardinality int64[B,32] token prefixes (32 semantic families x 2 branches).",
+      "task_id": "seq3d_bytegan_transformer_stretch",
+      "title": "Stretch: Compound 3D [B,32,16] Zero-Norm 1D-RoPE Transformer Sequence ByteGAN",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.15,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 32,
+      "num_particles": 128,
+      "z_dim": 16
+    },
+    "steps": 1600
+  },
+  "id": "seq3d_bytegan_transformer_stretch",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": false,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 8192,
+    "gpus": 1,
+    "timeout_seconds": 900
+  },
+  "retained_question_ids": [
+    "sequence-3d-seq3d_bytegan_transformer_stretch"
+  ],
+  "schema_version": 1
+}

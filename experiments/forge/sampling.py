@@ -77,6 +77,7 @@ ADAPTER_POLICIES = {
     "capability_probe": PUBLIC_PRIOR_CLEAN,
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
     "slider_coverage": PUBLIC_PRIOR_CLEAN,
+    "sequence_3d": PUBLIC_PRIOR_CLEAN,
     "mixed_derivative": TRAINING_UPDATE_MEASUREMENT,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
