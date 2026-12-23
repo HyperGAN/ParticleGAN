@@ -1,0 +1,36 @@
+{
+  "capabilities": {
+    "exercises": [
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "preserve_high_cardinality_discrete_conditional_diversity"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "small-discrete-strata-diagonal-leakage",
+    "dim-le-64-auto-hollow-cutoff-cliff",
+    "within-class-amplitude-contraction",
+    "3d-discrete-conditional-dispersion"
+  ],
+  "failure_mode": "Recipes whose Sinkhorn fake-fake self-coupling disables hollow diagonal masking below dim <= 64 dump 60%–90% of P_xx mass onto the zero-cost diagonal on small discrete strata (n_c = 2..20); post-hoc diagonal deletion then leaves attraction overwhelming repulsion, collapsing conditional fiber amplitude and pairwise diversity toward the class mean (cond_amp_ratio < 0.80, cond_z_diversity_ratio < 0.70, or cond_pairwise_div_ratio < 0.75).",
+  "intuition": "Native 3D [B, 4, 6] (24D <= 64) discrete-conditioned probe with K = 16 classes sampled at B = 64 (mean n_c = 4 peers per stratum), bridging abundant low-cardinality strata (K = 4) and singleton contexts (n_c = 1). Each class carries a continuous bimodal fiber Y|c = mu_c +/- delta_c + 0.30*eps (||mu_c|| = ||delta_c|| = 1.5, target_rms = 2.10), directly exposing diagonal-leakage repulsion collapse whenever hollow self-coupling is gated behind an ambient-dimension cliff.",
+  "isolation_metrics": {
+    "preserve_high_cardinality_discrete_conditional_diversity": [
+      "cond_mean_cos",
+      "cond_amp_ratio",
+      "cond_z_diversity_ratio",
+      "cond_pairwise_div_ratio",
+      "cond_sign_balance"
+    ]
+  },
+  "laws": [
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API Tier-1 small-stratum discrete 3D dispersion probe (800 updates, public_components, B=64, K=16, P=128, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 300s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_small_strata_dispersion",
+  "title": "Capability Probe: Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion"
+}

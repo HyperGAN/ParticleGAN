@@ -13,7 +13,7 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(exercises)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
 | **Edge Cases** | `long-horizon-stability` `dense-convergence-gate` `mode-retention` |
 | **Primary View (`discriminator_stability`)** | Tier 3 (required) |
-| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `ring_endurance` / `ring_extension` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `7500` steps |

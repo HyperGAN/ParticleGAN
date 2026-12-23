@@ -13,7 +13,7 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Edge Cases** | `bidirectional-encoder` `ring-mixture` `mode-consistency` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (86-test active runnable denominator) |
 | **Adapter / Domain** | `bigan_continuous` / `ring16_bigan_continuous` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `4000` steps |

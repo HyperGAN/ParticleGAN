@@ -1,0 +1,73 @@
+{
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "order": 0,
+      "qualification_tier": 1,
+      "task": "cap_3d_tensor_reshape_and_op_parity"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 1,
+      "qualification_tier": 1,
+      "task": "cap_3d_discrete_cond_diversity"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 2,
+      "qualification_tier": 1,
+      "task": "cap_3d_transformer_margin_saturation"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 3,
+      "qualification_tier": 1,
+      "task": "cap_3d_sparse_critic_revival"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 4,
+      "qualification_tier": 1,
+      "task": "cap_3d_discrete_thermal_settling"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 5,
+      "qualification_tier": 1,
+      "task": "cap_3d_seq_probe_efficiency"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 6,
+      "qualification_tier": 1,
+      "task": "cap_3d_small_strata_dispersion"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 7,
+      "qualification_tier": 1,
+      "task": "cap_3d_mixed_cond_stratum_scaling"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 8,
+      "qualification_tier": 1,
+      "task": "seq3d_bytegan_transformer_stretch"
+    }
+  ],
+  "calibration": {
+    "adoption_blocker": "Focused 9-task 3D-sequence diagnostic view does not replace whole-suite discriminator_stability qualification.",
+    "status": "provisional"
+  },
+  "eligibility": {},
+  "evidence_scope": "research_diagnostic",
+  "goal": "discriminator_stability",
+  "id": "sequence_3d_coverage_rev28",
+  "policy_change_reason": "Matched CUDA research diagnostic view covering the 9 new rev-28 3D-tensor and sequence-Transformer tasks (cap_3d_tensor_reshape_and_op_parity, cap_3d_discrete_cond_diversity, cap_3d_transformer_margin_saturation, cap_3d_sparse_critic_revival, cap_3d_discrete_thermal_settling, cap_3d_seq_probe_efficiency, cap_3d_small_strata_dispersion, cap_3d_mixed_cond_stratum_scaling, seq3d_bytegan_transformer_stretch) for fast baseline A/B evaluation without rerunning unchanged rev-27 cells.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "revision": 1,
+  "schema_version": 1
+}

@@ -1,0 +1,35 @@
+{
+  "capabilities": {
+    "exercises": [
+      "preserve_operator_and_norm_realization_parity",
+      "preserve_high_cardinality_discrete_conditional_diversity",
+      "maintain_scale_equivariant_critic_slope",
+      "prevent_sparse_highd_critic_collapse",
+      "sustain_conditioned_equilibrium_settling",
+      "minimize_per_step_compute_and_memory_overhead"
+    ],
+    "isolates": []
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "bytegan_hypercube",
+  "edge_cases": [
+    "compound-3d-bytegan-transformer",
+    "high-cardinality-int64-32-context",
+    "zero-norm-1d-rope-transformer-512d",
+    "sparse-bipolar-sequence-bimodality",
+    "conditioned-settling-and-probe-economy"
+  ],
+  "failure_mode": "Failure in any of the five interacting 3D sequence-Transformer regimes breaks the compound gate: singleton-stratum paired regression kills conditional diversity (cond_z_diversity_ratio < 0.65, cond_sign_balance < 0.30); unscaled zero-norm critic slope saturates logits (margin_p95 > 6.0, logit_sat_frac > 0.15); sparse bipolar targets trigger background-mean critic collapse (critic_whitened_slope_med < 0.01, token_bit_acc < 0.88); disabled discrete settling leaves late_step_jitter_rms > 0.02; or probe-count cliffs push d_forwards_per_step > 8.5.",
+  "intuition": "Tier-4 compound mini-ParticleLLM stress test uniting all five 3D sequence-Transformer regimes simultaneously: a native 3D [B, 32, 16] (512D, R_data=22.6) pure zero-norm 1D-RoPE Transformer ByteGAN conditioned on high-cardinality int64[B, 32] multi-token prefixes (V=32, 32 semantic classes) over bimodal sparse bipolar {-1, +1} continuation motifs, grading shape preservation, conditional z-diversity, bit accuracy, unsaturated critic margins, non-degenerate whitened slope, late settling, and critic forward efficiency.",
+  "laws": [
+    "law4_bn_conv",
+    "law3_cond_fiber",
+    "law2_slope",
+    "law4_cond",
+    "law5_step"
+  ],
+  "protocol_notes": "Public-API Tier-4 compound stretch mini-ParticleLLM probe (1,600 updates, public_components, B=32, P=64, z_dim=8, MoG prior sigma=0.20, 16 checkpoints, min_stable=3, 900s timeout, allow_cpu=false, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "seq3d_bytegan_transformer_stretch",
+  "title": "Stretch: Compound 3D [B,32,16] Zero-Norm 1D-RoPE Transformer Sequence ByteGAN"
+}

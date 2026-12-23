@@ -38,6 +38,7 @@ These tests isolate the capability but do not contribute to the family counts.
 
 These tasks exercise the capability. A recipe can pass through other behavior, so they cannot independently demonstrate it.
 
+- [Attention-Bound 3D Sequence Transformer Probe-Count Efficiency](../experiments/cap_3d_seq_probe_efficiency.md)
 - [Aligned Law 2.1 Probe (v3): GroupNorm + Patch-4 ViT 32x32 RGB Sprites with Whitened Slope & Gauge](../experiments/fl_law2_deriv_gn_vit_sprites_v3.md)
 - [Aligned Law 2.3 Probe: Smooth SiLU ResNet+GN+ViT Critic Mixed-AD Faithfulness](../experiments/fl_law2_deriv_smooth_vit.md)
 - [Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps)](../experiments/fl_law2_groupnorm_and_vit_sprites_v2.md)

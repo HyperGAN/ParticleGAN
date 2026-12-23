@@ -137,4 +137,5 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 These tasks exercise the capability. A recipe can pass through other behavior, so they cannot independently demonstrate it.
 
+- [Discrete-Conditioned 3D &#91;B,16,8&#93; (128D) Equilibrium Settling](../experiments/cap_3d_discrete_thermal_settling.md)
 - [Combined LoRA slider test with two examples per update](../experiments/slider_adapter_combined_stretch.md)

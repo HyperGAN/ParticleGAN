@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 43200,
+    "candidate_budget_seconds": 43200,
+    "id": "unified-v21-rev28-new9-l4"
+  },
+  "candidate": "unified-v21",
+  "competing_explanation": "If unified-v21 passes any of the 9 new rev-28 3D-tensor and sequence-Transformer tasks under the matched NVIDIA L4 cohort, the recorded numerical evidence supersedes prior gap expectations.",
+  "control": {
+    "candidate_id": "unified-v20",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "hr_seq_hq",
+    "op": ">=",
+    "phase": "final",
+    "task_id": "cap_3d_transformer_margin_saturation",
+    "threshold": 0.85
+  },
+  "hypothesis": "Unchanged global unified-v21 baseline on the 9 new rev-28 3D-tensor and sequence-Transformer tasks (NVIDIA L4, protocol seed 0), establishing matched pre-fix baseline cells for direct comparison with unified-v22.",
+  "id": "unified-v21-rev28-new9-l4",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "hr_seq_hq",
+    "op": "<",
+    "phase": "final",
+    "task_id": "cap_3d_transformer_margin_saturation",
+    "threshold": 0.85
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA L4",
+    "execution_backend": "cuda",
+    "through_tier": 1,
+    "view": "sequence_3d_coverage_rev28"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

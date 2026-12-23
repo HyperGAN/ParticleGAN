@@ -1173,6 +1173,18 @@ SLIDER_COVERAGE_EVALUATOR_KINDS = frozenset({
     "slider_adapter_combined_stretch",
 })
 
+SEQUENCE_3D_EVALUATOR_KINDS = frozenset({
+    "cap_3d_tensor_reshape_and_op_parity",
+    "cap_3d_discrete_cond_diversity",
+    "cap_3d_transformer_margin_saturation",
+    "cap_3d_sparse_critic_revival",
+    "cap_3d_discrete_thermal_settling",
+    "cap_3d_seq_probe_efficiency",
+    "cap_3d_small_strata_dispersion",
+    "cap_3d_mixed_cond_stratum_scaling",
+    "seq3d_bytegan_transformer_stretch",
+})
+
 GLOBAL_MINIMA_EVALUATOR_KINDS = frozenset({
     "global_minima_algebraic_net",
     "global_minima_lp_polytope",
@@ -1569,6 +1581,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
         sc_check = slider_coverage_grade(task, evidence)
         if sc_check is not None:
             return _verdict(*sc_check)
+    if task.get("adapter") == "sequence_3d":
+        from .sequence_3d_adapter import grade as sequence_3d_grade
+        s3d_check = sequence_3d_grade(task, evidence)
+        if s3d_check is not None:
+            return _verdict(*s3d_check)
     if task.get("adapter") == "matched_codebook":
         from .matched_codebook import grade as grade_matched_codebook
         check = grade_matched_codebook(task, evidence)
@@ -1623,6 +1640,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
                **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in SLIDER_COVERAGE_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in SEQUENCE_3D_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in GLOBAL_MINIMA_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:

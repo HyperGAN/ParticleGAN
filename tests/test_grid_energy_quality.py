@@ -200,8 +200,10 @@ def test_convergence_stretch_contract_and_view():
         assert adapter_preflight(changed, candidate, root=root)
     assert grid_energy.run({"candidate": candidate, "protocol": {"seed": 0}}, task, root, "cpu")["gate_status"] == "BLOCKED"
     view = load_view(root, "discriminator_stability")
-    v26 = read_json(root / view["previous_revision"]["archive"])
-    assert view_fingerprint(v26) == view["previous_revision"]["policy_fingerprint"]
+    v27 = read_json(root / view["previous_revision"]["archive"])
+    assert view_fingerprint(v27) == view["previous_revision"]["policy_fingerprint"]
+    v26 = read_json(root / v27["previous_revision"]["archive"])
+    assert view_fingerprint(v26) == v27["previous_revision"]["policy_fingerprint"]
     before = read_json(root / v26["previous_revision"]["archive"])
     assert view_fingerprint(before) == v26["previous_revision"]["policy_fingerprint"]
     added = [a for a in v26["assignments"] if a["task"] == task["id"]]

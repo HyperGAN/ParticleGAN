@@ -104,9 +104,9 @@ Supply the generator and critic as ordinary PyTorch modules. The model family sp
     ```python
     from particlegan import get_recipe
 
-    default = get_recipe()                    # Package research default (unified_v21)
+    default = get_recipe()                    # Package research default (unified_v22)
     autoencoder = get_recipe("ae_gan", trainer="ka2")
-    previous = get_recipe("unified_v20")      # Explicit 0.18.x Unified preset
+    previous = get_recipe("unified_v21")      # Explicit 0.19.x Unified preset
     ```
 
 <span id="how-the-research-ecosystem-connects"></span>
@@ -126,9 +126,13 @@ flowchart TD
 ```
 
 !!! important "What the scores establish"
-    `get_recipe()` selects `unified_v21` as the research default. It reached
-    Tier 1 on revision 27 of the NVIDIA L4 screening suite. **Calibration
-    remains blocked.** No recipe has independent confirmation of superiority.
+    `get_recipe()` selects `unified_v22` as the research default (`73/86`
+    non-diagnostic / `74/87` total PASS, `+5` wins / `0` regressions vs
+    `unified-v21`, `-7.5%` energy on NVIDIA L4 rev-28 at `864a82e1744b`).
+    The published Forge [technique inventory](technique-inventory.md) stays
+    pinned to `unified-v21` until the follow-up promotion PR lands after
+    Wave-3 `aligned-laws-v5` completes. **Calibration remains blocked.** No
+    recipe has independent confirmation of superiority.
 
     These runs use seed 0 and deterministic orthogonal initialization.
     Synthetic and discrete tasks test specific failures. Timing a DCGAN

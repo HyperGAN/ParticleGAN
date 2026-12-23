@@ -1,0 +1,39 @@
+{
+  "capabilities": {
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "represent_disconnected_multimodal_support"
+    ],
+    "isolates": [
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "deep_spectral_flow",
+  "edge_cases": [
+    "3d-sequence-tensor-shape-preservation",
+    "conv1d-k1-vs-linear-isomorphism",
+    "reshape-invariance-3d-vs-2d",
+    "spatial-heuristic-misclassification"
+  ],
+  "failure_mode": "Recipes whose spatial/shape heuristics misclassify 3D [B, 16, 16] sequence tensors into 4D image codepaths, silently flatten outputs, or alter penalty probe/regularization scaling across Conv1d(k=1) versus Linear realizations diverge across the mathematically isomorphic step-0 twins (output_shape_preserved < 1.0, sw1_abs_diff > 0.025, or critic_slope_parity_log2 > 0.50).",
+  "intuition": "Exact isomorphic twin probe pairing a native 3D [B, 16, 16] Conv1d(k=1) + RMSNorm + SiLU generator and critic (Arm A) against a mathematically identical flat 2D [B, 256] Linear + RMSNorm + SiLU twin (Arm B) verified to < 1e-6 output parity at step 0 on a 16-mode Haar-rotated 4D-subspace mixture in R^{16x16}. Because both arms represent the exact same function on the exact same data stream and RNGs, any trajectory or critic-slope divergence isolates tensor-rank and Conv1d-vs-Linear realization non-parity.",
+  "isolation_metrics": {
+    "preserve_operator_and_norm_realization_parity": [
+      "output_shape_preserved",
+      "seq3d_sw1",
+      "flat2d_sw1",
+      "sw1_abs_diff",
+      "critic_slope_parity_log2"
+    ]
+  },
+  "laws": [
+    "law4_bn_conv",
+    "law2_slope",
+    "law1_chart"
+  ],
+  "protocol_notes": "Public-API Tier-1 paired isomorphic 3D-vs-2D probe (800 updates across 2 synchronous GANTrainer arms, B=64, P=128, z_dim=8, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_tensor_reshape_and_op_parity",
+  "title": "Capability Probe: 3D [B,16,16] Conv1d(k=1) vs Flat [B,256] Linear Isomorphic Parity"
+}

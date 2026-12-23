@@ -1020,7 +1020,7 @@ Transport weights remain zero, `critic_step_mode="none"`, and
 `optimizer_svd_backend="native"`. Use
 `get_recipe("bcap", constraint_geometry_mode="none")` for the earlier winning
 DualNorm recipe. Pin `trainer="bcap"` on a model family to select these settings;
-the shared default is Unified-v21 (`unified_v21`). `Recipe()` and partial constructors are
+the shared default is Unified-v22 (`unified_v22`). `Recipe()` and partial constructors are
 disabled. Use `get_recipe()` for new runs and `Recipe.from_dict(saved_fields)` for checkpoint restoration.
 Each setting can be overridden explicitly.
 `optimizer_svd_backend="newton_schulz"` selects a separate numerical backend
@@ -1111,8 +1111,8 @@ second derivatives use explicit straight-through quantizer surrogates. The
 defines the format/scaling rules, higher-precision operations, gates and native
 validation still needed. Existing precision settings and recipes are unchanged.
 
-Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v21"`
-default and explicit `"unified_v20"` / `"unified_v19"` / `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
+Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v22"`
+default and explicit `"unified_v21"` / `"unified_v20"` / `"unified_v19"` / `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
 zero-SVD Law-4 equilibration, while explicit `"rhbi_optimized"` uses `optimizer_svd_backend="native"`,
 `optimizer_dense_profile="polar_cpu_v1"` and `training_precision="float32"`):
 
@@ -1311,7 +1311,7 @@ preset for **how to update it**. Explicit field overrides apply last.
 | Goal | Python call |
 | --- | --- |
 | Start a new scalar GAN with this release's default | `get_recipe()` or `get_recipe("gan")` |
-| Pin the current trainer for the scalar GAN | `get_recipe("unified_v21")` |
+| Pin the current trainer for the scalar GAN | `get_recipe("unified_v22")` |
 | Use the default trainer with an autoencoder GAN | `get_recipe("ae_gan")` |
 | Pin the trainer for that model | `get_recipe("ae_gan", trainer="ka2")` |
 | Change a setting on a resolved recipe | `recipe.replace(batch_size=32)` returns a new immutable recipe |
@@ -1319,11 +1319,12 @@ preset for **how to update it**. Explicit field overrides apply last.
 
 The package selects [`DEFAULT_RECIPE`](../particlegan/recipes.py) for all model
 families without an explicit trainer. The current research default is
-Unified-v21. Use **`unified_v21`** in Python and **[`unified-v21`](../configs/forge/ideas/unified-v21.json)**
+Unified-v22. Use **`unified_v22`** in Python and **[`unified-v22`](../configs/forge/ideas/unified-v22.json)**
 for the Forge candidate. The [Unified family report](../reports/forge/families/unified.md)
 explains the update rule. The [technique inventory](../reports/forge/technique-inventory.md)
-records results for the selected source and hardware cohort. Forge calibration
-remains blocked and independent confirmation is open.
+remains pinned to `unified-v21` until the follow-up Forge promotion PR lands
+(once Wave-3 `aligned-laws-v5` and the study-anchor receipt finish on NVIDIA L4).
+Forge calibration remains blocked and independent confirmation is open.
 
 ### Inspect a resolved recipe
 
@@ -1344,7 +1345,7 @@ saved_fields = recipe.to_dict()
 assert Recipe.from_dict(saved_fields) == recipe
 ```
 
-For Unified-v21 the final print shows `feydy_atomic_v21 UnifiedV21GANLoss`.
+For Unified-v22 the final print shows `feydy_atomic_v22 UnifiedV22GANLoss`.
 The coupling setting belongs to the loss. The prior regularizer is selected
 separately by `recipe.prior_regularizer`.
 
@@ -1381,8 +1382,8 @@ for the full set and the [changelog](../CHANGELOG.md) for past defaults.
 
 | Preset | What it selects |
 | --- | --- |
-| `unified_v21` | [Unified](../reports/forge/families/unified.md) loss, critic penalty, prior regularizer and optimizer with constant learning rates (current default) |
-| `unified_v20`, `unified_v19`, `unified_v18`, `unified_v17`, `unified_v16`, `unified_v15`, `unified_v12`, `unified_v11` | Earlier Unified implementations with their own state contracts |
+| `unified_v22` | [Unified](../reports/forge/families/unified.md) loss, critic penalty, prior regularizer and optimizer with constant learning rates (current default) |
+| `unified_v21`, `unified_v20`, `unified_v19`, `unified_v18`, `unified_v17`, `unified_v16`, `unified_v15`, `unified_v12`, `unified_v11` | Earlier Unified implementations with their own state contracts |
 | `axiom`, `wfr_core` | [Axiom v6](../reports/forge/families/axiom.md) or [WFR-Core](../reports/forge/families/wfr_core.md) |
 | `minimal` | Elementwise preconditioning and a secant critic penalty |
 | `empf` | [EMPF](../reports/forge/families/empf.md) with an online prototype bank and DualNorm |
@@ -1466,10 +1467,10 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `z_dim`, `num_particles` | `2`, `20_000` |
 | `prior_kind`, `sigma_rel`, `standardize` | `particles`, `0`, `True` (standardize applies only to MoG) |
 | `lr`, `d_lr_mult`, `prior_lr_mult` | `.014`, `1.5`, `2.9` |
-| `optimizer_family`, `optimizer_momentum`, `optimizer_smoothing` | `unified_v21_equil`, `0`, `.0061` |
+| `optimizer_family`, `optimizer_momentum`, `optimizer_smoothing` | `unified_v22_equil`, `0`, `.0061` |
 | `optimizer_dense_profile`, `training_precision` | `default`, `bf16_channels_last` |
 | `optimizer_convolution`, `optimizer_svd_backend` | `none`, `native` |
-| `optimizer_convolution_rule` | `polar` (unused by `unified_v21_equil`) |
+| `optimizer_convolution_rule` | `polar` (unused by `unified_v22_equil`) |
 | `betas`, `d_betas`, `prior_betas` | `(0, .999)`, `None`, `None` (role overrides inherit shared betas) |
 | `eps`, `d_eps`, `prior_eps` | `1e-8`, `None`, `None` (role overrides inherit shared epsilon) |
 | `adam_variant`, `loss_labels` | `pytorch`, `(0,1,1)` |
@@ -1477,11 +1478,11 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `lr_decay_rate`, `lr_decay_steps`, `lr_decay_staircase` | `.96`, `50000`, `False` (exponential schedule only) |
 | `loss` | `non_saturating` (also `relativistic`, `hinge`, `wasserstein`, `least_squares`) |
 | `constraint_geometry_mode` | `direction_blend` |
-| `critic_formulation`, `reg_arm` | `unified_v21`, `None` |
-| `rhbi_self_coupling` | `feydy_atomic_v21` |
+| `critic_formulation`, `reg_arm` | `unified_v22`, `None` |
+| `rhbi_self_coupling` | `feydy_atomic_v22` |
 | `reg_coeff`, `reg_kappa`, `ebi_beta` | `1`, `1`, `12` (critic penalty strength, cap and sharpness) |
-| `reg_every` | `1` (Unified-v21 critic penalty is clock-free and requires `reg_every=1`) |
-| `prior_update`, `prior_regularizer`, `prior_reg`, `prior_l2`, `ema_decay` | `learned`, `unified_v21`, `.02`, `0`, `0` |
+| `reg_every` | `1` (Unified-v22 critic penalty is clock-free and requires `reg_every=1`) |
+| `prior_update`, `prior_regularizer`, `prior_reg`, `prior_l2`, `ema_decay` | `learned`, `unified_v22`, `.02`, `0`, `0` |
 | `lr_anneal_start`, `lr_floor` | `.6`, `1` (constant prior rate) |
 | `network_lr_horizon_cap`, `network_lr_floor` | `None`, `1` (constant G/D rates) |
 | `reg_anchor_min_decay`, `reg_anchor_weight`, `critic_r1_real` | `.9`, `0`, `True` (inactive KA2 settings) |

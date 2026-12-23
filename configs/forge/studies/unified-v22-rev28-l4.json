@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 172800,
+    "candidate_budget_seconds": 172800,
+    "id": "unified-v22-rev28-l4"
+  },
+  "candidate": "unified-v22",
+  "competing_explanation": "If unified-v22 fails any numerical gate on discriminator_stability rev-28 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
+  "control": {
+    "candidate_id": "unified-v21",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "hr_seq_hq",
+    "op": "<",
+    "phase": "final",
+    "task_id": "cap_3d_transformer_margin_saturation",
+    "threshold": 0.85
+  },
+  "hypothesis": "Unchanged global unified-v22: matched 87-task NVIDIA L4 discriminator_stability rev-28 sweep through Tier 4 (protocol seed 0), preserving all unified-v21 rev-27 passes while resolving 3D [B, L, D] tensor parity and sequence-Transformer edge cases F1-F5.",
+  "id": "unified-v22-rev28-l4",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "hr_seq_hq",
+    "op": ">=",
+    "phase": "final",
+    "task_id": "cap_3d_transformer_margin_saturation",
+    "threshold": 0.85
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA L4",
+    "execution_backend": "cuda",
+    "through_tier": 4,
+    "view": "discriminator_stability"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}
