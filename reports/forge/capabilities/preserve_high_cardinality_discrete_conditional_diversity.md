@@ -18,12 +18,12 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 <a name="family-unified"></a>
 
-### Unified · No measured result
+### Unified · 1 of 2 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
-- **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_cond_diversity)** · [High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity](../experiments/cap_3d_discrete_cond_diversity.md)
-- **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_small_strata_dispersion)** · [Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion](../experiments/cap_3d_small_strata_dispersion.md)
+- **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_cond_diversity)** · [High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity](../experiments/cap_3d_discrete_cond_diversity.md)
+- **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_small_strata_dispersion)** · [Small-Stratum (dim <= 64, n_c = 4) Discrete 3D Conditional Dispersion](../experiments/cap_3d_small_strata_dispersion.md)
 
 <a name="family-axiom"></a>
 

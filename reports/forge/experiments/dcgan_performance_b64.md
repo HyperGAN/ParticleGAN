@@ -118,7 +118,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["dcgan_performance_b64"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_b64")'
+python -m experiments.forge plan unified-v22 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_b64")'
 ```
 
 **Declaration & Source Files:**

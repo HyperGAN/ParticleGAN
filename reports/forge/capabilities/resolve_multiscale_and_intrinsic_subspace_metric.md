@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 1 of 1 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-t3_iso_scale_mass_8x)** · [Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity)](../experiments/t3_iso_scale_mass_8x.md)
 

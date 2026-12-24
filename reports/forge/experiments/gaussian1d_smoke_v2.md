@@ -119,7 +119,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | recomputed complete live curve and terminal suffix | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/gaussian1d_smoke_v2.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | recomputed complete live curve and terminal suffix | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/gaussian1d_smoke_v2.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | recomputed complete live curve and terminal suffix | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/gaussian1d_smoke_v2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/gaussian1d_smoke_v2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/gaussian1d_smoke_v2.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/gaussian1d_smoke_v2.gif) |
 | **E22** | `e22` | `BLOCKED` | gaussian1d_smoke_v2: clean/live scoring has no declared policy-control evidence and served | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | — |
 
@@ -134,6 +134,7 @@ flowchart LR
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | — | 685 J (J-to-PASS) | cdf_ks=0.02222, finite_fraction=1, mean=2.01, mean_error_sigma=0.01926 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 556 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [d48617c3da8640349e83f42a52c5ad7f.json](../technique-receipts/d48617c3da8640349e83f42a52c5ad7f.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 598 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [ca90dd58a23b4a03b7a49b93f94e1e44.json](../technique-receipts/ca90dd58a23b4a03b7a49b93f94e1e44.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 560 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [812c5254918a44a099315405ece98445.json](../technique-receipts/812c5254918a44a099315405ece98445.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -149,6 +150,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 986 J (J-to-PASS) | cdf_ks=0.0165, finite_fraction=1, mean=2.005, mean_error_sigma=0.009224 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 556 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [d48617c3da8640349e83f42a52c5ad7f.json](../technique-receipts/d48617c3da8640349e83f42a52c5ad7f.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 598 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [ca90dd58a23b4a03b7a49b93f94e1e44.json](../technique-receipts/ca90dd58a23b4a03b7a49b93f94e1e44.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 560 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [812c5254918a44a099315405ece98445.json](../technique-receipts/812c5254918a44a099315405ece98445.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 355 J (J-to-PASS) | cdf_ks=0.03213, finite_fraction=1, mean=2.026, mean_error_sigma=0.05263 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 976 J | cdf_ks=0.3305, finite_fraction=1, mean=2.351, mean_error_sigma=0.7028 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
@@ -162,6 +164,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 714 J (J-to-PASS) | cdf_ks=0.01606, finite_fraction=1, mean=2.003, mean_error_sigma=0.005693 | [4c5f8780c0b2444db747620cb1dd2e3e.json](../technique-receipts/4c5f8780c0b2444db747620cb1dd2e3e.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 556 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [d48617c3da8640349e83f42a52c5ad7f.json](../technique-receipts/d48617c3da8640349e83f42a52c5ad7f.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 598 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [ca90dd58a23b4a03b7a49b93f94e1e44.json](../technique-receipts/ca90dd58a23b4a03b7a49b93f94e1e44.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 560 J (J-to-PASS) | cdf_ks=0.02489, finite_fraction=1, mean=2.023, mean_error_sigma=0.04505 | [812c5254918a44a099315405ece98445.json](../technique-receipts/812c5254918a44a099315405ece98445.json) |
 | `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | `f14607ed` | **FAIL** | — | 1.10 kJ | cdf_ks=0.06777, finite_fraction=1, mean=1.975, mean_error_sigma=0.05042 | [6cba52b5e8df48c28aff4abaa31451ed.json](../technique-receipts/6cba52b5e8df48c28aff4abaa31451ed.json) |
 
 <a name="reproduce-this-experiment"></a>
@@ -174,7 +177,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["gaussian1d_smoke_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "gaussian1d_smoke_v2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "gaussian1d_smoke_v2")'
 ```
 
 **Declaration & Source Files:**

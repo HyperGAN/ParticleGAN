@@ -112,7 +112,7 @@ flowchart TD
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
-| **Unified** | `unified-v21` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-grid25_convergence_efficiency) | — |
+| **Unified** | `unified-v22` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-grid25_convergence_efficiency) | — |
 | **WFR-Core** | `wfr-core` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
 
 <a name="reproduce-this-experiment"></a>
@@ -125,7 +125,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["grid25_convergence_efficiency"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "grid25_convergence_efficiency")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "grid25_convergence_efficiency")'
 ```
 
 **Declaration & Source Files:**

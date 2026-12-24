@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 5 of 6 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law1_aniso_unequal_modes)** · [Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K)](../experiments/fl_law1_aniso_unequal_modes.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-grid100)** · [100-Mode 10x10 Gaussian Grid](../experiments/grid100.md)

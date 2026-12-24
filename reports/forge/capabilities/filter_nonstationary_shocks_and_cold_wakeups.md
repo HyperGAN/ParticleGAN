@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 2 of 2 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_carrier_lockdown)** · [High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D)](../experiments/cap_cond_carrier_lockdown.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_temporal_shock_and_cold_wakeup)** · [Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup](../experiments/cap_temporal_shock_and_cold_wakeup.md)

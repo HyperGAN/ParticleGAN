@@ -1318,13 +1318,14 @@ preset for **how to update it**. Explicit field overrides apply last.
 | Resume a run | `Recipe.from_dict(saved_fields)` restores the saved settings |
 
 The package selects [`DEFAULT_RECIPE`](../particlegan/recipes.py) for all model
-families without an explicit trainer. The current research default is
-Unified-v22. Use **`unified_v22`** in Python and **[`unified-v22`](../configs/forge/ideas/unified-v22.json)**
-for the Forge candidate. The [Unified family report](../reports/forge/families/unified.md)
-explains the update rule. The [technique inventory](../reports/forge/technique-inventory.md)
-remains pinned to `unified-v21` until the follow-up Forge promotion PR lands
-(once Wave-3 `aligned-laws-v5` and the study-anchor receipt finish on NVIDIA L4).
-Forge calibration remains blocked and independent confirmation is open.
+families without an explicit trainer. The current research default and promoted
+Forge screening cohort is Unified-v22. Use **`unified_v22`** in Python and
+**[`unified-v22`](../configs/forge/ideas/unified-v22.json)** for the Forge
+candidate (`864a82e1744b`, snapshot `69c58fe23b55`). The
+[Unified family report](../reports/forge/families/unified.md) and
+[technique inventory](../reports/forge/technique-inventory.md) record the
+matched NVIDIA L4 rev-28 measurements (`default_adoption: false`). Forge
+calibration remains blocked and independent confirmation is open.
 
 ### Inspect a resolved recipe
 

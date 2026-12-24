@@ -55,6 +55,10 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 When ambient dimension exceeds transport-cap heuristics (d_x > 4096 on 3D or d_x > 1024 on flat tensors) on ultra-sparse one-hot targets (coord_var ~ 0.008 in {0, 1} or ~ 0.055 in {-1, +1}), generators converge rapidly to the constant background mean while an unrevived critic collapses onto a flat zero-margin, zero-gradient saddle (critic_whitened_slope_med < 0.01, token_peak_acc < 0.80, active_peak_height < 0.65 / 0.50).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Both unified-v22 and unified-v21 sweep Arm A (s01_token_peak_acc = 1.0, s01_active_peak_height = 0.995) and Arm B pattern adherence (pm1_cond_pattern_acc = 1.0), and unified-v22 lifts the sparse pm1 whitened critic slope 2.5x (0.046 vs 0.019), but unified-v22 still finishes just short on pm1_token_peak_acc (0.792 vs >= 0.80) and pm1_active_peak_height (0.367 vs >= 0.50).
+
+- *Recommended research focus:* Lift sparse pm1 whitened critic slope and active-peak amplitude above >= 0.50 / >= 0.80 accuracy without harming high-D non-sparse 2D/4D critics.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_3d_sparse_critic_revival](assets/cap_3d_sparse_critic_revival.svg)
@@ -110,6 +114,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v22` | **FAIL** | Missed pm1_active_peak_height >= 0.5, pm1_token_peak_acc >= 0.8 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_sparse_critic_revival) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
@@ -121,7 +126,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_sparse_critic_revival) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_sparse_critic_revival) | — |
 
 <a name="reproduce-this-experiment"></a>
@@ -134,7 +138,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_3d_sparse_critic_revival"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_sparse_critic_revival")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_sparse_critic_revival")'
 ```
 
 **Declaration & Source Files:**

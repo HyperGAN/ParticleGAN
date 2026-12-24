@@ -22,11 +22,11 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 1 of 3 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_finite_sample_critic_memorization)** · [Original critic test](../experiments/cap_finite_sample_critic_memorization.md)
-- **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_finite_sample_memorization)** · [Conditional critic test](../experiments/cap_cond_finite_sample_memorization.md). The large critic passed. The **small critic** missed two limits at the final check. Feature FID reached **57.76** (limit 55) and the overfitting ratio reached **0.610** (limit 0.55). The test required three consecutive passing checks at the end. [What this challenges](../../../docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell)
-- **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_small_batch_critic_generalization)** · [Small-batch critic test](../experiments/cap_small_batch_critic_generalization.md). All three conditions missed the feature FID limit of 45 during the last three checks. The fresh stream reached 42.68 at the final check, but one passing check was insufficient.
+- **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_finite_sample_memorization)** · [Conditional critic test](../experiments/cap_cond_finite_sample_memorization.md)
+- **[FAIL](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_small_batch_critic_generalization)** · [Small-batch critic test](../experiments/cap_small_batch_critic_generalization.md)
 
 <a name="family-axiom"></a>
 

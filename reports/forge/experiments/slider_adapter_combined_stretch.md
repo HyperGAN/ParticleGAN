@@ -64,7 +64,7 @@ Failure in any of the five interacting regimes breaks the compound slider gate: 
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Any failure across carrier lockdown, high-D conditional fiber matching, deterministic bipolar z-splitting, hook secant trust, or finite-N B=2 critic memorization breaks the compound gate: v20 fails 7 gates (carrier lockdown at step_scale=0.15, err=1.45, cos=0.63, r_v=0.98), whereas v21 passes 11/12 metrics at the endpoint (err=0.116, cos=0.9955, step_scale=1.0, orth=0.014, r_v=0.338) and misses only a single earlier suffix check on combined_r_v <= 0.45.
 
-- *Recommended research focus:* Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-27 required or stretch pass.
+- *Recommended research focus:* Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-28 required or stretch pass.
 
 ## Visual Schematic
 
@@ -124,7 +124,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v21` | **FAIL** | Missed combined_r_v <= 0.45 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-slider_adapter_combined_stretch) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/slider_adapter_combined_stretch.gif) |
+| **Unified** | `unified-v22` | **FAIL** | Missed combined_r_v <= 0.45 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-slider_adapter_combined_stretch) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/slider_adapter_combined_stretch.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | — |
@@ -148,7 +148,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["slider_adapter_combined_stretch"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "slider_adapter_combined_stretch")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "slider_adapter_combined_stretch")'
 ```
 
 **Declaration & Source Files:**

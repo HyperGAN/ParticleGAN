@@ -106,7 +106,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law42_swap_deep_critic_16l.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law42_swap_deep_critic_16l) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law42_swap_deep_critic_16l.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law42_swap_deep_critic_16l) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law42_swap_deep_critic_16l.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law42_swap_deep_critic_16l.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law42_swap_deep_critic_16l requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | — |
@@ -129,6 +129,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.175` | 737 J (J-to-PASS) | diag_critic_r_stable=1.057, diag_valley_sep=0.502, final_min_margin=0.1759, finite_fraction=1 | [216a742e131048bebe06221e623749f0.json](../technique-receipts/216a742e131048bebe06221e623749f0.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.175` | 767 J (J-to-PASS) | diag_critic_r_stable=1.013, diag_valley_sep=0.3887, final_min_margin=0.1759, finite_fraction=1 | [64a6b2d3cc0d49059667a13c9a8e2dcc.json](../technique-receipts/64a6b2d3cc0d49059667a13c9a8e2dcc.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.175` | 998 J (J-to-PASS) | diag_critic_r_stable=1.001, diag_valley_sep=0.5, final_min_margin=0.1756, finite_fraction=1 | [97b0fe836bf0467d86a72f934410130a.json](../technique-receipts/97b0fe836bf0467d86a72f934410130a.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.174` | 615 J (J-to-PASS) | diag_critic_r_stable=1.01, diag_valley_sep=0.4766, final_min_margin=0.1759, finite_fraction=1 | [ab97dbb78a284cb9b9f3bc52b98a500c.json](../technique-receipts/ab97dbb78a284cb9b9f3bc52b98a500c.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.173` | 573 J (J-to-PASS) | diag_critic_r_stable=1.209, diag_valley_sep=0.502, final_min_margin=0.1759, finite_fraction=1 | [90afd6be13c04c1986fbdc1ac17c375e.json](../technique-receipts/90afd6be13c04c1986fbdc1ac17c375e.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.173` | 584 J (J-to-PASS) | diag_critic_r_stable=1.209, diag_valley_sep=0.502, final_min_margin=0.1759, finite_fraction=1 | [913f13402c2341bf8fd8ae2ba34b3363.json](../technique-receipts/913f13402c2341bf8fd8ae2ba34b3363.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.165` | 1.37 kJ (J-to-PASS) | diag_critic_r_stable=1.09, diag_valley_sep=0.5449, final_min_margin=0.1687, finite_fraction=1 | [def0559d4a784a6387b1dad833007de6.json](../technique-receipts/def0559d4a784a6387b1dad833007de6.json) |
@@ -163,7 +164,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law42_swap_deep_critic_16l"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law42_swap_deep_critic_16l")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law42_swap_deep_critic_16l")'
 ```
 
 **Declaration & Source Files:**

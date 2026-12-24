@@ -1,6 +1,6 @@
 {
   "schema": "forge_problem_definitions_v1",
-  "evidence_date": "2026-12-18",
+  "evidence_date": "2026-12-24",
   "problems": [
     {
       "task": "vector_unequal_width",
@@ -1317,9 +1317,9 @@
       "title": "Law 2.4 Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32)",
       "intent": "Three-arm 32x32x3 RGB continuous-conditioned finite-sample probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 with 3.16M params) testing whether anti-memorization regularization holds under 16D continuous conditioning without destroying condition adherence (arm_c_cond_color_corr >= 0.70, arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_b_feature_fid <= 55, arm_b_r_v <= 0.55).",
       "problem": "Memorization regularizers scoped only to unconditional D(x) leave continuous-conditioned overcapacity critics overfitting empirical training atoms (v20 fails 5 Arm B/C gates), while v21 closes all Arm C gates but still misses Arm B feature FID <= 55.0 and arm_b_r_v <= 0.55 over the 3-check suffix.",
-      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b`, `unified-v21` at `28e07bfc8`, and `unified-v20` baseline); unmeasured on other families.",
       "passers": [
-        "No current rev-27 NVIDIA L4 pinned family passes; open conditional finite-sample Law 2.4 frontier."
+        "No current rev-28 NVIDIA L4 pinned family passes; open conditional finite-sample Law 2.4 frontier."
       ],
       "next_step": "Close Arm B finite-sample feature FID and r_v under continuous conditioning with one unchanged global recipe while preserving Arm A/C and full-suite passes.",
       "evidence": [
@@ -1338,9 +1338,9 @@
       "title": "Law 2.4 Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization",
       "intent": "Three-arm small-batch 32x32x3 RGB finite-sample probe executed via unmodified GANTrainer with a GroupNorm generator (Stream B=4, Finite N=256 B=4, Finite N=256 B=2, 3.16M-param critic), isolating whether anti-memorization regularization remains active and unbiased at B=4 and B=2 without collapsing feature FID (<= 45) or class coverage (>= 0.90).",
       "problem": "Batch-size-starved regularizers that skip below B < 8 or collapse pairwise distances at B=2 trigger severe small-batch collapse (v20 finite_b2_feature_fid = 5992.7, class_coverage = 0.10); v21 reduces B=2 FID 78x to 76.37 with healthy r_v = 0.039 and acc_gap = 0.0078, but remains above the <= 45.0 feature FID ceiling across small-batch arms.",
-      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b`, `unified-v21` at `28e07bfc8`, and `unified-v20` baseline); unmeasured on other families.",
       "passers": [
-        "No current rev-27 NVIDIA L4 pinned family passes; open small-batch Law 2.4 generalization frontier."
+        "No current rev-28 NVIDIA L4 pinned family passes; open small-batch Law 2.4 generalization frontier."
       ],
       "next_step": "Improve small-batch (B=2, B=4) RGB32 sample quality to satisfy feature_fid <= 45.0 with one unchanged global recipe while preserving B >= 64 parity.",
       "evidence": [
@@ -1359,11 +1359,11 @@
       "title": "Stretch: Combined Spatial [32,8,8] High-SNR Finite-N B=2 Hook-Injected LoRA Slider",
       "intent": "Tier-4 compound stress test combining all five slider-adapter regimes simultaneously: hook-injected zero-init rank-16 LoRA adapter inside a frozen 32x8x8 spatial backbone (d_c = 2048), 13.7x high-SNR carrier + deterministic spatial edit, finite N=64 dataset at B=2 under a wide normless conditional 3x3 Conv critic, paired against a balanced B=16 streaming residual control.",
       "problem": "Any failure across carrier lockdown, high-D conditional fiber matching, deterministic bipolar z-splitting, hook secant trust, or finite-N B=2 critic memorization breaks the compound gate: v20 fails 7 gates (carrier lockdown at step_scale=0.15, err=1.45, cos=0.63, r_v=0.98), whereas v21 passes 11/12 metrics at the endpoint (err=0.116, cos=0.9955, step_scale=1.0, orth=0.014, r_v=0.338) and misses only a single earlier suffix check on combined_r_v <= 0.45.",
-      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b`, `unified-v21` at `28e07bfc8`, and `unified-v20` baseline); unmeasured on other families.",
       "passers": [
-        "No current rev-27 NVIDIA L4 pinned family passes; open Tier-4 compound slider-adapter stretch frontier."
+        "No current rev-28 NVIDIA L4 pinned family passes; open Tier-4 compound slider-adapter stretch frontier."
       ],
-      "next_step": "Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-27 required or stretch pass.",
+      "next_step": "Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-28 required or stretch pass.",
       "evidence": [
         {
           "label": "Experiment page",
@@ -1372,6 +1372,90 @@
         {
           "label": "Task declaration",
           "path": "configs/forge/tasks/slider_adapter_combined_stretch.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_3d_discrete_cond_diversity",
+      "title": "Law 3.3 Capability Probe: Single-Draw High-Cardinality Discrete 3D [B,16,16] Conditional Diversity",
+      "intent": "Two-arm 3D [B,16,16] bimodal discrete-conditioned sequence probe (Arm A low-cardinality int64[B] K=4 vs Arm B high-cardinality int64[B,16] K_eff >= 10^6 where every training context is effectively a singleton stratum) isolating whether discrete fiber conditioning preserves latent diversity (z_diversity_ratio >= 0.65, sign_balance >= 0.30, template_cos >= 0.90, mode_hq >= 0.85) without collapsing singleton strata to a deterministic mean.",
+      "problem": "unified-v21 collapses both low- and high-cardinality latent diversity (lc_cond_z_diversity_ratio = 0.238, hc_cond_z_diversity_ratio = 0.037, hc_cond_sign_balance = 0.008); unified-v22 closes the low-cardinality arm (lc_cond_z_diversity_ratio = 0.965, lc_cond_mode_hq = 0.854) and raises high-cardinality diversity 11x (0.426) and sign balance 19x (0.146), but remains below the >= 0.65 diversity, >= 0.30 sign-balance, >= 0.90 template-cosine (0.780), and >= 0.85 mode_hq (0.295) thresholds on single-draw high-cardinality contexts.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b` and `unified-v21` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-28 NVIDIA L4 pinned family passes; open high-cardinality discrete Law 3.3 frontier."
+      ],
+      "next_step": "Close single-draw high-cardinality discrete 3D bimodal diversity and template alignment with one unchanged global recipe while preserving all 17 Tier-1 required passes.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_3d_discrete_cond_diversity.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_3d_discrete_cond_diversity.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_3d_sparse_critic_revival",
+      "title": "Law 2.2 Capability Probe: Sparse High-D 3D [B,16,32] Transformer Critic Revival",
+      "intent": "Two-arm 3D [B,16,32] (512D) sparse one-hot sequence probe (Arm A simplex s01 vs Arm B signed sparse pm1) isolating whether scoped vector non-degeneracy revival prevents high-D Transformer critic slope collapse and drives active-peak acquisition (pm1_active_peak_height >= 0.50, pm1_token_peak_acc >= 0.80, pm1_cond_pattern_acc >= 0.90).",
+      "problem": "Both unified-v22 and unified-v21 sweep Arm A (s01_token_peak_acc = 1.0, s01_active_peak_height = 0.995) and Arm B pattern adherence (pm1_cond_pattern_acc = 1.0), and unified-v22 lifts the sparse pm1 whitened critic slope 2.5x (0.046 vs 0.019), but unified-v22 still finishes just short on pm1_token_peak_acc (0.792 vs >= 0.80) and pm1_active_peak_height (0.367 vs >= 0.50).",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b` and `unified-v21` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-28 NVIDIA L4 pinned family passes; open sparse high-D Law 2.2 revival frontier."
+      ],
+      "next_step": "Lift sparse pm1 whitened critic slope and active-peak amplitude above >= 0.50 / >= 0.80 accuracy without harming high-D non-sparse 2D/4D critics.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_3d_sparse_critic_revival.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_3d_sparse_critic_revival.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_3d_discrete_thermal_settling",
+      "title": "Law 1/3 Capability Probe: 3D Discrete-Conditioned Equilibrium & Thermal Settling",
+      "intent": "Three-arm 3D sequence settling probe (unconditional uc, low-cardinality discrete lc, multi-token discrete mt) isolating whether noiseless-subspace thermal cooling settles mean error (<= 0.10), covariance error (<= 0.25), late mean peak-to-peak drift (<= 0.05), and late step jitter RMS (<= 0.012) across all 3 terminal suffix checks.",
+      "problem": "unified-v21 fails 9 thresholds across all three arms (mt_cov_err = 0.981, mt_late_mean_ptp = 0.130, lc_late_mean_ptp = 0.149); unified-v22 passes every single metric at the final step 1200 (final_min_margin = +0.077, uc_mean_err = 0.023, lc_mean_err = 0.044, mt_mean_err = 0.043, mt_cov_err = 0.134, mt_late_mean_ptp = 0.046, mt_late_step_jitter_rms = 0.0036) and at step 1050, missing only a transient mid-suffix excursion at step 1125 on the multi-token arm.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b` and `unified-v21` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-28 NVIDIA L4 pinned family passes; open 3D discrete thermal settling frontier."
+      ],
+      "next_step": "Eliminate the transient mid-suffix excursion on the multi-token discrete arm so all 3 terminal suffix checks pass with positive margin.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_3d_discrete_thermal_settling.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_3d_discrete_thermal_settling.json"
+        }
+      ]
+    },
+    {
+      "task": "seq3d_bytegan_transformer_stretch",
+      "title": "Stretch: Combined Mini-ParticleLLM 3D [B,32,16] Zero-Norm 1D-RoPE Transformer ByteGAN",
+      "intent": "Tier-4 compound stress test combining all five 3D sequence-Transformer regimes simultaneously: 3D [B,32,16] (512D, R=22.6) zero-norm 1D-RoPE Transformer ByteGAN with int64[B,32] conditioning requiring simultaneous shape parity, unsaturated margins (margin_p95 <= 6.0, logit_sat_frac <= 0.15), probe economy (d_forwards_per_step <= 8.5), discrete conditional diversity (cond_z_diversity_ratio >= 0.65, cond_sign_balance >= 0.30, cond_template_cos >= 0.88, cond_mode_hq >= 0.85), bit accuracy (token_bit_acc >= 0.88), and late settling (late_step_jitter_rms <= 0.02).",
+      "problem": "unified-v21 saturates logits (margin_p95 = 9.65, logit_sat_frac = 0.5625, whitened slope = 20.97) and blows probe cost (19.82 D-forwards/step); unified-v22 cleanly resolves margin saturation (margin_p95 = 1.09, logit_sat_frac = 0.0, slope = 2.50) and cuts probe cost 2.5x to 7.97 D-forwards/step (<= 8.5), but remains below the compound discrete diversity, template cosine (0.714), bit accuracy (0.689), and late jitter (0.036) targets.",
+      "pass_summary": "No selected rev-28 family passes on NVIDIA L4: FAIL on Unified (`unified-v22` at `864a82e1744b` and `unified-v21` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-28 NVIDIA L4 pinned family passes; open Tier-4 compound 3D sequence-Transformer stretch frontier."
+      ],
+      "next_step": "Close single-draw high-cardinality discrete diversity, bit accuracy, and late settling jointly inside the 512D RoPE Transformer host without regressing margin stability or probe economy.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/seq3d_bytegan_transformer_stretch.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/seq3d_bytegan_transformer_stretch.json"
         }
       ]
     }

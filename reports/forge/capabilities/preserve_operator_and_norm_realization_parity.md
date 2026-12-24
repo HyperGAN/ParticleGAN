@@ -18,11 +18,11 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 <a name="family-unified"></a>
 
-### Unified · No measured result
+### Unified · 1 of 1 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
-- **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_tensor_reshape_and_op_parity)** · [3D &#91;B,16,16&#93; Conv1d(k=1) vs Flat &#91;B,256&#93; Linear Isomorphic Parity](../experiments/cap_3d_tensor_reshape_and_op_parity.md)
+- **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_tensor_reshape_and_op_parity)** · [3D &#91;B,16,16&#93; Conv1d(k=1) vs Flat &#91;B,256&#93; Linear Isomorphic Parity](../experiments/cap_3d_tensor_reshape_and_op_parity.md)
 
 <a name="family-axiom"></a>
 
