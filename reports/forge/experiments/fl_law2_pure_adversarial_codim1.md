@@ -109,7 +109,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law2_pure_adversarial_codim1.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law2_pure_adversarial_codim1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law2_pure_adversarial_codim1.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law2_pure_adversarial_codim1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law2_pure_adversarial_codim1.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed manifold_mae <= 0.06 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law2_pure_adversarial_codim1.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law2_pure_adversarial_codim1 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | — |
@@ -135,6 +135,7 @@ flowchart LR
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.067` | 939 J (J-to-PASS) | angular_tv=0.05078, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [66fad0f8c96f42ca9db57c9b2b163fde.json](../technique-receipts/66fad0f8c96f42ca9db57c9b2b163fde.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.067` | 798 J (J-to-PASS) | angular_tv=0.04102, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [2696d110679f45908992ecbc3339579c.json](../technique-receipts/2696d110679f45908992ecbc3339579c.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.067` | 841 J (J-to-PASS) | angular_tv=0.04102, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [2ea9302820424941b8aea24639639bf6.json](../technique-receipts/2ea9302820424941b8aea24639639bf6.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.067` | 738 J (J-to-PASS) | angular_tv=0.04297, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [13a0d0e3ecb441afa3fd12eddbfa316e.json](../technique-receipts/13a0d0e3ecb441afa3fd12eddbfa316e.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf15177b` | **PASS** | `+0.000` | 744 J (J-to-PASS) | angular_tv=0.03955, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01743 | [3a1353e0c0004d7ea79aec3afdc92f06.json](../technique-receipts/3a1353e0c0004d7ea79aec3afdc92f06.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | `+0.000` | 2.27 kJ (J-to-PASS) | angular_tv=0.05713, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01801 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | `+0.000` | 1.41 kJ (J-to-PASS) | angular_tv=0.06201, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01606 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
@@ -166,7 +167,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law2_pure_adversarial_codim1"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law2_pure_adversarial_codim1")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law2_pure_adversarial_codim1")'
 ```
 
 **Declaration & Source Files:**

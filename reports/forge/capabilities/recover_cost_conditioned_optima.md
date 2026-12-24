@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 1 of 1 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_lp_polytope)** · [Global Minima: Computable 6-Vertex Linear Program Polytope Manifold](../experiments/global_minima_lp_polytope.md)
 

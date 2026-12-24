@@ -119,7 +119,7 @@ flowchart TD
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency tel | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/bn_dcgan_rgb32_b256_diagnostic.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency tel | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-bn_dcgan_rgb32_b256_diagnostic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/bn_dcgan_rgb32_b256_diagnostic.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency tel | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-bn_dcgan_rgb32_b256_diagnostic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/bn_dcgan_rgb32_b256_diagnostic.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | failed bn_dcgan_rgb32_b256_diagnostic guard: feature_fid <= 55 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/bn_dcgan_rgb32_b256_diagnostic.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | bn_dcgan_rgb32_b256_diagnostic: clean/live scoring has no declared policy-control evidence | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `DIAG_PASS` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | — |
@@ -190,7 +190,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["bn_dcgan_rgb32_b256_diagnostic"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "bn_dcgan_rgb32_b256_diagnostic")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "bn_dcgan_rgb32_b256_diagnostic")'
 ```
 
 **Declaration & Source Files:**

@@ -116,7 +116,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | step_label changed the update or common-prefix state | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/clockfree_audit_measurement_v1.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | step_label changed the update or common-prefix state | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/clockfree_audit_measurement_v1.gif) |
 | **RHBI** | `rhbi-v12` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/clockfree_audit_measurement_v1.gif) |
-| **Unified** | `unified-v21` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/clockfree_audit_measurement_v1.gif) |
+| **Unified** | `unified-v22` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/clockfree_audit_measurement_v1.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/clockfree_audit_measurement_v1.gif) |
 | **E22** | `e22` | `BLOCKED` | clockfree_audit_measurement_v1: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | — |
 
@@ -154,7 +154,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["clockfree_audit_measurement_v1"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "clockfree_audit_measurement_v1")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "clockfree_audit_measurement_v1")'
 ```
 
 **Declaration & Source Files:**

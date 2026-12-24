@@ -106,7 +106,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law1_noisy_atomic_codebook_v2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law1_noisy_atomic_codebook_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law1_noisy_atomic_codebook_v2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law1_noisy_atomic_codebook_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law1_noisy_atomic_codebook_v2.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed atom_recall >= 0.96, rms_nearest_dist <= 0.08, outlier_rate <= 0.1 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law1_noisy_atomic_codebook_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law1_noisy_atomic_codebook_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law1_noisy_atomic_codebook_v2.gif) |
@@ -129,6 +129,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.042` | 3.25 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [29a24b4968fd4d0abbd9bbe4b33dc4f8.json](../technique-receipts/29a24b4968fd4d0abbd9bbe4b33dc4f8.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.042` | 2.74 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [d7704c8b67a347eab7d6606c29de0a58.json](../technique-receipts/d7704c8b67a347eab7d6606c29de0a58.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.042` | 2.81 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [4ca370945fc84f529ed2ba70f74131d4.json](../technique-receipts/4ca370945fc84f529ed2ba70f74131d4.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.042` | 2.46 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [a0e5896aab134fc0b96abe9ca2db662a.json](../technique-receipts/a0e5896aab134fc0b96abe9ca2db662a.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.032` | 2.89 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [4dd4fd14d73e43dfbb8e4d0e2b932e9a.json](../technique-receipts/4dd4fd14d73e43dfbb8e4d0e2b932e9a.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.032` | 2.68 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [5341430d23604357a91f5e9fa0fa17b4.json](../technique-receipts/5341430d23604357a91f5e9fa0fa17b4.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.032` | 3.67 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [9936ceaa8943446a8913b9bd5dc1968c.json](../technique-receipts/9936ceaa8943446a8913b9bd5dc1968c.json) |
@@ -159,7 +160,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law1_noisy_atomic_codebook_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law1_noisy_atomic_codebook_v2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law1_noisy_atomic_codebook_v2")'
 ```
 
 **Declaration & Source Files:**

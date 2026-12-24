@@ -55,6 +55,10 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 Recipes that apply 1-to-1 paired regression or paired relativistic critic transport whenever discrete multi-token context rows have unit minibatch multiplicity (n_c = 1 a.s.) collapse each conditional bimodal fiber Y|c = mu(c) +/- delta(c) onto the conditional mean mu(c) or a single deterministic branch (hc_cond_z_diversity_ratio < 0.65, hc_cond_sign_balance < 0.30, or hc_cond_mode_hq < 0.85).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): unified-v21 collapses both low- and high-cardinality latent diversity (lc_cond_z_diversity_ratio = 0.238, hc_cond_z_diversity_ratio = 0.037, hc_cond_sign_balance = 0.008); unified-v22 closes the low-cardinality arm (lc_cond_z_diversity_ratio = 0.965, lc_cond_mode_hq = 0.854) and raises high-cardinality diversity 11x (0.426) and sign balance 19x (0.146), but remains below the >= 0.65 diversity, >= 0.30 sign-balance, >= 0.90 template-cosine (0.780), and >= 0.85 mode_hq (0.295) thresholds on single-draw high-cardinality contexts.
+
+- *Recommended research focus:* Close single-draw high-cardinality discrete 3D bimodal diversity and template alignment with one unchanged global recipe while preserving all 17 Tier-1 required passes.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_3d_discrete_cond_diversity](assets/cap_3d_discrete_cond_diversity.svg)
@@ -109,6 +113,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v22` | **FAIL** | Missed hc_cond_template_cos >= 0.9, hc_cond_mode_hq >= 0.85, hc_cond_z_diversity_ratio >= 0.65, hc_cond_sign_balance >= 0.3 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_cond_diversity) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
@@ -120,7 +125,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_cond_diversity) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_cond_diversity) | — |
 
 <a name="reproduce-this-experiment"></a>
@@ -133,7 +137,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_3d_discrete_cond_diversity"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_discrete_cond_diversity")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_discrete_cond_diversity")'
 ```
 
 **Declaration & Source Files:**

@@ -109,7 +109,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed canon_plane_eig_min >= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law3_highd_orphan_d32_v2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law3_highd_orphan_d32_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law3_highd_orphan_d32_v2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law3_highd_orphan_d32_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law3_highd_orphan_d32_v2.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed precision >= 0.85, modes == 5, orphan_recall >= 0.5 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law3_highd_orphan_d32_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law3_highd_orphan_d32_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law3_highd_orphan_d32_v2.gif) |
@@ -133,6 +133,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.151` | 1.30 kJ (J-to-PASS) | canon_plane_eig_min=0.7594, core_eig_max=1.931, core_eig_min=0.5437, final_min_margin=0.151 | [7a88efde25644a758a71a9babbe8b6c3.json](../technique-receipts/7a88efde25644a758a71a9babbe8b6c3.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.149` | 1.16 kJ (J-to-PASS) | canon_plane_eig_min=0.7208, core_eig_max=1.848, core_eig_min=0.5278, final_min_margin=0.1495 | [bb9025d43f6b451ebaf1fb80c3e9e55c.json](../technique-receipts/bb9025d43f6b451ebaf1fb80c3e9e55c.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.144` | 1.19 kJ (J-to-PASS) | canon_plane_eig_min=0.7961, core_eig_max=1.991, core_eig_min=0.5367, final_min_margin=0.1435 | [e584b413e9494369bcfb4a2057dcfd85.json](../technique-receipts/e584b413e9494369bcfb4a2057dcfd85.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.139` | 1.15 kJ (J-to-PASS) | canon_plane_eig_min=0.7873, core_eig_max=1.824, core_eig_min=0.5418, final_min_margin=0.1386 | [7fbdd4d9127f4419aed9e0e013b3383d.json](../technique-receipts/7fbdd4d9127f4419aed9e0e013b3383d.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.136` | 1.17 kJ (J-to-PASS) | canon_plane_eig_min=0.7315, core_eig_max=1.909, core_eig_min=0.5574, final_min_margin=0.137 | [a1482a69c8e54b2e8d2de010614c8cf2.json](../technique-receipts/a1482a69c8e54b2e8d2de010614c8cf2.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 1.42 kJ (J-to-PASS) | canon_plane_eig_min=0.3755, core_eig_max=2.618, core_eig_min=0.1711, finite_fraction=1 | [8a5334a42f23463aa35f69e8d1ceaf13.json](../technique-receipts/8a5334a42f23463aa35f69e8d1ceaf13.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 1.40 kJ (J-to-PASS) | canon_plane_eig_min=0.3755, core_eig_max=2.618, core_eig_min=0.1711, finite_fraction=1 | [981106cc42b146298fefa53baf67064f.json](../technique-receipts/981106cc42b146298fefa53baf67064f.json) |
@@ -162,7 +163,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law3_highd_orphan_d32_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law3_highd_orphan_d32_v2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law3_highd_orphan_d32_v2")'
 ```
 
 **Declaration & Source Files:**

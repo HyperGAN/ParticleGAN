@@ -1753,7 +1753,7 @@
     const meta = lawStatusMeta(entry ? entry.status : "unrecorded");
 
     $("lcd-title").innerHTML = `${escapeHtml(fam.candidateId || fam.label)} × ${escapeHtml(law.short_label)} · ${escapeHtml(law.title)} <span class="badge ${meta.badgeCls}">${meta.icon} ${escapeHtml(meta.label)}</span>`;
-    $("lcd-subtitle").textContent = fam.candidateId === "unified-v21" && law.id === "law2" && entry?.status === "addressed"
+    $("lcd-subtitle").textContent = (fam.candidateId === "unified-v22" || fam.candidateId === "unified-v21") && law.id === "law2" && entry?.status === "addressed"
       ? "Unified limits how sharply the critic’s score changes as a sample moves. The tests check whether its feedback still helps on unfamiliar samples."
       : law.question;
     const questions = law.sub_laws.flatMap((sub) => sub.capabilities.map((id) => {

@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 4 of 4 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_fiber_bipolar_det)** · [B=2 Deterministic High-D Conditional Fiber Bipolar z-Splitting](../experiments/cap_cond_fiber_bipolar_det.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_highd_cond_fiber_bank)** · [High-D Conditional Fiber Bank & Tail Covariance (64->512, 8->512)](../experiments/cap_highd_cond_fiber_bank.md)

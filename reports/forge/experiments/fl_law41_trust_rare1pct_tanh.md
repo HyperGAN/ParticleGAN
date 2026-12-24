@@ -107,7 +107,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law41_trust_rare1pct_tanh.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law41_trust_rare1pct_tanh) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law41_trust_rare1pct_tanh.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law41_trust_rare1pct_tanh) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law41_trust_rare1pct_tanh.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law41_trust_rare1pct_tanh.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law41_trust_rare1pct_tanh requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | — |
@@ -130,6 +130,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.173` | 1.51 kJ (J-to-PASS) | diag_ood_disp_ratio=1.7, diag_realized_step_max=0.01908, final_min_margin=0.1735, finite_fraction=1 | [32beadc8ee4b4377a8eeb5335315b739.json](../technique-receipts/32beadc8ee4b4377a8eeb5335315b739.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.173` | 1.28 kJ (J-to-PASS) | diag_ood_disp_ratio=1.88, diag_realized_step_max=0.0157, final_min_margin=0.1742, finite_fraction=1 | [bb258470378c4726a913e51017366132.json](../technique-receipts/bb258470378c4726a913e51017366132.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.173` | 1.15 kJ (J-to-PASS) | diag_ood_disp_ratio=1.88, diag_realized_step_max=0.0157, final_min_margin=0.1742, finite_fraction=1 | [d471a7fde468436a97b3aa495257246c.json](../technique-receipts/d471a7fde468436a97b3aa495257246c.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.167` | 988 J (J-to-PASS) | diag_ood_disp_ratio=1.919, diag_realized_step_max=0.01335, final_min_margin=0.17, finite_fraction=1 | [77a86ad5327c41b0b3adab0684e4977e.json](../technique-receipts/77a86ad5327c41b0b3adab0684e4977e.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.166` | 1.01 kJ (J-to-PASS) | diag_ood_disp_ratio=2.036, diag_realized_step_max=0.007869, final_min_margin=0.1683, finite_fraction=1 | [1699a91487bf4462b0f12cda0a778b10.json](../technique-receipts/1699a91487bf4462b0f12cda0a778b10.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.166` | 1.06 kJ (J-to-PASS) | diag_ood_disp_ratio=2.036, diag_realized_step_max=0.007869, final_min_margin=0.1683, finite_fraction=1 | [0415e903a10d4b77af51a9712dbff618.json](../technique-receipts/0415e903a10d4b77af51a9712dbff618.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.162` | 979 J (J-to-PASS) | diag_ood_disp_ratio=2.5, diag_realized_step_max=0.001156, final_min_margin=0.1651, finite_fraction=1 | [7117cc5b9c274a42afdaee6e46df9775.json](../technique-receipts/7117cc5b9c274a42afdaee6e46df9775.json) |
@@ -164,7 +165,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law41_trust_rare1pct_tanh"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law41_trust_rare1pct_tanh")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law41_trust_rare1pct_tanh")'
 ```
 
 **Declaration & Source Files:**

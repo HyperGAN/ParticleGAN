@@ -108,7 +108,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed recon_rmse <= 0.12, mode_consistency >= 0.98 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/ring16_bigan_continuous.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed ring16_bigan_continuous gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring16_bigan_continuous) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring16_bigan_continuous.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed ring16_bigan_continuous gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring16_bigan_continuous) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring16_bigan_continuous.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed hq >= 0.85 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/ring16_bigan_continuous.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | bigan_continuous requires an effective MoGParticlePrior(sigma=0.1) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | — |
@@ -131,7 +131,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["ring16_bigan_continuous"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring16_bigan_continuous")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring16_bigan_continuous")'
 ```
 
 **Declaration & Source Files:**

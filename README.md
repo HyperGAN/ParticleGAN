@@ -41,16 +41,14 @@ schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
 Full suite     ██████████████████████████████████████████░░░░░░░░  73/86 PASS · 84.9%
 ```
 
-On NVIDIA L4 revision 28 (`864a82e1744b`), **73 of 86 non-diagnostic tests
-passed (`74/87` including the separate diagnostic), 12 failed and 1 was
-hardware-blocked**, gaining **+5 passes over `unified-v21` with zero
-regressions** (`17/17` Tier-1 required, `3/3` Tier-3 endurance) while reducing
-matched suite energy by **-7.5%** (`747.45 kJ` vs `808.01 kJ`). Calibration
-remains blocked and independent confirmation is open (`default_adoption: false`).
-The published [technique inventory](reports/forge/technique-inventory.md#full-suite-results--failures-included)
-remains pinned to `unified-v21` pending the follow-up Forge promotion PR once
-the remaining Wave-3 `aligned-laws-v5` and study-anchor runs finish on NVIDIA L4.
-[Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
+On NVIDIA L4 revision 28 (`864a82e1744b`, snapshot `69c58fe23b55`), **73 of 86
+non-diagnostic tests passed (`74/87` including the separate diagnostic), 12 failed
+and 1 was hardware-blocked**, gaining **+5 passes over `unified-v21` with zero
+regressions** (`17/17` Tier-1 required, `47/48` required, `3/3` Tier-3 endurance)
+while reducing matched 86-task suite energy by **-5.6%** (`762.66 kJ` vs `808.01 kJ`;
+`764.84 kJ` across all 87 tasks) and rev-26 comparison energy by **-3.2%** (`529.77 kJ`
+vs `547.01 kJ`). Calibration remains blocked and independent confirmation is open
+(`default_adoption: false`). [Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
 
 ## Install
 
@@ -163,15 +161,16 @@ and which controls and independent checks a conclusion still needs.
   reduced `grid100` from 0.9929 to 0.0244. The Laguerre mass balancing
   ablation recorded 7/15 passes against 14/16 for its reference
   ([Unified family report](reports/forge/families/unified.md)).
-- **Energy use fell and conditional coverage rose on matched hardware.** Unified-v21
-  lifts Tier-1 required passes from 11/14 to 14/14 (`44/45` required, `+4` net wins /
-  `0` regressions on rev-27 L4) while matching `unified-v20` on the rev-26 policy at
-  `547.01 kJ` (`-2.5%` vs `unified-v20`'s `561.30 kJ`, `-18.3%` vs `unified-v19`'s `669.94 kJ`).
+- **Energy use fell while conditional and 3D sequence coverage rose on matched hardware.**
+  Unified-v22 lifts Tier-1 required passes from 14/14 to 17/17 (`47/48` required,
+  `+5` net wins / `0` regressions on rev-28 L4 over `unified-v21`) while cutting
+  rev-26 comparison energy to `529.77 kJ` (`-3.2%` vs `unified-v21`'s `547.01 kJ`,
+  `-5.6%` vs `unified-v20`'s `561.30 kJ`, `-20.9%` vs `unified-v19`'s `669.94 kJ`).
 
 ### Reading the evidence
 
 The [capability matrix](reports/forge/technique-inventory.md#capability-matrix)
-counts whole experiments that directly test each capability. Unified-v21
+counts whole experiments that directly test each capability. Unified-v22
 passed [one of three tests of critic generalization](reports/forge/capabilities/resist_finite_sample_critic_memorization.md#family-unified).
 In the [conditional test](reports/forge/experiments/cap_cond_finite_sample_memorization.md),
 the large critic passed. The **small critic** missed both the sample quality
@@ -190,29 +189,30 @@ large critic’s capacity alone. [Follow the measurements back to the theory](do
 ### Why the pass counts differ
 
 The [Unified family report](reports/forge/families/unified.md) follows the same
-recipe across several ways of counting. The revision 27 results on NVIDIA L4
-come from one source (`28e07bfc8`, snapshot `ced38a411fcb`), seed 0 and
+recipe across several ways of counting. The revision 28 results on NVIDIA L4
+come from one source (`864a82e1744b`, snapshot `69c58fe23b55`), seed 0 and
 `deterministic_orthogonal_` initialization.
 
-- **44/45 required tests passed.** These are the distinct tests that determine
-  screening progress. Unified-v21 passed all 14 Tier 1 requirements, up from
-  11 for Unified-v20. Tier 2 and Tier 3 qualification remain incomplete.
-- **105/110 requirements passed.** Several views require the same tests.
-  Counting each use gives 31/31 in Tier 1, 67/72 in Tier 2 and 7/7 in Tier 3.
-- **68/77 full-suite tests passed.** Add 24/32 stretch tests to the 44 required
+- **47/48 required tests passed.** These are the distinct tests that determine
+  screening progress. Unified-v22 passed all 17 Tier 1 requirements, up from
+  14 for Unified-v21. Tier 2 and Tier 3 qualification remain incomplete.
+- **108/113 requirements passed.** Several views require the same tests.
+  Counting each use gives 34/34 in Tier 1, 67/72 in Tier 2 and 7/7 in Tier 3.
+- **73/86 full-suite tests passed.** Add 26/38 stretch tests to the 47 required
   passes. The batch-normalization diagnostic passed separately. The recorded
-  evaluation across all 78 tasks used 686.11 kJ over 5.51 hours.
+  evaluation across all 87 tasks used 764.84 kJ over 6.21 hours.
 
 <details>
-<summary>Which tests changed or failed on revision 27?</summary>
+<summary>Which tests changed or failed on revision 28?</summary>
 
-Unified-v21 gained three required passes (`cap_cond_carrier_lockdown`,
-`cap_cond_fiber_bipolar_det`, `cap_cond_secant_and_thermal`) and one stretch
-pass (`cap_highd_cond_fiber_bank`) over the matched Unified-v20 run. Tier 1
-including stretch reached 18/18. All three endurance tests passed
+Unified-v22 gained three Tier-1 required passes (`cap_3d_tensor_reshape_and_op_parity`,
+`cap_3d_small_strata_dispersion`, `cap_3d_transformer_margin_saturation`) and two
+Tier-2 stretch passes (`cap_3d_seq_probe_efficiency`, `cap_3d_mixed_cond_stratum_scaling`)
+over the matched Unified-v21 run, with zero regressions across all 101 runnable tasks.
+Tier 1 including stretch reached 21/22. All three endurance tests passed
 (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`).
 
-Eight tests failed numerically.
+Twelve tests failed numerically.
 
 - `vector_anisotropic`
 - `fl_law4_cond_swap_deep_critic_v2`
@@ -222,6 +222,10 @@ Eight tests failed numerically.
 - `fl_law1_aniso_unequal_modes`
 - `model_misgan_four_mode`
 - `slider_adapter_combined_stretch`
+- `cap_3d_discrete_cond_diversity`
+- `cap_3d_sparse_critic_revival`
+- `cap_3d_discrete_thermal_settling`
+- `seq3d_bytegan_transformer_stretch`
 
 The hardware requirement blocked `grid25_convergence_efficiency` on L4.
 There were no invalid, incomplete or timed-out runs. The blocked task stays
@@ -232,16 +236,19 @@ in the denominator. [Check the individual gates](reports/forge/families/unified.
 <details>
 <summary>Earlier policies, energy measurements and selection history</summary>
 
-The revision 26 comparison uses a smaller suite. Unified-v21 and Unified-v20
-passed the same 64/70 fixed tests (65/71 with the diagnostic). They used
-547.01 kJ and 561.30 kJ respectively. On the separate `aligned-laws-v5` L4
-comparison, Unified-v21 passed 21/26 runnable tasks using 188.11 kJ. The
-17 dynamics probes used 75.30 kJ, down from 78.45 kJ with Unified-v20 for the
-same outcomes. The 13 passes split across Laws 1–5 as 1/3, 3/3, 3/5, 5/5
-and 1/1.
+The revision 26 comparison uses a smaller suite. Unified-v22, Unified-v21 and
+Unified-v20 passed the same 64/70 fixed tests (65/71 with the diagnostic).
+They used 529.77 kJ, 547.01 kJ and 561.30 kJ respectively (`-3.2%` vs `v21`,
+`-5.6%` vs `v20`). On the separate `aligned-laws-v5` L4 comparison, Unified-v22
+passed 21/26 runnable tasks (0 diffs vs `v21`) using 181.53 kJ (`-3.5%` vs
+Unified-v21's 188.11 kJ). The 17 dynamics probes used 77.81 kJ (13 passes across
+Laws 1–5: 1/3, 3/3, 3/5, 5/5 and 1/1).
 
 Earlier presets are available by name. Compare hardware and workloads
 before comparing their energy costs.
+
+- `unified_v21` (`0.19.x` default, `28e07bfc8`, snapshot `ced38a411fcb`):
+  68/77 fixed rev-27 passes (`69/78` total) at 686.11 kJ on L4.
 
 - [`unified_v20` on L4](reports/forge/studies/l4-unified-v20-energy-benchmark.json)
   (0.18.x default, `de32c8c19f67`). Its uncontended DCGAN r256 measurement
@@ -310,12 +317,12 @@ explain which conclusions the original measurements support.
 
 ### The 100-Gaussian animations
 
-The lead [`100gaussians.gif`](100gaussians.gif) preserves the **0.19.1** Unified-v21 (`get_recipe("unified_v21")`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the stripes GIF shows the Forge-pinned `unified-v21` canonical rev-27 `img_stripes2` run on NVIDIA L4 (pending Wave-3 `unified-v22` promotion); the third animation retains the opt-in E22 preset identity.
+The lead [`100gaussians.gif`](100gaussians.gif) preserves the **0.19.1** Unified-v21 (`get_recipe("unified_v21")`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the stripes GIF preserves the archived **0.19.x** `unified-v21` canonical rev-27 `img_stripes2` run on NVIDIA L4 (retained until HF media upload refreshes `unified-v22`, whose promoted rev-28 `img_stripes2` PASS receipt is at [`d3dc1583ea20`](reports/forge/technique-receipts/d3dc1583ea204800a140b112d309d032.json)); the third animation retains the opt-in E22 preset identity.
 
 | Animation | Recipe | What it shows | Pass/fail metric | Result |
 | --- | --- | --- | --- | --- |
 | [`100gaussians.gif`](100gaussians.gif) | **Archived 0.19.1 default** (`get_recipe("unified_v21")`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 248.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.09% (5/5 terminal checks 96.68%–98.69%), Mode TV `0.04735`, Sliced W1 `0.05678`, core width ratio `1.002` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.11.0 `unified_v11` PASS and 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-0110-default-mogparticleprior-cohort)) |
-| [stripes GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) | **Forge-pinned `unified-v21`** (rev-27 canonical NVIDIA L4 run at `28e07bfc8`) | Fixed 600-update `img_stripes2` image task (live weights, clean enumerated sampling, `24` saved observations) | The task's declared Forge gate (`2/2` modes and `hq` ≥ 0.90 across 5 terminal checks) | **PASS**: 2/2 modes, `hq` 100%, `mean_rmse` `0.00414`, `21/24` passing checks, `623.5 J` to sustained pass ([receipt](reports/forge/technique-receipts/d62ed0d832854039870e6f9019ef67e1.json); archived 0.9.1 BISPF [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) & [readout](reports/forge/bispf-throughput/README.md)) |
+| [stripes GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) | **Archived 0.19.x `unified-v21`** (rev-27 canonical NVIDIA L4 run at `28e07bfc8`; promoted `unified-v22` rev-28 PASS at `864a82e1744b`) | Fixed 600-update `img_stripes2` image task (live weights, clean enumerated sampling, `24` saved observations) | The task's declared Forge gate (`2/2` modes and `hq` ≥ 0.90 across 5 terminal checks) | **PASS**: 2/2 modes, `hq` 100%, `mean_rmse` `0.00414`, `21/24` passing checks, `623.5 J` to sustained pass ([v21 receipt](reports/forge/technique-receipts/d62ed0d832854039870e6f9019ef67e1.json); [v22 receipt](reports/forge/technique-receipts/d3dc1583ea204800a140b112d309d032.json); archived 0.9.1 BISPF [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) & [readout](reports/forge/bispf-throughput/README.md)) |
 | [E22 GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif) | **Not the default.** Opt-in preset `get_recipe("e22", ...)` with an identity `nn.Linear(2, 2)` generator, a 20,000-row table, batch 2,048 and seed 1234 | Grid, rotated and staggered 100-Gaussian layouts, 7,000 updates each | Native gates: worst live precision over the last 5 checks ≥ 0.97 and worst centre error ≤ 0.20σ | **PASS** on all three layouts (precision .9822–.9851); the animation draws reach `hq` 98.3–98.6% ([E22 results](docs/e22.md#results), [animation](reports/e22-animation/README.md)). In the Forge suite, E22 is 0/115: its policy cohort is blocked or incompatible with the current task definitions. |
 
 ![0.19.1 default (unified_v21, MoGParticlePrior) on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (PASS: 100/100 modes, hq 98.1%)](100gaussians.gif)

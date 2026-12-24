@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 2 of 2 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-precision_gaussian_mxfp8)** · [Scalar Gaussian MXFP8 Quantized Training](../experiments/precision_gaussian_mxfp8.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-precision_gaussian_nvfp4)** · [Scalar Gaussian NVFP4 Quantized Training](../experiments/precision_gaussian_nvfp4.md)

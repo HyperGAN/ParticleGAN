@@ -126,13 +126,16 @@ flowchart TD
 ```
 
 !!! important "What the scores establish"
-    `get_recipe()` selects `unified_v22` as the research default (`73/86`
-    non-diagnostic / `74/87` total PASS, `+5` wins / `0` regressions vs
-    `unified-v21`, `-7.5%` energy on NVIDIA L4 rev-28 at `864a82e1744b`).
-    The published Forge [technique inventory](technique-inventory.md) stays
-    pinned to `unified-v21` until the follow-up promotion PR lands after
-    Wave-3 `aligned-laws-v5` completes. **Calibration remains blocked.** No
-    recipe has independent confirmation of superiority.
+    `get_recipe()` selects `unified_v22` as the research default and the
+    published Forge [technique inventory](technique-inventory.md) promotes
+    `unified-v22` (`864a82e1744b`, snapshot `69c58fe23b55`: `73/86`
+    non-diagnostic / `74/87` total PASS, `47/48` required, `108/113` view
+    requirements, `+5` wins / `0/101` regressions vs `unified-v21`, `-5.6%`
+    matched rev-28 energy `762.66 kJ` vs `808.01 kJ`, `-3.2%` rev-26 energy
+    `529.77 kJ` vs `547.01 kJ`, and `21/26` runnable `aligned-laws-v5` at
+    `181.53 kJ` [`-3.5%`] on NVIDIA L4; `default_adoption: false`).
+    **Calibration remains blocked.** No recipe has independent confirmation
+    of superiority.
 
     These runs use seed 0 and deterministic orthogonal initialization.
     Synthetic and discrete tasks test specific failures. Timing a DCGAN

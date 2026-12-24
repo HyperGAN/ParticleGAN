@@ -867,8 +867,8 @@
   },
   "policy_fingerprint": "724dd0f23b2c96797be9c03579f50e67d6f0afd37a8cf3610edbe0a428216cb4",
   "previous_selection": {
-    "path": "configs/forge/selections/history/family-current-ce8f144dbe6ea519dd0880aecc462de1e280ecb715d0360781753380424d48b3.json",
-    "sha256": "ce8f144dbe6ea519dd0880aecc462de1e280ecb715d0360781753380424d48b3"
+    "path": "configs/forge/selections/history/family-current-d87916908e20345095b9755b908573a6cf89c5542386bfdee0cf20fb884c4611.json",
+    "sha256": "d87916908e20345095b9755b908573a6cf89c5542386bfdee0cf20fb884c4611"
   },
   "schema_version": 1,
   "scope": "whole_candidate_family_current",
@@ -1077,22 +1077,22 @@
       "trainer_family": "rhbi"
     },
     {
-      "candidate_id": "unified-v21",
-      "candidate_revision": "4c9bd0d3eb929016494761fa1aaee2ccf16368aa0b76a5ce1ea5ce60c67c5cc5",
-      "cohort": "d2c27d9a599fbdb23409eac16b700a3de2be353e31a30de83f1c973533125633",
+      "candidate_id": "unified-v22",
+      "candidate_revision": "11dc437208ead4a539c672165bf7ea83184d6f7f8976e675bed823c988b623aa",
+      "cohort": "8c4f2e4c10c3cad4e27f8266c07abb637b9fc7ee7c5a586a0b9b54fcccf3e88f",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
       ],
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
-      "reason": "Matched NVIDIA L4 discriminator_stability rev-27 (69/78 PASS: 14/14 T1-req, 27/28 T2-req, 3/3 T3-req, +4 net wins over unified-v20, 0 regressions; 65/71 / 64/70 on rev-26 comparison policy at 548.84 kJ; 21/26 aligned-laws-v5, 0 diffs). Calibration remains BLOCKED (default_adoption: false).",
-      "recipe_sha256": "8120c67dfb181ebe8b0aa0f27da97ab4181113adc6330792c592ace7ee90d8d6",
+      "reason": "Promote unified-v22 as the selected unified configuration following ordinary clean-commit discriminator_stability rev-28 NVIDIA L4 measurement at 864a82e1744b (17/17 T1-req, 47/48 required, 73/86 counted full-suite / 74/87 total PASS, +5 net wins vs matched unified-v21, 0/101 regressions across all 9 published views, -7.5% DS energy 808.01->747.45 kJ, 21/26 runnable aligned-laws-v5 at -6.6% energy). Actual executed-policy qualification and rev-26 comparison-policy projection retain their separate source-bound proofs; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
+      "recipe_sha256": "b85943aba5406eb232ccd7e4480a1c3902d98a5de3170b0992f9abda35e81b50",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "9d2bdbde1716a4a35d60c391f06ab871e68f89dcb175a2b21566343d76a2b6da",
-      "scientific_row_sha256": "0e4eb29b1b2659a9f4defe151bc4f6301c0c9256bcee8959b90a01822ed213c6",
+      "scientific_row_sha256": "637b14c8cc03fa9b7e0413a7bba25dc5196bf6ab63f13f7b69ca89d67dd57f66",
       "selection_kind": "current_measurement",
-      "source_digest": "621e4b829026fcb92e41b8aa2b90bcf98a814eedc2bb75c4b9125653b2ab88a3",
-      "task_keys_sha256": "0f88fe3ebfa76af77a1a008fb9342b0e0ef6f1fc0053ca6fa6e6490700e8e11a",
+      "source_digest": "2cee87b201de3ad57a008476798d81baf3d89cb76f4390caf7e0fe052a1d1f74",
+      "task_keys_sha256": "29fd4f4dc3894e289ab0bdf73fda75dcaabe198af22aa791ce90e154d073ead6",
       "trainer_family": "unified"
     },
     {
