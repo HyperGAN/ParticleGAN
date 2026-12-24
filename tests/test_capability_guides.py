@@ -90,15 +90,48 @@ def test_guides_show_only_selected_direct_results_and_keep_context_separate(publ
                 assert f"[{status}](../families/{fid}.md#{cohort['anchor']}-experiment-{tid})" in group
 
 
-def test_critic_example_distinguishes_failed_controls_and_does_not_follow_a_new_recipe():
+def test_critic_example_distinguishes_failed_controls_and_does_not_follow_a_new_recipe(publication):
     text = (GUIDES / f"{CRITIC}.md").read_text()
     unified = text.split('<a name="family-unified"></a>')[1].split('<a name="family-', 1)[0]
     assert "1 of 3 passed" in unified
     assert re.findall(r"\[(PASS|FAIL)\]", unified) == ["PASS", "FAIL", "FAIL"]
-    assert "**small critic**" in unified and "**57.76** (limit 55)" in unified
-    assert "**0.610** (limit 0.55)" in unified and "three consecutive" in unified
-    assert "42.68 at the final check" in unified
+    receipts = ROOT / "reports/forge/technique-receipts"
+    cond_receipt = read_json(receipts / "714c06be0ae94f68a24fa9e4ebf3e928.json")
+    cond_task, = cond_receipt["task_results"]
+    cond_note = _result_note(
+        "cap_cond_finite_sample_memorization",
+        {
+            "attempt_id": cond_receipt["attempt_id"],
+            "status": cond_task["status"],
+            "metrics": {"metrics": cond_task["metrics"]},
+        },
+    )
+    assert "**small critic**" in cond_note and "**57.76** (limit 55)" in cond_note
+    assert "**0.610** (limit 0.55)" in cond_note and "three consecutive" in cond_note
+    small_receipt = read_json(receipts / "7ee2b0045b0b40729c20be71a55fc730.json")
+    small_task, = small_receipt["task_results"]
+    small_note = _result_note(
+        "cap_small_batch_critic_generalization",
+        {
+            "attempt_id": small_receipt["attempt_id"],
+            "status": small_task["status"],
+            "metrics": {"metrics": small_task["metrics"]},
+        },
+    )
+    assert "42.68 at the final check" in small_note
     assert _result_note("cap_cond_finite_sample_memorization", {"attempt_id": "new", "status": "FAIL"}) == ""
+    assert _result_note("cap_small_batch_critic_generalization", {"attempt_id": "new", "status": "FAIL"}) == ""
+    unified_cohort = next(
+        cohort for fam, cohort in _selected_cohorts(publication["family_progress"]) if fam["id"] == "unified"
+    )
+    if unified_cohort["tasks"]["cap_cond_finite_sample_memorization"]["attempt_id"] == cond_receipt["attempt_id"]:
+        assert cond_note in unified
+    else:
+        assert "**small critic**" not in unified and "**57.76** (limit 55)" not in unified
+    if unified_cohort["tasks"]["cap_small_batch_critic_generalization"]["attempt_id"] == small_receipt["attempt_id"]:
+        assert small_note in unified
+    else:
+        assert "42.68 at the final check" not in unified
     assert "Measurements retained" not in unified
     assert "Measurements retained" in text.split('<a name="family-axiom"></a>')[1].split('<a name="family-', 1)[0]
 
