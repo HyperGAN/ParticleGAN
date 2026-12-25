@@ -30,8 +30,8 @@ jobs:
       MPLBACKEND: Agg
       PYTHONUNBUFFERED: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -73,7 +73,7 @@ jobs:
           python -u -m benchmarks.toy_suite run --config configs/toy100/constraints_simple_regularization.json --output artifacts/toy-suite-ci 2>&1 | tee toy-suite-ci.log
       - name: Upload gate evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: common22-trained-gate
           path: |

@@ -28,7 +28,7 @@ jobs:
       MKL_NUM_THREADS: "1"
       REPORT_SCREENSHOTS: /tmp/forge-test-performance-browser
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # The projection consumes compact publications, never media/tensors.
@@ -45,7 +45,7 @@ jobs:
             !*.pth
             !*.gz
             !*.jsonl
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install software-test dependencies
@@ -59,19 +59,19 @@ jobs:
           python -m experiments.forge.test_performance
           python -m experiments.forge.test_performance --check
           git diff --exit-code -- reports/forge/test-performance.md
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Install pinned browser test runtime
         run: |
-          npm install --prefix "$RUNNER_TEMP/report-browser" playwright@1.62.1
+          npm install --prefix "$RUNNER_TEMP/report-browser" playwright@1.66.1
           "$RUNNER_TEMP/report-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Inspect the offline matrix in Chromium
         env:
           NODE_PATH: ${{ runner.temp }}/report-browser/node_modules
         run: node tests/browser/forge_test_performance.cjs
       - name: Save exact-head offline report and inspected renders
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-performance-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
