@@ -29,6 +29,12 @@
             lineColor: "#94a3b8",
             secondaryColor: "#1b2a44",
             tertiaryColor: "#132033",
+            // Node colours match Material's accent, which drew these diagrams before.
+            mainBkg: "#163145",
+            nodeBorder: "#00bad6",
+            nodeTextColor: "#f1f5f9",
+            textColor: "#f1f5f9",
+            edgeLabelBackground: "#182235",
             fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           }
         : {
@@ -39,6 +45,11 @@
             lineColor: "#475569",
             secondaryColor: "#e0f2fe",
             tertiaryColor: "#ffffff",
+            mainBkg: "#ddf2f8",
+            nodeBorder: "#00bad6",
+            nodeTextColor: "#0f172a",
+            textColor: "#0f172a",
+            edgeLabelBackground: "#f6f8fc",
             fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           },
       flowchart: {
