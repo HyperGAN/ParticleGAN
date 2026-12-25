@@ -1,7 +1,7 @@
 """Lint tracked Markdown files for GitHub GFM and MkDocs MathJax pitfalls.
 
 Checks every real rendering failure mode shared by GitHub Flavored Markdown
-(cmark-gfm + GitHub MathJax) and MkDocs Material (pymdownx.arithmatex + MathJax 3):
+(cmark-gfm + GitHub MathJax) and MkDocs Material (pymdownx.arithmatex + MathJax 4):
 
 - unsupported-delimiter: ``\\(...\\)`` or ``\\[...\\]`` outside code blocks.
 - disallowed-mathjax-macro: macros rejected by GitHub's restricted MathJax

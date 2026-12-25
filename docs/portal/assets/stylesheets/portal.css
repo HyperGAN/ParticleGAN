@@ -106,7 +106,7 @@
 }
 
 /* Mermaid diagrams */
-.md-typeset .mermaid {
+.md-typeset .pg-mermaid {
   background: var(--pg-surface-alt);
   border: 1px solid var(--pg-border);
   border-radius: 12px;
@@ -116,7 +116,7 @@
   overflow-x: auto;
 }
 
-.md-typeset .mermaid svg {
+.md-typeset .pg-mermaid svg {
   max-width: 100%;
   height: auto;
 }

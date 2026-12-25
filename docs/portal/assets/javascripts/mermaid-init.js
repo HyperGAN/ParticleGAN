@@ -1,4 +1,4 @@
-/* Theme-aware Mermaid v11 renderer for ParticleGAN Research Portal.
+/* Theme-aware Mermaid v13 renderer for ParticleGAN Research Portal.
  * Preserves raw diagram definitions so switching between Material light
  * ("default") and dark ("slate") palettes re-renders cleanly with high contrast.
  */
@@ -19,7 +19,7 @@
     return {
       startOnLoad: false,
       securityLevel: "loose",
-      theme: dark ? "dark" : "neutral",
+      theme: dark ? "classic-dark" : "neutral",
       themeVariables: dark
         ? {
             background: "#182235",
@@ -43,7 +43,6 @@
           },
       flowchart: {
         useMaxWidth: true,
-        htmlLabels: true,
         curve: "basis",
       },
     };
@@ -60,7 +59,7 @@
 
   async function renderAllMermaid() {
     if (typeof window.mermaid === "undefined") return;
-    const blocks = Array.from(document.querySelectorAll("pre.mermaid, div.mermaid"));
+    const blocks = Array.from(document.querySelectorAll("pre.pg-mermaid, div.pg-mermaid"));
     if (!blocks.length) return;
 
     window.mermaid.initialize(mermaidConfig());
@@ -70,7 +69,7 @@
       const source = extractSource(el);
       if (!source) continue;
       const target = document.createElement("div");
-      target.className = "mermaid";
+      target.className = "pg-mermaid";
       target.dataset.mermaidSource = source;
       try {
         const id = `pg-mermaid-${Date.now()}-${idx}`;
