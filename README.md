@@ -481,6 +481,16 @@ torch/torchvision build that matches your driver before installing the extras.
   [`fast_lander.py`](examples/fast_lander.py) (world model and controllers for Lunar Lander)
 - [Changelog](CHANGELOG.md) · [Releasing](docs/releasing.md)
 
+## Support
+
+For a bug, [open a community issue](https://github.com/HyperGAN/ParticleGAN/issues)
+with your ParticleGAN version, the recipe and a minimal example that reproduces
+the problem without private data.
+
+For paid help integrating a ParticleGAN recipe into your own PyTorch loop,
+[contact 255labs](https://255labs.xyz/consulting/ai/custom-ai-pipelines.html?project=particlegan#contact).
+Describe your current training loop and how you measure sample quality.
+
 ## Contributors
 
 - **Martyn Garcia** ([@martyn](https://github.com/martyn))
