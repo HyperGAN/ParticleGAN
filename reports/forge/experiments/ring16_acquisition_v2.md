@@ -117,7 +117,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | recomputed complete live curve and terminal suffix | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/ring16_acquisition_v2.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | recomputed complete live curve and terminal suffix | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/ring16_acquisition_v2.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | recomputed complete live curve and terminal suffix | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/ring16_acquisition_v2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring16_acquisition_v2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring16_acquisition_v2.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/ring16_acquisition_v2.gif) |
 | **E22** | `e22` | `BLOCKED` | ring16_acquisition_v2: clean/live scoring has no declared policy-control evidence and serv | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | — |
 
@@ -131,7 +131,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["ring16_acquisition_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring16_acquisition_v2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring16_acquisition_v2")'
 ```
 
 **Declaration & Source Files:**

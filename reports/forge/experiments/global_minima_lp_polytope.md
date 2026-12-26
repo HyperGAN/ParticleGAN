@@ -114,7 +114,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v21` | **PASS** | recomputed global_minima_lp_polytope gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_lp_polytope) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_lp_polytope.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed global_minima_lp_polytope gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_lp_polytope) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_lp_polytope.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed lp_vertex_rms_err <= 0.15 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/global_minima_lp_polytope.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | global_minima task global_minima_lp_polytope requires effective mog(sigma=0.1, standardize | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | — |
 | **Axiom** | `axiom-v6` | `INCOMPLETE` | independent evaluation interrupted or over budget | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | — |
@@ -138,7 +138,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["global_minima_lp_polytope"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "global_minima_lp_polytope")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "global_minima_lp_polytope")'
 ```
 
 **Declaration & Source Files:**

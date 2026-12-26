@@ -220,11 +220,11 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
 
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v21"
-    assert unified["tier1_pass"] == 31 and unified["tier1_total"] == 34
-    assert unified["total_pass"] == 105 and unified["total_required"] == 113
-    assert unified["full_suite_pass"] == 68 and unified["full_suite_total"] == 86
-    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 38
+    assert unified["candidate_id"] == "unified-v22"
+    assert unified["tier1_pass"] == 34 and unified["tier1_total"] == 34
+    assert unified["total_pass"] == 108 and unified["total_required"] == 113
+    assert unified["full_suite_pass"] == 73 and unified["full_suite_total"] == 86
+    assert unified["stretch_total_pass"] == 26 and unified["stretch_total"] == 38
     assert unified["stale"] is False
     assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None

@@ -109,7 +109,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed mean_center_err <= 0.12, min_cov_eig_ratio >= 0.6 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cgan_overlapping_classes.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed cgan_overlapping_classes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cgan_overlapping_classes) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cgan_overlapping_classes.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed cgan_overlapping_classes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cgan_overlapping_classes) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cgan_overlapping_classes.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed cgan_overlapping_classes gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cgan_overlapping_classes.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | cgan_overlap requires an effective MoGParticlePrior(sigma=0.025) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | — |
@@ -132,7 +132,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cgan_overlapping_classes"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cgan_overlapping_classes")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cgan_overlapping_classes")'
 ```
 
 **Declaration & Source Files:**

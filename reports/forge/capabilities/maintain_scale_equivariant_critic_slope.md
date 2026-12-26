@@ -18,11 +18,11 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 <a name="family-unified"></a>
 
-### Unified · No measured result
+### Unified · 1 of 1 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
-- **[UNKNOWN](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_transformer_margin_saturation)** · [3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation](../experiments/cap_3d_transformer_margin_saturation.md)
+- **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_transformer_margin_saturation)** · [3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation](../experiments/cap_3d_transformer_margin_saturation.md)
 
 <a name="family-axiom"></a>
 

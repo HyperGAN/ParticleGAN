@@ -55,6 +55,10 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 Recipes that gate off thermal/equilibrium settling whenever discrete conditioning tensors are non-None settle cleanly on the unconditional control (uc_late_step_jitter_rms <= 0.012) while continuing to chatter at full uncooled step scale on both low-cardinality and multi-token discrete-conditioned arms (lc/mt_late_mean_ptp > 0.05 or lc/mt_late_step_jitter_rms > 0.012).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): unified-v21 fails 9 thresholds across all three arms (mt_cov_err = 0.981, mt_late_mean_ptp = 0.130, lc_late_mean_ptp = 0.149); unified-v22 passes every single metric at the final step 1200 (final_min_margin = +0.077, uc_mean_err = 0.023, lc_mean_err = 0.044, mt_mean_err = 0.043, mt_cov_err = 0.134, mt_late_mean_ptp = 0.046, mt_late_step_jitter_rms = 0.0036) and at step 1050, missing only a transient mid-suffix excursion at step 1125 on the multi-token arm.
+
+- *Recommended research focus:* Eliminate the transient mid-suffix excursion on the multi-token discrete arm so all 3 terminal suffix checks pass with positive margin.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_3d_discrete_thermal_settling](assets/cap_3d_discrete_thermal_settling.svg)
@@ -114,6 +118,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v22` | **FAIL** | Missed mt_mean_err <= 0.1, mt_late_mean_ptp <= 0.05, mt_late_step_jitter_rms <= 0.012 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_thermal_settling) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
@@ -125,7 +130,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_3d_discrete_thermal_settling) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_3d_discrete_thermal_settling) | — |
 
 <a name="reproduce-this-experiment"></a>
@@ -138,7 +142,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_3d_discrete_thermal_settling"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_discrete_thermal_settling")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_3d_discrete_thermal_settling")'
 ```
 
 **Declaration & Source Files:**

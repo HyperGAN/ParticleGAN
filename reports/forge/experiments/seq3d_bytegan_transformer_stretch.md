@@ -63,6 +63,10 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 Failure in any of the five interacting 3D sequence-Transformer regimes breaks the compound gate: singleton-stratum paired regression kills conditional diversity (cond_z_diversity_ratio < 0.65, cond_sign_balance < 0.30); unscaled zero-norm critic slope saturates logits (margin_p95 > 6.0, logit_sat_frac > 0.15); sparse bipolar targets trigger background-mean critic collapse (critic_whitened_slope_med < 0.01, token_bit_acc < 0.88); disabled discrete settling leaves late_step_jitter_rms > 0.02; or probe-count cliffs push d_forwards_per_step > 8.5.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): unified-v21 saturates logits (margin_p95 = 9.65, logit_sat_frac = 0.5625, whitened slope = 20.97) and blows probe cost (19.82 D-forwards/step); unified-v22 cleanly resolves margin saturation (margin_p95 = 1.09, logit_sat_frac = 0.0, slope = 2.50) and cuts probe cost 2.5x to 7.97 D-forwards/step (<= 8.5), but remains below the compound discrete diversity, template cosine (0.714), bit accuracy (0.689), and late jitter (0.036) targets.
+
+- *Recommended research focus:* Close single-draw high-cardinality discrete diversity, bit accuracy, and late settling jointly inside the 512D RoPE Transformer host without regressing margin stability or probe economy.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for seq3d_bytegan_transformer_stretch](assets/seq3d_bytegan_transformer_stretch.svg)
@@ -120,6 +124,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v22` | **FAIL** | Missed cond_template_cos >= 0.88, cond_mode_hq >= 0.85, cond_z_diversity_ratio >= 0.65, cond_sign_balance >= 0.3, token_bit_acc >= 0.88, late_step_jitter_rms <= 0.02 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
@@ -131,7 +136,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-seq3d_bytegan_transformer_stretch) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-seq3d_bytegan_transformer_stretch) | — |
 
 <a name="reproduce-this-experiment"></a>
@@ -144,7 +148,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["seq3d_bytegan_transformer_stretch"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "seq3d_bytegan_transformer_stretch")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "seq3d_bytegan_transformer_stretch")'
 ```
 
 **Declaration & Source Files:**

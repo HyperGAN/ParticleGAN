@@ -117,7 +117,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | Missed modes == 4, mass_tv <= 0.12 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_beyond_horizon_init.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | Missed modes == 4, mass_tv <= 0.12 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_beyond_horizon_init.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | Missed modes == 4, mass_tv <= 0.12, hq >= 0.92 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_beyond_horizon_init.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/t3_iso_beyond_horizon_init.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/t3_iso_beyond_horizon_init.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed hq >= 0.92 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/t3_iso_beyond_horizon_init.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | — |
 | **E22** | `e22` | `BLOCKED` | t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | — |
@@ -130,6 +130,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.070` | 562 J (J-to-PASS) | core_component_covariance_error=0.5598, core_min_eigen_ratio=0.1705, critic_grad_med=4.494e-07, final_min_margin=0.06997 | [3cc11a58c3e84c3b9ddf342e239bb68e.json](../technique-receipts/3cc11a58c3e84c3b9ddf342e239bb68e.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.070` | 598 J (J-to-PASS) | core_component_covariance_error=0.5598, core_min_eigen_ratio=0.1705, critic_grad_med=4.494e-07, final_min_margin=0.06997 | [ae954aa18f6c47ebb450f1bfaf8aa8d0.json](../technique-receipts/ae954aa18f6c47ebb450f1bfaf8aa8d0.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.070` | 591 J (J-to-PASS) | core_component_covariance_error=0.5598, core_min_eigen_ratio=0.1705, critic_grad_med=4.494e-07, final_min_margin=0.06997 | [1b427bc551ac49b6aa6d06d3e61b40f4.json](../technique-receipts/1b427bc551ac49b6aa6d06d3e61b40f4.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.053` | 858 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [745b695597024b2c94017100704f5500.json](../technique-receipts/745b695597024b2c94017100704f5500.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.053` | 736 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [ea34b3407d9b4912985529a0ae68b319.json](../technique-receipts/ea34b3407d9b4912985529a0ae68b319.json) |
 
@@ -143,7 +144,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["t3_iso_beyond_horizon_init"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "t3_iso_beyond_horizon_init")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "t3_iso_beyond_horizon_init")'
 ```
 
 **Declaration & Source Files:**

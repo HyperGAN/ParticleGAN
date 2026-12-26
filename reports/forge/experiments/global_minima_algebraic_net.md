@@ -113,7 +113,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed algebraic_rms_err <= 0.06, algebraic_p99_err <= 0.18, input_cov_err <= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/global_minima_algebraic_net.gif) |
-| **Unified** | `unified-v21` | **FAIL** | Missed algebraic_p99_err <= 0.18 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_algebraic_net.gif) |
+| **Unified** | `unified-v22` | **FAIL** | Missed algebraic_p99_err <= 0.18 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_algebraic_net.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed algebraic_p99_err <= 0.18 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/global_minima_algebraic_net.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | global_minima task global_minima_algebraic_net requires effective mog(sigma=0.25, standard | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | — |
@@ -136,7 +136,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["global_minima_algebraic_net"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "global_minima_algebraic_net")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "global_minima_algebraic_net")'
 ```
 
 **Declaration & Source Files:**

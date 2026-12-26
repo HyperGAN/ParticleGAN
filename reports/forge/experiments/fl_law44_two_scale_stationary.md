@@ -112,7 +112,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law44_two_scale_stationary.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law44_two_scale_stationary) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law44_two_scale_stationary.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law44_two_scale_stationary) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law44_two_scale_stationary.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed low_hq >= 0.85, high_modes == 4, high_hq >= 0.85, high_sw1 <= 0.25 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law44_two_scale_stationary.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law44_two_scale_stationary requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | — |
@@ -131,6 +131,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.158` | 1.60 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.006499, final_min_margin=0.1598, finite_fraction=1, high_hq=0.9858 | [75fdd0733b7e4de79baa4f775481350b.json](../technique-receipts/75fdd0733b7e4de79baa4f775481350b.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.156` | 1.27 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.002313, final_min_margin=0.1558, finite_fraction=1, high_hq=0.9824 | [61416d1cd57b495baa42026f90ba9b67.json](../technique-receipts/61416d1cd57b495baa42026f90ba9b67.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.154` | 2.10 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.003339, final_min_margin=0.1656, finite_fraction=1, high_hq=1 | [c2e9799b979442f192933974e927d5f8.json](../technique-receipts/c2e9799b979442f192933974e927d5f8.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.154` | 1.86 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.02479, final_min_margin=0.1656, finite_fraction=1, high_hq=0.998 | [311b249c209d45bd82bf9bc5a223dde5.json](../technique-receipts/311b249c209d45bd82bf9bc5a223dde5.json) |
@@ -152,7 +153,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law44_two_scale_stationary"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law44_two_scale_stationary")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law44_two_scale_stationary")'
 ```
 
 **Declaration & Source Files:**

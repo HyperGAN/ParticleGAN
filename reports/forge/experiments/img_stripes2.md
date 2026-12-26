@@ -116,7 +116,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed complete live curve and terminal suffix | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/img_stripes2.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed complete live curve and terminal suffix | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/img_stripes2.gif) |
 | **RHBI** | `rhbi-v12` | **PASS** | recomputed complete live curve and terminal suffix | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/img_stripes2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/img_stripes2.gif) |
 | **E22** | `e22` | `BLOCKED` | img_stripes2: clean/live scoring has no declared policy-control evidence and served-sampli | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | — |
 
@@ -137,6 +137,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 883 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.002779, modes=2 | [4784d8f7a66e418ea672dcd13229872d.json](../technique-receipts/4784d8f7a66e418ea672dcd13229872d.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 558 J (J-to-PASS) | distribution_tv=0.0625, hq=1, mean_rmse=0.00417, modes=2 | [0bf1e7d6e2884623852af9fa3244c7f3.json](../technique-receipts/0bf1e7d6e2884623852af9fa3244c7f3.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 623 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.00414, modes=2 | [d62ed0d832854039870e6f9019ef67e1.json](../technique-receipts/d62ed0d832854039870e6f9019ef67e1.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 544 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.004187, modes=2 | [d3dc1583ea204800a140b112d309d032.json](../technique-receipts/d3dc1583ea204800a140b112d309d032.json) |
 
 <a name="reproduce-this-experiment"></a>
 
@@ -148,7 +149,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["img_stripes2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "img_stripes2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "img_stripes2")'
 ```
 
 **Declaration & Source Files:**

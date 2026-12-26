@@ -720,7 +720,7 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     axiom_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "axiom")
     unified_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "unified")
     assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
-    assert unified_fam["candidate_id"] == "unified-v21"
+    assert unified_fam["candidate_id"] == "unified-v22"
     assert unified_fam["r256_joules_per_step"] is None
 
     catalog = _live_experiment_catalog

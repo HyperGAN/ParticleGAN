@@ -105,7 +105,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed every extension observation without selecting another window | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/ring_extension_v2.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed every extension observation without selecting another window | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring_extension_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring_extension_v2.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed every extension observation without selecting another window | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-ring_extension_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/ring_extension_v2.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | first qualifying window failed acquisition or uninterrupted hold | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/ring_extension_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | — |
@@ -131,6 +131,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 3.52 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [d436311647ea4085a917004f349453d4.json](../technique-receipts/d436311647ea4085a917004f349453d4.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 2.81 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [2002dd0ffab048ffbdf491e87d3e9e11.json](../technique-receipts/2002dd0ffab048ffbdf491e87d3e9e11.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 2.98 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [64287be2f7f946879bcb55dc521e89c3.json](../technique-receipts/64287be2f7f946879bcb55dc521e89c3.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 2.76 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [3b91228c910d4f1da6354ebfcdea7d78.json](../technique-receipts/3b91228c910d4f1da6354ebfcdea7d78.json) |
 | `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 7.47 kJ | confirmation_checks=200, hold_budget=1200, hold_checks=0, longest_settling_streak=27 | [0ecdef620680461f932641a7cc55a3b8.json](../technique-receipts/0ecdef620680461f932641a7cc55a3b8.json) |
 
 <a name="reproduce-this-experiment"></a>
@@ -143,7 +144,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["ring_extension_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring_extension_v2")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "ring_extension_v2")'
 ```
 
 **Declaration & Source Files:**

@@ -129,7 +129,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-model_misgan_four_mode_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/model_misgan_four_mode_v2.gif) |
+| **Unified** | `unified-v22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-model_misgan_four_mode_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/model_misgan_four_mode_v2.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -144,6 +144,7 @@ flowchart LR
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **FAIL** | — | 10.81 kJ | ambiguous_hq=0.9465, ambiguous_mass_tv=0.2151, ambiguous_query_coverage=1, ambiguous_std_ratio=0.872 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 10.34 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [bb575cdbbbff4f1bb1e936198e443f51.json](../technique-receipts/bb575cdbbbff4f1bb1e936198e443f51.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | — | 8.58 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [2ba8e765045b41e288c4e481f71a8294.json](../technique-receipts/2ba8e765045b41e288c4e481f71a8294.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **FAIL** | — | 9.03 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [a1d94172cf4d448a9ac209532b669229.json](../technique-receipts/a1d94172cf4d448a9ac209532b669229.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -155,6 +156,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 11.98 kJ | ambiguous_hq=0.9229, ambiguous_mass_tv=0.08398, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9529 | [39f3f672b9114c8fadcec08cc465687d.json](../technique-receipts/39f3f672b9114c8fadcec08cc465687d.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 10.34 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [bb575cdbbbff4f1bb1e936198e443f51.json](../technique-receipts/bb575cdbbbff4f1bb1e936198e443f51.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | — | 8.58 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [2ba8e765045b41e288c4e481f71a8294.json](../technique-receipts/2ba8e765045b41e288c4e481f71a8294.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **FAIL** | — | 9.03 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [a1d94172cf4d448a9ac209532b669229.json](../technique-receipts/a1d94172cf4d448a9ac209532b669229.json) |
 
 <a name="reproduce-this-experiment"></a>
 
@@ -166,7 +168,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["model_misgan_four_mode_v2"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view aligned-laws-v5 --all-tiers | jq '.tasks[] | select(.task == "model_misgan_four_mode_v2")'
+python -m experiments.forge plan unified-v22 --view aligned-laws-v5 --all-tiers | jq '.tasks[] | select(.task == "model_misgan_four_mode_v2")'
 ```
 
 **Declaration & Source Files:**

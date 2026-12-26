@@ -251,7 +251,7 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
         instructions = instructions.split("## Annotation Provenance", 1)[0]
         if tid == "cap_cond_finite_sample_memorization":
             assert "## Inspect the task and plan" in md_text
-            assert "plan unified-v21 --view discriminator_stability" in instructions
+            assert "plan unified-v22 --view discriminator_stability" in instructions
             assert "without training" in instructions
             table = md_text.split("| Family | Selected Candidate |", 1)[1]
             assert table.index("**FAIL**") < table.index("`NOT MEASURED`")

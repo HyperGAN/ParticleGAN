@@ -114,7 +114,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | — |
-| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law1_chart_smooth_and_atomic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law1_chart_smooth_and_atomic.gif) |
+| **Unified** | `unified-v22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law1_chart_smooth_and_atomic) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law1_chart_smooth_and_atomic.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -128,6 +128,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.014` | 2.84 kJ (J-to-PASS) | endpoint_hq=1, final_min_margin=0.06383, finite_fraction=1, interp_arc_bins=30 | [297fd98c4186403087a2638751a49638.json](../technique-receipts/297fd98c4186403087a2638751a49638.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | `-0.134` | 7.71 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [08b495edb61b455b92ef7a8cf8480b25.json](../technique-receipts/08b495edb61b455b92ef7a8cf8480b25.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | `-0.134` | 7.08 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [2d039843c04d41b481cb7986b7a9a2a4.json](../technique-receipts/2d039843c04d41b481cb7986b7a9a2a4.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **FAIL** | `-0.134` | 7.27 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [4bfe62e6f5dc48ae92c6df610eb71e9c.json](../technique-receipts/4bfe62e6f5dc48ae92c6df610eb71e9c.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.268` | 9.12 kJ | endpoint_hq=1, final_min_margin=-0.09488, finite_fraction=1, interp_arc_bins=30 | [29d2654ee135447cbc088a03c5614242.json](../technique-receipts/29d2654ee135447cbc088a03c5614242.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -143,6 +144,7 @@ flowchart LR
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.106` | 5.18 kJ | endpoint_hq=1, final_min_margin=0.002291, finite_fraction=1, interp_arc_bins=30 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | `-0.134` | 7.71 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [08b495edb61b455b92ef7a8cf8480b25.json](../technique-receipts/08b495edb61b455b92ef7a8cf8480b25.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | `-0.134` | 7.08 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [2d039843c04d41b481cb7986b7a9a2a4.json](../technique-receipts/2d039843c04d41b481cb7986b7a9a2a4.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **FAIL** | `-0.134` | 7.27 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [4bfe62e6f5dc48ae92c6df610eb71e9c.json](../technique-receipts/4bfe62e6f5dc48ae92c6df610eb71e9c.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.268` | 9.12 kJ | endpoint_hq=1, final_min_margin=-0.09488, finite_fraction=1, interp_arc_bins=30 | [29d2654ee135447cbc088a03c5614242.json](../technique-receipts/29d2654ee135447cbc088a03c5614242.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-0.367` | 15.94 kJ | endpoint_hq=1, final_min_margin=-0.3671, finite_fraction=1, interp_arc_bins=30 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.564` | 6.17 kJ | endpoint_hq=1, final_min_margin=-0.2266, finite_fraction=1, interp_arc_bins=28 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
@@ -156,6 +158,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.014` | 2.84 kJ (J-to-PASS) | endpoint_hq=1, final_min_margin=0.06383, finite_fraction=1, interp_arc_bins=30 | [297fd98c4186403087a2638751a49638.json](../technique-receipts/297fd98c4186403087a2638751a49638.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | `-0.134` | 7.71 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [08b495edb61b455b92ef7a8cf8480b25.json](../technique-receipts/08b495edb61b455b92ef7a8cf8480b25.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | `-0.134` | 7.08 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [2d039843c04d41b481cb7986b7a9a2a4.json](../technique-receipts/2d039843c04d41b481cb7986b7a9a2a4.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **FAIL** | `-0.134` | 7.27 kJ | endpoint_hq=1, final_min_margin=-0.1338, finite_fraction=1, interp_arc_bins=30 | [4bfe62e6f5dc48ae92c6df610eb71e9c.json](../technique-receipts/4bfe62e6f5dc48ae92c6df610eb71e9c.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.268` | 9.12 kJ | endpoint_hq=1, final_min_margin=-0.09488, finite_fraction=1, interp_arc_bins=30 | [29d2654ee135447cbc088a03c5614242.json](../technique-receipts/29d2654ee135447cbc088a03c5614242.json) |
 
 <a name="reproduce-this-experiment"></a>
@@ -168,7 +171,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law1_chart_smooth_and_atomic"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view aligned-laws-v3 --all-tiers | jq '.tasks[] | select(.task == "fl_law1_chart_smooth_and_atomic")'
+python -m experiments.forge plan unified-v22 --view aligned-laws-v3 --all-tiers | jq '.tasks[] | select(.task == "fl_law1_chart_smooth_and_atomic")'
 ```
 
 **Declaration & Source Files:**

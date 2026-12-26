@@ -107,7 +107,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | recomputed complete live curve and terminal suffix | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/img_bars4.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-img_bars4) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/img_bars4.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-img_bars4) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/img_bars4.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/img_bars4.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/recipe-prior-refactor/publication/media/bcap-pure-ordinary-img_bars4.gif) |
@@ -137,6 +137,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 879 J (J-to-PASS) | distribution_tv=0, hq=1, mean_rmse=0.003972, modes=4 | [665b96caf7554796a8dba6615c7231f6.json](../technique-receipts/665b96caf7554796a8dba6615c7231f6.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 667 J (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.00658, modes=4 | [cf6693f0dcfc4e7c9a9250df1f5b8a70.json](../technique-receipts/cf6693f0dcfc4e7c9a9250df1f5b8a70.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | — | 675 J (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.008218, modes=4 | [7ded47ff0adb42d2b58b239a06dbed41.json](../technique-receipts/7ded47ff0adb42d2b58b239a06dbed41.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | — | 672 J (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.004549, modes=4 | [f9c31152b751491bb50eefda365a3aa3.json](../technique-receipts/f9c31152b751491bb50eefda365a3aa3.json) |
 | `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **PASS** | — | 311 J (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.003286, modes=4 | [8b32553c819b41f9a2a70d7e1c28aac2.json](../technique-receipts/8b32553c819b41f9a2a70d7e1c28aac2.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | — | 2.34 kJ | distribution_tv=0, hq=0.9375, mean_rmse=0.04377, modes=4 | [de52ff405c1d4d7b87885e009cbfe058.json](../technique-receipts/de52ff405c1d4d7b87885e009cbfe058.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 1.04 kJ | distribution_tv=0.4688, hq=0.875, mean_rmse=0.06801, modes=2 | [1d8bb9de782d4665a7277804f56f3d90.json](../technique-receipts/1d8bb9de782d4665a7277804f56f3d90.json) |
@@ -151,7 +152,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["img_bars4"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "img_bars4")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "img_bars4")'
 ```
 
 **Declaration & Source Files:**

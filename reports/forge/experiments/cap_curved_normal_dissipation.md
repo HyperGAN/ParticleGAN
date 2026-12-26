@@ -123,7 +123,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | Missed normal_harmonic_ptp <= 0.14 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/cap_curved_normal_dissipation.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/cap_curved_normal_dissipation.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | Missed normal_harmonic_ptp <= 0.14 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/cap_curved_normal_dissipation.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_curved_normal_dissipation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_curved_normal_dissipation.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_curved_normal_dissipation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_curved_normal_dissipation.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | capability_probe task cap_curved_normal_dissipation requires effective mog(sigma=0.05, sta | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | — |
 | **E22** | `e22` | `BLOCKED` | cap_curved_normal_dissipation: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | — |
 | **WFR-Core** | `wfr-core` | `INCOMPLETE` | aux_trainer 'eq_normal' discriminator optimizer updates do not complete the declared task | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | — |
@@ -138,7 +138,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_curved_normal_dissipation"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_curved_normal_dissipation")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_curved_normal_dissipation")'
 ```
 
 **Declaration & Source Files:**

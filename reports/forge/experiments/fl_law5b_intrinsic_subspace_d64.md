@@ -106,7 +106,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5b_intrinsic_subspace_d64.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law5b_intrinsic_subspace_d64) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law5b_intrinsic_subspace_d64.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law5b_intrinsic_subspace_d64) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law5b_intrinsic_subspace_d64.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law5b_intrinsic_subspace_d64.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5b_intrinsic_subspace_d64 requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5b_intrinsic_subspace_d64.gif) |
@@ -134,6 +134,7 @@ flowchart LR
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.066` | 1.08 kJ (J-to-PASS) | final_min_margin=0.134, finite_fraction=1, intrinsic_hq=0.9639, intrinsic_sw1=0.07464 | [7d092fd24df44516b76fe6823c340d87.json](../technique-receipts/7d092fd24df44516b76fe6823c340d87.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.026` | 1.41 kJ (J-to-PASS) | final_min_margin=0.1121, finite_fraction=1, intrinsic_hq=0.9453, intrinsic_sw1=0.0837 | [d35bfcbb631a461ba035be7655019bf5.json](../technique-receipts/d35bfcbb631a461ba035be7655019bf5.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.026` | 1.48 kJ (J-to-PASS) | final_min_margin=0.1121, finite_fraction=1, intrinsic_hq=0.9453, intrinsic_sw1=0.0837 | [3d61526df63641978a70d67cf5b9eb35.json](../technique-receipts/3d61526df63641978a70d67cf5b9eb35.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.026` | 1.28 kJ (J-to-PASS) | final_min_margin=0.1121, finite_fraction=1, intrinsic_hq=0.9453, intrinsic_sw1=0.0837 | [17a1b90b40a94cd5aca79fe9624d2c54.json](../technique-receipts/17a1b90b40a94cd5aca79fe9624d2c54.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 1.45 kJ (J-to-PASS) | finite_fraction=1, intrinsic_hq=0.9282, intrinsic_sw1=0.1441, mass_tv=0.04932 | [1c2926e53e194eae87289ad8e422948c.json](../technique-receipts/1c2926e53e194eae87289ad8e422948c.json) |
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **PASS** | — | 462 J (J-to-PASS) | finite_fraction=1, intrinsic_hq=1, intrinsic_sw1=0.08031, mass_tv=0.04541 | [f458f9fc20cd4b5ea50689d066110d3b.json](../technique-receipts/f458f9fc20cd4b5ea50689d066110d3b.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | `901ea8f3` | **FAIL** | — | 1.63 kJ | finite_fraction=1, intrinsic_hq=0.4814, intrinsic_sw1=0.3203, mass_tv=0.0708 | [a748bcba862b419199dd744aa4740571.json](../technique-receipts/a748bcba862b419199dd744aa4740571.json) |
@@ -154,7 +155,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law5b_intrinsic_subspace_d64"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5b_intrinsic_subspace_d64")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5b_intrinsic_subspace_d64")'
 ```
 
 **Declaration & Source Files:**

@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 2 of 2 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-bytegan_bigan_dictionary)** · [ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary](../experiments/bytegan_bigan_dictionary.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-bytegan_hypercube8)** · [ByteGAN: 256-Mode 8D Binary Hypercube Codebook](../experiments/bytegan_hypercube8.md)

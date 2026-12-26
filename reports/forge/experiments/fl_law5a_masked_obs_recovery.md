@@ -106,7 +106,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed hq >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5a_masked_obs_recovery.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law5a_masked_obs_recovery.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law5a_masked_obs_recovery.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed hq >= 0.85 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law5a_masked_obs_recovery.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5a_masked_obs_recovery.gif) |
@@ -127,6 +127,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.117` | 837 J (J-to-PASS) | final_min_margin=0.1615, finite_fraction=1, hq=0.9873, mass_tv=0.03613 | [b99382a1b200418b9a078635fcb5f0b3.json](../technique-receipts/b99382a1b200418b9a078635fcb5f0b3.json) |
 | `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.117` | 869 J (J-to-PASS) | final_min_margin=0.1615, finite_fraction=1, hq=0.9873, mass_tv=0.03613 | [89dc8ab26c2145f1aaf519864b80425f.json](../technique-receipts/89dc8ab26c2145f1aaf519864b80425f.json) |
+| `unified-v22` | `unified` | NVIDIA L4 | `11dc4372` | **PASS** | `+0.117` | 896 J (J-to-PASS) | final_min_margin=0.1615, finite_fraction=1, hq=0.9873, mass_tv=0.03613 | [305125d6b3c34ce8b425490978f2205e.json](../technique-receipts/305125d6b3c34ce8b425490978f2205e.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.078` | 981 J (J-to-PASS) | final_min_margin=0.1546, finite_fraction=1, hq=0.9814, mass_tv=0.03174 | [ccb34d1a60434b4da56d347fdeb2947d.json](../technique-receipts/ccb34d1a60434b4da56d347fdeb2947d.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.058` | 940 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [146b60741b7b4f928dc075ed147b1928.json](../technique-receipts/146b60741b7b4f928dc075ed147b1928.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.058` | 818 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [398183c2fb714ca5b3d2f2871440a5cf.json](../technique-receipts/398183c2fb714ca5b3d2f2871440a5cf.json) |
@@ -154,7 +155,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law5a_masked_obs_recovery"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5a_masked_obs_recovery")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5a_masked_obs_recovery")'
 ```
 
 **Declaration & Source Files:**

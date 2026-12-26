@@ -20,7 +20,7 @@ The [matrix](../technique-inventory.md#capability-matrix) counts whole tests. Se
 
 ### Unified · 2 of 2 passed
 
-[`unified-v21` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
+[`unified-v22` · NVIDIA L4](../families/unified.md#cohort-cuda-9d2bdbde1716)
 
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_curved_normal_dissipation)** · [Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R)](../experiments/cap_curved_normal_dissipation.md)
 - **[PASS](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law2_deriv_smooth_vit)** · [Aligned Law 2.3 Probe: Smooth SiLU ResNet+GN+ViT Critic Mixed-AD Faithfulness](../experiments/fl_law2_deriv_smooth_vit.md)

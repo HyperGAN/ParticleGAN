@@ -120,7 +120,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/cap_pure_adversarial_rotation.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/cap_pure_adversarial_rotation.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | Missed live_mean_err <= 0.15, rot_tail_ptp <= 0.15 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/cap_pure_adversarial_rotation.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_pure_adversarial_rotation.gif) |
+| **Unified** | `unified-v22` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_pure_adversarial_rotation.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed rot_radius_ratio <= 0.45, rot_tail_ptp <= 0.15, rot_final_theta_err <= 0.35 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_pure_adversarial_rotation.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | capability_probe task cap_pure_adversarial_rotation requires effective mog(sigma=0.05, sta | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | — |
 | **E22** | `e22` | `BLOCKED` | cap_pure_adversarial_rotation: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | — |
@@ -135,7 +135,7 @@ These commands inspect the current checkout without training. For the recorded r
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["cap_pure_adversarial_rotation"]'
 # Inspect the selected Unified recipe's plan in this view
-python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_pure_adversarial_rotation")'
+python -m experiments.forge plan unified-v22 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_pure_adversarial_rotation")'
 ```
 
 **Declaration & Source Files:**
