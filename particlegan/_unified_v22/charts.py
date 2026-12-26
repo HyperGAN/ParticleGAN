@@ -11,9 +11,8 @@ from __future__ import annotations
 
 import math
 import struct
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -24,19 +23,24 @@ _PHI2 = 0.7548776662466927
 # Exact power-of-2 count floor (> 1e-8) for unhit charts so pinning (sum = c * floor, sq_dev = var * floor)
 # preserves centroids & variances with 0-ULP IEEE-754 mantissa drift across arbitrary unhit horizons.
 _CHART_COUNT_FLOOR: float = 2.0**-26
-_WEYL_CPU_CACHE: Dict[int, torch.Tensor] = {}
-_WEYL_NP_CACHE: Dict[int, np.ndarray] = {}
+_WEYL_DEV_CACHE: Dict[Tuple[int, torch.device], torch.Tensor] = {}
+_TRITON_GREEDY_KERNELS: Optional[Tuple[Any, Any]] = None
+_TRITON_GREEDY_CHECKED: bool = False
 
 
-def _cached_weyl_np(n: int) -> np.ndarray:
-    """Cached deterministic 1D CPU FP32 Weyl tie-breaker NumPy vector."""
-    key = int(n)
-    cached = _WEYL_NP_CACHE.get(key)
+def _cached_weyl(n: int, device: torch.device) -> torch.Tensor:
+    """Cached deterministic 1D FP32 Weyl tie-breaker vector on ``device`` (zero D2H/H2D)."""
+    key = (int(n), device)
+    cached = _WEYL_DEV_CACHE.get(key)
     if cached is None:
-        if len(_WEYL_NP_CACHE) >= 64:
-            _WEYL_NP_CACHE.clear()
-        cached = np.remainder((np.arange(key, dtype=np.float32) + np.float32(0.5)) * np.float32(_PHI1), np.float32(1.0)).astype(np.float32)
-        _WEYL_NP_CACHE[key] = cached
+        if len(_WEYL_DEV_CACHE) >= 64:
+            _WEYL_DEV_CACHE.clear()
+        with torch.inference_mode(False), torch.no_grad():
+            cached = torch.remainder(
+                (torch.arange(int(n), dtype=torch.float32, device=device) + 0.5) * _PHI1,
+                1.0,
+            )
+        _WEYL_DEV_CACHE[key] = cached
     return cached
 
 
@@ -48,14 +52,7 @@ def _one_hot_f32(idx: torch.Tensor, num_classes: int) -> torch.Tensor:
 
 def _cached_weyl_cpu(n: int) -> torch.Tensor:
     """Cached deterministic 1D CPU Weyl tie-breaker vector (avoids per-call arange/mul/remainder)."""
-    key = int(n)
-    cached = _WEYL_CPU_CACHE.get(key)
-    if cached is None:
-        if len(_WEYL_CPU_CACHE) >= 64:
-            _WEYL_CPU_CACHE.clear()
-        cached = torch.remainder((torch.arange(key, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
-        _WEYL_CPU_CACHE[key] = cached
-    return cached
+    return _cached_weyl(n, torch.device("cpu"))
 
 
 def _quantile_1d_sorted(s: torch.Tensor, q: float) -> torch.Tensor:
@@ -589,6 +586,164 @@ def compute_chart_valley_gate(
     return float((u_val * u_val * (3.0 - 2.0 * u_val)).item())
 
 
+def _get_triton_greedy_kernels() -> Optional[Tuple[Any, Any]]:
+    """Lazily import Triton and construct single-launch CUDA greedy-quota kernels."""
+    global _TRITON_GREEDY_KERNELS, _TRITON_GREEDY_CHECKED
+    if _TRITON_GREEDY_CHECKED:
+        return _TRITON_GREEDY_KERNELS
+    _TRITON_GREEDY_CHECKED = True
+    try:
+        import triton
+        import triton.language as tl
+    except Exception:
+        _TRITON_GREEDY_KERNELS = None
+        return None
+
+    @triton.jit
+    def _greedy_quota_assign_kernel(
+        s_ptr,
+        q_ptr,
+        win_ptr,
+        b_f,
+        m,
+        stride_sr,
+        BLOCK_M: tl.constexpr,
+    ):
+        offs_m = tl.arange(0, BLOCK_M)
+        mask_m = offs_m < m
+        q = tl.load(q_ptr + offs_m, mask=mask_m, other=0)
+        neg_inf = float("-inf")
+        stride_i64 = tl.cast(stride_sr, tl.int64)
+        for t in range(0, b_f):
+            avail = mask_m & (q > 0)
+            vals = tl.load(s_ptr + tl.cast(t, tl.int64) * stride_i64 + offs_m, mask=avail, other=neg_inf)
+            best_m = tl.argmax(vals, axis=0, tie_break_left=True)
+            tl.store(win_ptr + t, best_m)
+            q = tl.where(offs_m == best_m, q - 1, q)
+
+    @triton.jit
+    def _greedy_quota_assign_tiled_kernel(
+        s_ptr,
+        q_ptr,
+        win_ptr,
+        b_f,
+        m,
+        stride_sr,
+        BLOCK_M: tl.constexpr,
+    ):
+        offs_tile = tl.arange(0, BLOCK_M)
+        neg_inf = float("-inf")
+        stride_i64 = tl.cast(stride_sr, tl.int64)
+        for t in range(0, b_f):
+            row_base = s_ptr + tl.cast(t, tl.int64) * stride_i64
+            best_val = neg_inf
+            best_idx = tl.cast(0, tl.int32)
+            for m_start in range(0, m, BLOCK_M):
+                offs = m_start + offs_tile
+                mask = offs < m
+                q_val = tl.load(q_ptr + offs, mask=mask, other=0)
+                avail = mask & (q_val > 0)
+                vals = tl.load(row_base + offs, mask=avail, other=neg_inf)
+                tile_idx = tl.argmax(vals, axis=0, tie_break_left=True)
+                tile_val = tl.max(vals, axis=0)
+                better = tile_val > best_val
+                best_idx = tl.where(better, m_start + tile_idx, best_idx)
+                best_val = tl.where(better, tile_val, best_val)
+            tl.store(win_ptr + t, best_idx)
+            old_q = tl.load(q_ptr + best_idx)
+            tl.store(q_ptr + best_idx, old_q - 1)
+            tl.debug_barrier()
+
+    _TRITON_GREEDY_KERNELS = (_greedy_quota_assign_kernel, _greedy_quota_assign_tiled_kernel)
+    return _TRITON_GREEDY_KERNELS
+
+
+def _greedy_quota_assign_triton(s_active: torch.Tensor, q_active: torch.Tensor) -> Optional[torch.Tensor]:
+    """Single-launch GPU-native greedy quota assignment (zero D2H, zero Python loops)."""
+    kernels = _get_triton_greedy_kernels()
+    if kernels is None:
+        return None
+    k_reg, k_tiled = kernels
+    b_f, m = int(s_active.shape[0]), int(s_active.shape[1])
+    dev = s_active.device
+    s_contig = s_active.contiguous()
+    q_i32 = q_active.to(dtype=torch.int32).contiguous()
+    win_ord_m = torch.empty((b_f,), device=dev, dtype=torch.int32)
+    with torch.cuda.device(dev):
+        if m <= 4096:
+            block_m = max(64, 1 << (m - 1).bit_length())
+            k_reg[(1,)](
+                s_contig,
+                q_i32,
+                win_ord_m,
+                b_f,
+                m,
+                s_contig.stride(0),
+                BLOCK_M=block_m,
+                enable_fp_fusion=False,
+            )
+        else:
+            q_work = q_i32.clone()
+            k_tiled[(1,)](
+                s_contig,
+                q_work,
+                win_ord_m,
+                b_f,
+                m,
+                s_contig.stride(0),
+                BLOCK_M=2048,
+                enable_fp_fusion=False,
+            )
+    return win_ord_m.to(dtype=torch.long)
+
+
+def _greedy_quota_assign_device_torch(s_active: torch.Tensor, q_active: torch.Tensor) -> torch.Tensor:
+    """Zero-D2H deterministic pure-PyTorch fallback for accelerators without Triton."""
+    b_f, m = int(s_active.shape[0]), int(s_active.shape[1])
+    dev = s_active.device
+    q_rem = q_active.to(dtype=torch.int32).clone()
+    win_ord = torch.empty((b_f,), device=dev, dtype=torch.long)
+    neg_inf = s_active.new_full((), float("-inf"))
+    arange_m = torch.arange(m, device=dev, dtype=torch.long)
+    for t in range(b_f):
+        avail = torch.where(q_rem > 0, s_active[t], neg_inf)
+        best_m = avail.argmax()
+        win_ord[t] = best_m
+        q_rem = q_rem - (arange_m == best_m).to(dtype=torch.int32)
+    return win_ord
+
+
+def _greedy_quota_assign_cpu(s_active: torch.Tensor, q_active: torch.Tensor) -> torch.Tensor:
+    """Fast L1-resident pure-PyTorch CPU greedy assignment (zero [B, M] workspace, exact parity)."""
+    b_f = int(s_active.shape[0])
+    q_list = q_active.tolist()
+    win_list = [0] * b_f
+    neg_inf = s_active.new_full((), float("-inf"))
+    avail = q_active > 0
+    for t in range(b_f):
+        best_m = int(torch.where(avail, s_active[t], neg_inf).argmax().item())
+        if q_list[best_m] > 0:
+            win_list[t] = best_m
+            q_list[best_m] -= 1
+            if q_list[best_m] == 0:
+                avail[best_m] = False
+        else:
+            break
+    return torch.tensor(win_list, dtype=torch.long)
+
+
+def _greedy_quota_assign(s_active: torch.Tensor, q_active: torch.Tensor) -> torch.Tensor:
+    """Exact quota-respecting greedy assignment on ``s_active`` (rows in priority order)."""
+    if s_active.device.type == "cuda":
+        win_tri = _greedy_quota_assign_triton(s_active, q_active)
+        if win_tri is not None:
+            return win_tri
+        return _greedy_quota_assign_device_torch(s_active, q_active)
+    if s_active.device.type == "cpu":
+        return _greedy_quota_assign_cpu(s_active, q_active)
+    return _greedy_quota_assign_device_torch(s_active, q_active)
+
+
 @torch.no_grad()
 def laguerre_hard_commitment(
     x_feat: torch.Tensor,
@@ -609,96 +764,87 @@ def laguerre_hard_commitment(
     so starved modes raise their Laguerre dual price ``v_k`` until exact mass
     share ``w_k`` is claimed, then commits each fake sample ``i`` to its single
     winning chart ``k*(i) = argmax_k log Pi_{ik}`` (zero cross-mode averaging).
+
+    Runs 100% natively on ``x_feat.device`` (zero D2H transfers / zero host syncs
+    on CUDA via GPU Sinkhorn + active-chart compaction + single-launch Triton
+    greedy-quota assignment, with an L1-resident pure-PyTorch CPU path).
     """
     xf = x_feat.detach().float()
     cf = charts.detach().float()
     b_f = int(xf.shape[0])
     k = int(cf.shape[0])
-    w = weights.detach().float().clamp_min(1e-12)
+    dev = xf.device
+    w = weights.detach().to(device=dev, dtype=torch.float32).clamp_min(1e-12)
     w = w / w.sum().clamp_min(1e-12)
+    ell_f = ell_chart.detach().to(device=dev, dtype=torch.float32)
 
     if _d_xc_u is not None and _scale is not None:
         # 3E-P2: Reuse scale & unit-scaled pairwise distance already computed by deconflicted_chart_routing!
-        scale = _scale
-        d2_u = _d_xc_u.square()
+        scale = _scale.detach().to(device=dev, dtype=torch.float32)
+        d2_u = _d_xc_u.detach().to(device=dev, dtype=torch.float32).square()
     else:
         scale = torch.maximum(
             torch.maximum(xf.abs().amax(), cf.abs().amax()),
-            ell_chart.detach().float(),
+            ell_f,
         ).clamp_min(1e-12)
         d2_u = pairwise_sq_dist(xf / scale, cf / scale)
-    ell_u = (ell_chart.detach().float() / scale).clamp_min(1e-6)
+    ell_u = (ell_f / scale).clamp_min(1e-6)
 
     eps_val = max(1e-3, float(eps_chart))
+    bi_u = torch.sqrt(ell_u.square() + d2_u) - ell_u
+    med_bi = bi_u.median().clamp_min(1e-8)
+    norm_cost = (bi_u / med_bi).clamp_max(200.0)
+
+    log_a = -math.log(max(1, b_f))
+    log_b = torch.log(w)
+    log_kernel = -norm_cost / eps_val
+    u = torch.zeros((b_f,), device=dev, dtype=torch.float32)
+    v = torch.zeros((k,), device=dev, dtype=torch.float32)
+    for _ in range(int(iters)):
+        v = log_b - torch.logsumexp(log_kernel + u.unsqueeze(1), dim=0)
+        u = log_a - torch.logsumexp(log_kernel + v.unsqueeze(0), dim=1)
+    log_pi = log_kernel + u.unsqueeze(1) + v.unsqueeze(0)
+
     if b_f >= 2 and k >= 2:
-        # P3G-2: Single D2H transfer of (w, ell_u, d2_u) + vectorized L2-resident NumPy FP32 Sinkhorn & Monge quota!
-        # Replaces 64 GPU Sinkhorn ops + 32 CPU ATen ops + 15 BI/cost ops + 1 .item() with 0 extra syncs & bit-exact FP32!
-        packed_np = (
-            torch.cat((w.unsqueeze(0), ell_u.reshape(1, 1).expand(1, k), d2_u), dim=0)
-            .detach()
-            .cpu()
-            .numpy()
-        )
-        w_np = packed_np[0]
-        ell_f32 = np.float32(packed_np[1, 0])
-        d2_np = packed_np[2:]
-        bi_np = np.sqrt(ell_f32 * ell_f32 + d2_np) - ell_f32
-        bi_flat = np.sort(bi_np.ravel())
-        med_bi = np.float32(max(float(bi_flat[(bi_flat.size - 1) // 2]), 1e-8))
-        norm_cost = np.minimum(bi_np / med_bi, np.float32(200.0))
-        log_a = np.float32(-math.log(max(1, b_f)))
-        log_b = np.log(np.maximum(w_np, np.float32(1e-12)))[None, :]
-        log_k = -norm_cost / np.float32(eps_val)
-        u_np = np.zeros((b_f, 1), dtype=np.float32)
-        v_np = np.zeros((1, k), dtype=np.float32)
-        for _ in range(int(iters)):
-            s0 = log_k + u_np
-            m0 = s0.max(axis=0, keepdims=True)
-            m0_safe = np.where(np.isfinite(m0), m0, np.float32(0.0))
-            v_np = log_b - (m0_safe + np.log(np.exp(s0 - m0_safe).sum(axis=0, keepdims=True)))
-            s1 = log_k + v_np
-            m1 = s1.max(axis=1, keepdims=True)
-            m1_safe = np.where(np.isfinite(m1), m1, np.float32(0.0))
-            u_np = log_a - (m1_safe + np.log(np.exp(s1 - m1_safe).sum(axis=1, keepdims=True)))
-        s_np = log_k + u_np + v_np
-        prox_k = np.exp(-norm_cost.min(axis=0))
-        raw_q = w_np * np.float32(b_f)
-        quotas = np.floor(raw_q).astype(np.int64)
-        rem = int(b_f - int(quotas.sum()))
-        if rem > 0:
-            frac = raw_q - quotas.astype(np.float32)
-            rem_score = frac + np.float32(1e-4) * prox_k + np.float32(1e-7) * _cached_weyl_np(k)
-            top_rem = np.argsort(-rem_score, kind="stable")[: min(rem, k)]
-            quotas[top_rem] += 1
-        row_order = np.argsort(-s_np, axis=1, kind="stable")
-        rows_ar = np.arange(b_f)
-        margins = s_np[rows_ar, row_order[:, 0]] - s_np[rows_ar, row_order[:, 1]] + np.float32(1e-7) * _cached_weyl_np(b_f)
-        order = np.argsort(-margins, kind="stable")
-        q_list = quotas.tolist()
-        row_order_list = row_order.tolist()
-        win_list = [0] * b_f
-        for idx_i in order.tolist():
-            for c_win in row_order_list[idx_i]:
-                if q_list[c_win] > 0:
-                    win_list[idx_i] = c_win
-                    q_list[c_win] -= 1
-                    break
-        win_idx = torch.as_tensor(win_list, dtype=torch.long, device=xf.device)
+        # Exact Hamilton integer quotas with proximity-aware, index-unbiased Weyl tie-breaking (zero D2H sync).
+        prox_k = torch.exp(-norm_cost.amin(dim=0))
+        raw_q = w * float(b_f)
+        quotas = torch.floor(raw_q).to(dtype=torch.long)
+        rem_t = (b_f - quotas.sum()).clamp(0, k)
+        frac = raw_q - quotas.to(dtype=torch.float32)
+        rem_score = frac + 1e-4 * prox_k + 1e-7 * _cached_weyl(k, dev)
+        rem_order = torch.argsort(rem_score, descending=True, stable=True)
+        add_sorted = (torch.arange(k, device=dev, dtype=torch.long) < rem_t).to(dtype=torch.long)
+        add_orig = torch.empty_like(add_sorted)
+        add_orig.scatter_(0, rem_order, add_sorted)
+        quotas = quotas + add_orig
+
+        # Priority-ordered greedy Monge assignment with exact top-2 margin + Weyl tie-breaking.
+        top2_vals = torch.topk(log_pi, k=2, dim=1, largest=True, sorted=True).values
+        margins = top2_vals[:, 0] - top2_vals[:, 1] + 1e-7 * _cached_weyl(b_f, dev)
+        order = torch.argsort(margins, descending=True, stable=True)
+        s_ord = log_pi.index_select(0, order)
+
+        # At most min(B_f, K) charts can hold positive quota; compact columns preserving original index order
+        # so smallest-index tie-breaking in compacted space is bit-identical to original chart indices.
+        if k > b_f:
+            has_q = (quotas > 0).to(dtype=torch.int8)
+            active_cols = torch.argsort(has_q, descending=True, stable=True)[:b_f]
+            s_active = s_ord.index_select(1, active_cols).contiguous()
+            q_active = quotas.index_select(0, active_cols).contiguous()
+        else:
+            active_cols = None
+            s_active = s_ord.contiguous()
+            q_active = quotas.contiguous()
+
+        win_ord = _greedy_quota_assign(s_active, q_active)
+        if active_cols is not None:
+            win_ord = active_cols.index_select(0, win_ord)
+        win_idx = torch.empty((b_f,), device=dev, dtype=torch.long)
+        win_idx.scatter_(0, order, win_ord)
     else:
-        bi_u = torch.sqrt(ell_u.square() + d2_u) - ell_u
-        med_bi = bi_u.median().clamp_min(1e-8)
-        norm_cost = (bi_u / med_bi).clamp_max(200.0)
-        log_a = xf.new_full((b_f,), -math.log(max(1, b_f)))
-        log_b = torch.log(w)
-        log_kernel = -norm_cost / eps_val
-        u = torch.zeros_like(log_a)
-        v = torch.zeros_like(log_b)
-        for _ in range(int(iters)):
-            v = log_b - torch.logsumexp(log_kernel + u.unsqueeze(1), dim=0)
-            u = log_a - torch.logsumexp(log_kernel + v.unsqueeze(0), dim=1)
-        log_pi = log_kernel + u.unsqueeze(1) + v.unsqueeze(0)
         win_idx = log_pi.argmax(dim=1)
-    return cf[win_idx], chart_radii.detach().float()[win_idx], win_idx
+    return cf[win_idx], chart_radii.detach().to(device=dev, dtype=torch.float32)[win_idx], win_idx
 
 
 @torch.no_grad()
