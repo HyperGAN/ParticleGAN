@@ -143,9 +143,12 @@ class InstallHygieneReport:
     def ok(self) -> bool:
         return not self.errors
 
-    def to_dict(self) -> dict[str, Any]:
+    def is_ok(self, *, strict: bool = False) -> bool:
+        return not self.errors and (not strict or not self.warnings)
+
+    def to_dict(self, *, strict: bool = False) -> dict[str, Any]:
         payload = asdict(self)
-        payload["ok"] = self.ok
+        payload["ok"] = self.is_ok(strict=strict)
         return payload
 
 
@@ -854,15 +857,14 @@ def assert_clean_install(
         min_version=min_version,
         check_downstream_apis=check_downstream_apis,
     )
-    failed = bool(report.errors) or (strict and bool(report.warnings))
-    if failed:
-        raise InstallHygieneError(format_report(report), report)
+    if not report.is_ok(strict=strict):
+        raise InstallHygieneError(format_report(report, strict=strict), report)
     return report
 
 
-def format_report(report: InstallHygieneReport) -> str:
+def format_report(report: InstallHygieneReport, *, strict: bool = False) -> str:
     """Format an :class:`InstallHygieneReport` for human-readable terminal output."""
-    status = "OK" if report.ok else "FAIL"
+    status = "OK" if report.is_ok(strict=strict) else "FAIL"
     dist_summary = (
         ", ".join(
             f"{d.version} ({'editable -> ' + d.editable_root if d.editable and d.editable_root else 'non-editable'})"
@@ -940,12 +942,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         min_version=args.min_version,
     )
     if args.json:
-        print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+        print(json.dumps(report.to_dict(strict=args.strict), indent=2, sort_keys=True))
     else:
-        print(format_report(report))
-    if report.errors or (args.strict and report.warnings):
-        return 1
-    return 0
+        print(format_report(report, strict=args.strict))
+    return 0 if report.is_ok(strict=args.strict) else 1
 
 
 __all__ = [

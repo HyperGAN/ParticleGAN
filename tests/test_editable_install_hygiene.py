@@ -541,3 +541,97 @@ def test_hygiene_helper_detects_split_brain_submodule(tmp_path):
     assert not report.downstream_apis_ok
     assert any(f.code == "split_brain_submodule" for f in report.errors)
 
+
+def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path, monkeypatch):
+    """Warning-only reports must emit FAIL / ok=false consistently under strict=True."""
+    expected_version = _pyproject()["project"]["version"]
+    report = inspect_particlegan_environment(
+        expected_root=ROOT,
+        required_recipe="unified_v22",
+        min_version=expected_version,
+        sys_path=[str(ROOT)],
+        meta_path=[],
+        modules={},
+        environ={"PYTHONPATH": str(ROOT)},
+        cwd=tmp_path,
+        distributions=[
+            DistributionInfo(
+                name="particlegan",
+                version=expected_version,
+                metadata_path=str(tmp_path / f"venv/site-packages/particlegan-{expected_version}.dist-info"),
+                editable=True,
+                direct_url=f"file://{ROOT}",
+                editable_root=str(ROOT),
+            )
+        ],
+    )
+    assert not report.errors
+    assert any(w.code == "manual_pythonpath_override" for w in report.warnings)
+
+    # Non-strict treats warning-only report as OK; strict flips status and JSON ok to FAIL/False.
+    assert report.ok is True
+    assert report.is_ok(strict=False) is True
+    assert report.is_ok(strict=True) is False
+    assert report.to_dict(strict=False)["ok"] is True
+    assert report.to_dict(strict=True)["ok"] is False
+    assert format_report(report, strict=False).startswith("ParticleGAN install hygiene: OK")
+    assert format_report(report, strict=True).startswith("ParticleGAN install hygiene: FAIL")
+
+    # assert_clean_install(..., strict=True) must raise InstallHygieneError formatted as FAIL.
+    monkeypatch.setenv("PYTHONPATH", str(ROOT))
+    with pytest.raises(InstallHygieneError) as exc_info:
+        assert_clean_install(
+            expected_root=ROOT,
+            required_recipe="unified_v22",
+            min_version=expected_version,
+            strict=True,
+        )
+    assert not exc_info.value.report.errors
+    assert exc_info.value.report.warnings
+    assert str(exc_info.value).startswith("ParticleGAN install hygiene: FAIL")
+
+    # End-to-end CLI check in an isolated editable venv with a redundant PYTHONPATH warning.
+    venv_dir = tmp_path / "venv"
+    python_exe, _ = _create_isolated_offline_venv(venv_dir)
+    install = subprocess.run(
+        [str(python_exe), "-m", "pip", "install", "--no-build-isolation", "--no-deps", "-e", str(ROOT)],
+        check=False,
+        cwd=str(tmp_path),
+        env=_clean_env(),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert install.returncode == 0, install.stdout + install.stderr
+
+    doctor_bin = python_exe.parent / ("particlegan-doctor.exe" if os.name == "nt" else "particlegan-doctor")
+    warn_env = _clean_env({"PYTHONPATH": str(ROOT)})
+
+    strict_json = subprocess.run(
+        [str(doctor_bin), "--strict", "--json", "--expected-root", str(ROOT), "--require-recipe", "unified_v22"],
+        check=False,
+        cwd=str(tmp_path),
+        env=warn_env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert strict_json.returncode == 1
+    payload = json.loads(strict_json.stdout)
+    assert payload["ok"] is False
+    assert payload["errors"] == []
+    assert any(w["code"] == "manual_pythonpath_override" for w in payload["warnings"])
+
+    strict_text = subprocess.run(
+        [str(doctor_bin), "--strict", "--expected-root", str(ROOT), "--require-recipe", "unified_v22"],
+        check=False,
+        cwd=str(tmp_path),
+        env=warn_env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert strict_text.returncode == 1
+    assert strict_text.stdout.startswith("ParticleGAN install hygiene: FAIL")
+
+
