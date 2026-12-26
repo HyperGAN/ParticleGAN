@@ -1,4 +1,4 @@
-/* MathJax 3 configuration for ParticleGAN Research Portal.
+/* MathJax 4 configuration for ParticleGAN Research Portal.
  * Supports $...$, $$...$$, \(...\), \[...\] and re-typesets cleanly on
  * MkDocs Material instant navigation events.
  */

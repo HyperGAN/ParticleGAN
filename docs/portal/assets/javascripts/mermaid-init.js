@@ -1,4 +1,4 @@
-/* Theme-aware Mermaid v11 renderer for ParticleGAN Research Portal.
+/* Theme-aware Mermaid v13 renderer for ParticleGAN Research Portal.
  * Preserves raw diagram definitions so switching between Material light
  * ("default") and dark ("slate") palettes re-renders cleanly with high contrast.
  */
@@ -19,7 +19,7 @@
     return {
       startOnLoad: false,
       securityLevel: "loose",
-      theme: dark ? "dark" : "neutral",
+      theme: dark ? "classic-dark" : "neutral",
       themeVariables: dark
         ? {
             background: "#182235",
@@ -29,6 +29,12 @@
             lineColor: "#94a3b8",
             secondaryColor: "#1b2a44",
             tertiaryColor: "#132033",
+            // Node colours match Material's accent, which drew these diagrams before.
+            mainBkg: "#163145",
+            nodeBorder: "#00bad6",
+            nodeTextColor: "#f1f5f9",
+            textColor: "#f1f5f9",
+            edgeLabelBackground: "#182235",
             fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           }
         : {
@@ -39,11 +45,15 @@
             lineColor: "#475569",
             secondaryColor: "#e0f2fe",
             tertiaryColor: "#ffffff",
+            mainBkg: "#ddf2f8",
+            nodeBorder: "#00bad6",
+            nodeTextColor: "#0f172a",
+            textColor: "#0f172a",
+            edgeLabelBackground: "#f6f8fc",
             fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           },
       flowchart: {
         useMaxWidth: true,
-        htmlLabels: true,
         curve: "basis",
       },
     };
@@ -60,7 +70,7 @@
 
   async function renderAllMermaid() {
     if (typeof window.mermaid === "undefined") return;
-    const blocks = Array.from(document.querySelectorAll("pre.mermaid, div.mermaid"));
+    const blocks = Array.from(document.querySelectorAll("pre.pg-mermaid, div.pg-mermaid"));
     if (!blocks.length) return;
 
     window.mermaid.initialize(mermaidConfig());
@@ -70,7 +80,7 @@
       const source = extractSource(el);
       if (!source) continue;
       const target = document.createElement("div");
-      target.className = "mermaid";
+      target.className = "pg-mermaid";
       target.dataset.mermaidSource = source;
       try {
         const id = `pg-mermaid-${Date.now()}-${idx}`;

@@ -368,7 +368,7 @@
       mermaid.initialize({
         startOnLoad: false,
         securityLevel: "strict",
-        theme: dark ? "dark" : "neutral",
+        theme: dark ? "classic-dark" : "neutral",
         themeVariables: dark
           ? {
               background: "#0d1117",
@@ -396,7 +396,7 @@
               nodeTextColor: "#0f172a",
               fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
             },
-        flowchart: { useMaxWidth: true, htmlLabels: true, curve: "basis" },
+        flowchart: { useMaxWidth: true, curve: "basis" },
       });
     } catch {
       return;
