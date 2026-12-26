@@ -670,6 +670,7 @@ def test_static_ast_zero_norm_zero_swiglu_and_fwad_safe_ops() -> None:
     assert not found, f"Forbidden ops found in simplex_diversity.py: {found}"
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")
 def test_cuda_fp64_fwad_parity_and_device_mismatch_fail_closed() -> None:
     """Verify exact < 1e-10 FP64 fwAD parity on CUDA and fail-closed cross-device validation."""
