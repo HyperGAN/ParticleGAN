@@ -107,6 +107,293 @@ def _rayleigh_spec_sq(z_cf: torch.Tensor, iters: int = 6) -> torch.Tensor:
     return (z_cf @ v_top).square().sum()
 
 
+# ---------------------------------------------------------------------------
+# O(B_r^2) Exact MST Persistence & Smooth Born-Infeld Horizon Helpers
+# ---------------------------------------------------------------------------
+
+HORIZON_K_MODES: Tuple[str, ...] = ("smooth_1nn", "fixed_1nn", "smooth_knn", "legacy")
+
+
+def validate_horizon_k_controls(
+    horizon_k_mode: str = "smooth_1nn",
+    horizon_k_ref: int = 256,
+    horizon_k: Optional[int] = None,
+) -> None:
+    """Validate Born-Infeld horizon neighbor controls."""
+    if type(horizon_k_mode) is not str or horizon_k_mode not in HORIZON_K_MODES:
+        raise ValueError(
+            f"horizon_k_mode must be one of {HORIZON_K_MODES}, got {horizon_k_mode!r}"
+        )
+    if type(horizon_k_ref) is not int or horizon_k_ref < 2:
+        raise ValueError(f"horizon_k_ref must be an integer >= 2, got {horizon_k_ref!r}")
+    if horizon_k is not None and (type(horizon_k) is not int or horizon_k < 1):
+        raise ValueError(f"horizon_k must be None or a positive integer, got {horizon_k!r}")
+
+
+@torch.no_grad()
+def _prim_mst_max_cpu(d_yy: torch.Tensor) -> torch.Tensor:
+    """Exact ``O(n^2)`` Prim MST maximum edge weight on CPU (0 RNG, bit-exact across dtypes)."""
+    n = int(d_yy.shape[0])
+    if n <= 1:
+        return d_yy.new_zeros(())
+    src = d_yy.detach()
+    if src.dtype in (torch.bfloat16, torch.float16):
+        arr = src.float().numpy()
+    else:
+        arr = src.numpy()
+    # Exact identity on symmetric inputs; resolves 1-ULP GEMM cdist asymmetry cleanly.
+    arr = np.minimum(arr, arr.T)
+    in_tree = np.zeros(n, dtype=bool)
+    in_tree[0] = True
+    min_edge = arr[0].copy()
+    min_edge[0] = np.inf
+    max_w = 0.0
+    for _ in range(n - 1):
+        nxt = int(np.argmin(min_edge))
+        w = float(min_edge[nxt])
+        if not math.isfinite(w):
+            return d_yy.new_tensor(w)
+        if w > max_w:
+            max_w = w
+        in_tree[nxt] = True
+        np.minimum(min_edge, arr[nxt], out=min_edge)
+        min_edge[in_tree] = np.inf
+    return d_yy.new_tensor(max_w)
+
+
+@torch.no_grad()
+def _untiled_minimax_max(d_sym: torch.Tensor) -> torch.Tensor:
+    """Exact zero-sync untiled min-max closure for small graphs (``n <= 128``, peak <= 8 MiB)."""
+    n = int(d_sym.shape[0])
+    if n <= 1:
+        return d_sym.new_zeros(())
+    m_path = d_sym.clone()
+    m_path.fill_diagonal_(0.0)
+    n_steps = max(1, (n - 1).bit_length())
+    for _ in range(n_steps):
+        m_path = torch.minimum(
+            m_path, torch.maximum(m_path.unsqueeze(2), m_path.unsqueeze(0)).amin(dim=1)
+        )
+    return m_path.amax()
+
+
+@torch.no_grad()
+def _boruvka_contracting_mst_max(
+    d_sym: torch.Tensor,
+    *,
+    finish_sq_n: int = 128,
+) -> torch.Tensor:
+    """Exact ``O(n^2)`` worst-case Contracting Boruvka MST max edge weight on GPU/accelerators.
+
+    Every round picks each supernode's cheapest incident edge, merges components via 2-pass
+    Shiloach-Vishkin hooking using deterministic 1D ``scatter_reduce_('amin')`` + pointer
+    jumping (strictly guaranteeing ``c <= m // 2`` and acyclic ``nxt[i] <= i``), and contracts
+    the distance matrix ``[m, m] -> [c, c]`` via deterministic 2D ``scatter_reduce_('amin')``.
+    Total work is ``<= sum_r (n / 2^r)^2 <= (4/3) n^2 = O(n^2)`` with ``O(n^2)`` peak memory,
+    finishing via zero-sync untiled closure once contracted ``m <= finish_sq_n``.
+    """
+    n = int(d_sym.shape[0])
+    if n <= 1:
+        return d_sym.new_zeros(())
+    if n <= finish_sq_n:
+        return _untiled_minimax_max(d_sym)
+    dev = d_sym.device
+    inf = float("inf")
+    cur_d = d_sym.clone()
+    cur_d.fill_diagonal_(inf)
+    max_w = d_sym.new_zeros(())
+    m = n
+    while m > 1:
+        if m <= finish_sq_n:
+            return torch.maximum(max_w, _untiled_minimax_max(cur_d))
+        v_w, v_nb = cur_d.min(dim=1)
+        valid = torch.isfinite(v_w)
+        if not bool(valid.all()):
+            if bool(torch.isnan(v_w).any()):
+                return d_sym.new_tensor(float("nan"))
+            return d_sym.new_tensor(inf)
+        max_w = torch.maximum(max_w, v_w.amax())
+        idx = torch.arange(m, device=dev, dtype=torch.long)
+        # 2-pass deterministic Shiloach-Vishkin hooking ensures every supernode joins a
+        # component of size >= 2 (c <= m // 2) while keeping nxt[i] <= i (strictly acyclic).
+        hi = torch.maximum(idx, v_nb)
+        lo = torch.minimum(idx, v_nb)
+        nxt = idx.clone()
+        nxt.scatter_reduce_(0, hi, lo, reduce="amin", include_self=True)
+        pa2 = nxt
+        pb2 = nxt[v_nb]
+        hi2 = torch.maximum(pa2, pb2)
+        lo2 = torch.minimum(pa2, pb2)
+        nxt.scatter_reduce_(0, hi2, lo2, reduce="amin", include_self=True)
+        steps = max(1, (m - 1).bit_length())
+        for _ in range(steps):
+            nxt = nxt[nxt]
+        is_root = nxt == idx
+        new_id_of_root = torch.cumsum(is_root.to(torch.long), dim=0) - 1
+        c = int(new_id_of_root[-1].item()) + 1
+        if c <= 1:
+            break
+        comp_id = new_id_of_root[nxt]
+        row_idx = comp_id.unsqueeze(1).expand(m, m)
+        d_cm = cur_d.new_full((c, m), inf)
+        d_cm.scatter_reduce_(0, row_idx, cur_d, reduce="amin", include_self=True)
+        col_idx = comp_id.unsqueeze(0).expand(c, m)
+        d_cc = cur_d.new_full((c, c), inf)
+        d_cc.scatter_reduce_(1, col_idx, d_cm, reduce="amin", include_self=True)
+        d_cc.fill_diagonal_(inf)
+        cur_d = d_cc
+        m = c
+    return max_w
+
+
+@torch.no_grad()
+def minimax_persistence_max(d_yy: torch.Tensor, steps: int = 8) -> torch.Tensor:
+    """Exact Vietoris-Rips ``H_0`` minimax persistence diameter (= MST max edge weight).
+
+    Mathematically equals ``max_{u, v} min_{P: u -> v} max_{e in P} d_yy(e)`` for every
+    symmetric non-negative distance matrix (cycle/cut property of MSTs), running in strictly
+    ``O(n^2)`` worst-case time & memory instead of ``O(n^3 log n)`` min-max squaring.
+    """
+    del steps
+    n = int(d_yy.shape[0])
+    if n <= 1:
+        return d_yy.new_zeros(())
+    if d_yy.device.type == "cpu":
+        return _prim_mst_max_cpu(d_yy)
+    d_det = d_yy.detach()
+    d_sym = torch.minimum(d_det, d_det.T)
+    if n <= 128:
+        return _untiled_minimax_max(d_sym)
+    return _boruvka_contracting_mst_max(d_sym, finish_sq_n=128)
+
+
+@torch.no_grad()
+def batch_ell_quantile_tensor(
+    y_real: torch.Tensor,
+    nn_quantile: float = 0.25,
+    *,
+    akt_horizon: bool = True,
+    akt_mode: str = "weibull",
+    max_spatial: int = 8,
+    horizon_k_mode: str = "smooth_1nn",
+    horizon_k_ref: int = 256,
+    horizon_k: Optional[int] = None,
+    _precomputed_d_yy: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """Zero-sync scale-equivariant nearest-neighbor Born-Infeld horizon quantile on device.
+
+    Replaces the legacy ``k_nn = max(1, B_r // 200)`` floor-step discontinuity at ``B_r = 400``
+    with smooth ``d``-dimensional density-compensated 1-NN (``horizon_k_mode="smooth_1nn"``):
+    bit-for-bit identical to legacy for all ``B_r <= horizon_k_ref`` (default ``256``), sharp
+    1-NN contraction on large discrete/high-D batches, smooth continuity across ``B_r = 64..2048``,
+    and exact batch-size invariance on large low-D continuous batches (e.g. ``grid100``).
+    """
+    validate_horizon_k_controls(horizon_k_mode, horizon_k_ref, horizon_k)
+    b_y = int(y_real.shape[0])
+    if b_y <= 1:
+        return y_real.new_tensor(1.0, dtype=torch.float32)
+    y_flat = project_transport_features(y_real.detach(), max_spatial=max_spatial).float()
+    dim = max(1, int(y_flat.shape[-1]))
+    akt_exp = max(0.0, (1.0 / float(dim)) - 0.5)
+    if akt_horizon and akt_exp > 0.0:
+        if akt_mode == "weibull":
+            q_rate = max(1e-6, -math.log(max(1e-6, 1.0 - float(nn_quantile))))
+            akt_factor = ((2.0 * math.e * float(b_y)) / q_rate) ** akt_exp
+        else:
+            akt_factor = float(b_y) ** akt_exp
+    else:
+        akt_factor = 1.0
+    scale = y_flat.abs().amax().clamp_min(1.0)
+    y_unit = y_flat / scale
+    if _precomputed_d_yy is not None and int(_precomputed_d_yy.shape[0]) == b_y:
+        dist_unit = _precomputed_d_yy.detach().float() / scale
+        dist_unit.fill_diagonal_(0.0)
+    else:
+        dist_unit = torch.cdist(y_unit, y_unit, p=2.0)
+    d_max = dist_unit.amax()
+    thresh = 1e-5 * d_max
+
+    dist_unit.fill_diagonal_(float("inf"))
+    p_q = float(nn_quantile) * float(max(0, b_y - 1))
+    lo_q = int(math.floor(p_q))
+    hi_q = min(b_y - 1, lo_q + 1)
+
+    def _quantile_1d(v: torch.Tensor) -> torch.Tensor:
+        s = v.reshape(-1).sort().values
+        return s[lo_q] if lo_q == hi_q else (s[lo_q] + (p_q - lo_q) * (s[hi_q] - s[lo_q]))
+
+    exact_pos_min: Optional[torch.Tensor] = None
+    batch_scale = 1.0
+    if horizon_k is not None:
+        k_nn = min(b_y - 1, int(horizon_k))
+        if k_nn == 1:
+            if b_y > horizon_k_ref:
+                _, nn_idx = dist_unit.min(dim=-1)
+                nn_exact = torch.linalg.vector_norm(y_unit - y_unit[nn_idx], ord=2, dim=-1)
+                q_raw = _quantile_1d(nn_exact)
+                exact_pos_min = nn_exact.masked_fill(nn_exact <= thresh, float("inf")).amin()
+            else:
+                q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+        else:
+            q_raw = _quantile_1d(torch.topk(dist_unit, k=k_nn, dim=-1, largest=False).values[:, -1])
+    elif horizon_k_mode == "smooth_1nn":
+        if b_y > horizon_k_ref:
+            _, nn_idx = dist_unit.min(dim=-1)
+            nn_exact = torch.linalg.vector_norm(y_unit - y_unit[nn_idx], ord=2, dim=-1)
+            q_raw = _quantile_1d(nn_exact)
+            exact_pos_min = nn_exact.masked_fill(nn_exact <= thresh, float("inf")).amin()
+            if dim >= 2:
+                batch_scale = (float(b_y - 1) / float(horizon_k_ref - 1)) ** (1.0 / float(dim))
+        else:
+            q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+    elif horizon_k_mode == "fixed_1nn":
+        if b_y > horizon_k_ref:
+            _, nn_idx = dist_unit.min(dim=-1)
+            nn_exact = torch.linalg.vector_norm(y_unit - y_unit[nn_idx], ord=2, dim=-1)
+            q_raw = _quantile_1d(nn_exact)
+            exact_pos_min = nn_exact.masked_fill(nn_exact <= thresh, float("inf")).amin()
+        else:
+            q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+    elif horizon_k_mode == "smooth_knn":
+        if b_y <= horizon_k_ref or dim < 2:
+            q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+        else:
+            k_f = min(float(b_y - 1), float(b_y) / float(horizon_k_ref))
+            k_lo = max(1, int(math.floor(k_f)))
+            k_hi = min(b_y - 1, k_lo + 1)
+            alpha = k_f - float(k_lo)
+            if k_hi == 1:
+                q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+            elif k_lo == k_hi or alpha <= 0.0:
+                q_raw = _quantile_1d(torch.topk(dist_unit, k=k_lo, dim=-1, largest=False).values[:, -1])
+            else:
+                top_v = torch.topk(dist_unit, k=k_hi, dim=-1, largest=False).values
+                q_lo = _quantile_1d(top_v[:, k_lo - 1])
+                q_hi = _quantile_1d(top_v[:, k_hi - 1])
+                q_interp = (1.0 - alpha) * q_lo + alpha * q_hi
+                # Keep discrete duplicate ties on tie_base rather than spiking into q_hi.
+                q_raw = torch.where(q_lo <= thresh, q_lo, q_interp)
+    else:  # "legacy"
+        k_nn = min(b_y - 1, max(1, b_y // 200))
+        if k_nn == 1:
+            q_raw = _quantile_1d(dist_unit.amin(dim=-1))
+        else:
+            q_raw = _quantile_1d(torch.topk(dist_unit, k=k_nn, dim=-1, largest=False).values[:, -1])
+
+    dist_unit.masked_fill_(dist_unit <= thresh, float("inf"))
+    pos_min = dist_unit.amin()
+    if exact_pos_min is not None:
+        pos_min = torch.where(torch.isfinite(exact_pos_min), exact_pos_min, pos_min)
+    rms_unit = y_unit.square().mean().sqrt()
+
+    tie_base = torch.where(torch.isfinite(pos_min), 0.15 * pos_min, 0.05 * d_max)
+    scaled_q = q_raw if batch_scale == 1.0 else (batch_scale * q_raw)
+    raw_unit = torch.where(q_raw <= thresh, tie_base, scaled_q)
+    nonzero_val = scale * akt_factor * raw_unit + 1e-6
+    dirac_val = 0.05 * torch.clamp_min(scale * rms_unit, 1.0) + 1e-6
+    return torch.where(d_max == 0.0, dirac_val, nonzero_val)
+
+
 class _UnifiedV22CouplingBase(nn.Module):
     """Deconflicted piecewise Born-Infeld coupling with persistent Laguerre chart commitment.
 
@@ -155,6 +442,10 @@ class _UnifiedV22CouplingBase(nn.Module):
         multiscale_horizon: bool = False,
         cond_drift_deconflict: bool = False,
         max_spatial: int = 16,
+        # persistence / horizon controls
+        horizon_k_mode: str = "smooth_1nn",
+        horizon_k_ref: int = 256,
+        horizon_k: Optional[int] = None,
     ) -> None:
         super().__init__()
         for name, val, positive in (
@@ -214,6 +505,8 @@ class _UnifiedV22CouplingBase(nn.Module):
                 "self_coupling must be 'hollow', 'feydy', 'feydy_unique', 'feydy_discrete', 'feydy_atomic', 'feydy_atomic_v15', 'feydy_atomic_v21', or 'feydy_atomic_v22'"
             )
 
+        validate_horizon_k_controls(horizon_k_mode, horizon_k_ref, horizon_k)
+
         self.weight = float(weight)
         self.rho = float(rho)
         self.tau = float(tau)
@@ -242,6 +535,9 @@ class _UnifiedV22CouplingBase(nn.Module):
         self.multiscale_horizon = multiscale_horizon
         self.cond_drift_deconflict = cond_drift_deconflict
         self.max_spatial = int(max_spatial)
+        self.horizon_k_mode = horizon_k_mode
+        self.horizon_k_ref = int(horizon_k_ref)
+        self.horizon_k = None if horizon_k is None else int(horizon_k)
 
         self.register_buffer("ell_ema", torch.tensor(0.0, dtype=torch.float32))
         self.register_buffer("ell_initialized", torch.tensor(False, dtype=torch.bool))
@@ -391,53 +687,23 @@ class _UnifiedV22CouplingBase(nn.Module):
         akt_horizon: bool = True,
         akt_mode: str = "weibull",
         max_spatial: int = 8,
+        horizon_k_mode: str = "smooth_1nn",
+        horizon_k_ref: int = 256,
+        horizon_k: Optional[int] = None,
         _precomputed_d_yy: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """Zero-sync scale-equivariant nearest-neighbor horizon quantile on device."""
-        b_y = y_real.shape[0]
-        if b_y <= 1:
-            return y_real.new_tensor(1.0, dtype=torch.float32)
-        y_flat = project_transport_features(y_real.detach(), max_spatial=max_spatial).float()
-        dim = max(1, y_flat.shape[-1])
-        akt_exp = max(0.0, (1.0 / float(dim)) - 0.5)
-        if akt_horizon and akt_exp > 0.0:
-            if akt_mode == "weibull":
-                q_rate = max(1e-6, -math.log(max(1e-6, 1.0 - float(nn_quantile))))
-                akt_factor = ((2.0 * math.e * float(b_y)) / q_rate) ** akt_exp
-            else:
-                akt_factor = float(b_y) ** akt_exp
-        else:
-            akt_factor = 1.0
-        scale = y_flat.abs().amax().clamp_min(1.0)
-        y_unit = y_flat / scale
-        if _precomputed_d_yy is not None and int(_precomputed_d_yy.shape[0]) == b_y:
-            dist_unit = _precomputed_d_yy.detach().float() / scale
-            dist_unit.fill_diagonal_(0.0)
-        else:
-            dist_unit = torch.cdist(y_unit, y_unit, p=2.0)
-        d_max = dist_unit.amax()
-        thresh = 1e-5 * d_max
-
-        dist_unit.fill_diagonal_(float("inf"))
-        k_nn = min(b_y - 1, max(1, b_y // 200))
-        if k_nn == 1:
-            nn_dist = dist_unit.amin(dim=-1)
-        else:
-            nn_dist = torch.topk(dist_unit, k=k_nn, dim=-1, largest=False).values[:, -1]
-        nn_s = nn_dist.reshape(-1).sort().values
-        p_q = float(nn_quantile) * float(max(0, b_y - 1))
-        lo_q = int(math.floor(p_q))
-        hi_q = min(b_y - 1, lo_q + 1)
-        q_raw = nn_s[lo_q] if lo_q == hi_q else (nn_s[lo_q] + (p_q - lo_q) * (nn_s[hi_q] - nn_s[lo_q]))
-        dist_unit.masked_fill_(dist_unit <= thresh, float("inf"))
-        pos_min = dist_unit.amin()
-        rms_unit = y_unit.square().mean().sqrt()
-
-        tie_base = torch.where(torch.isfinite(pos_min), 0.15 * pos_min, 0.05 * d_max)
-        raw_unit = torch.where(q_raw <= thresh, tie_base, q_raw)
-        nonzero_val = scale * akt_factor * raw_unit + 1e-6
-        dirac_val = 0.05 * torch.clamp_min(scale * rms_unit, 1.0) + 1e-6
-        return torch.where(d_max == 0.0, dirac_val, nonzero_val)
+        return batch_ell_quantile_tensor(
+            y_real,
+            nn_quantile,
+            akt_horizon=akt_horizon,
+            akt_mode=akt_mode,
+            max_spatial=max_spatial,
+            horizon_k_mode=horizon_k_mode,
+            horizon_k_ref=horizon_k_ref,
+            horizon_k=horizon_k,
+            _precomputed_d_yy=_precomputed_d_yy,
+        )
 
     def _get_ell_tensor(self, device: torch.device, record: Any = None) -> Tuple[torch.Tensor, bool]:
         if record is not None and hasattr(record, "t1c_ell_initialized"):
@@ -492,6 +758,9 @@ class _UnifiedV22CouplingBase(nn.Module):
             akt_horizon=self.akt_horizon,
             akt_mode=self.akt_mode,
             max_spatial=self.max_spatial,
+            horizon_k_mode=self.horizon_k_mode,
+            horizon_k_ref=self.horizon_k_ref,
+            horizon_k=self.horizon_k,
             _precomputed_d_yy=_precomputed_d_yy,
         )
         new_ell_f32 = q_f32 if not init_cur else ((1.0 - self.beta_ell) * ell_cur_f32 + self.beta_ell * q_f32)
@@ -755,46 +1024,8 @@ class _UnifiedV22CouplingBase(nn.Module):
     @staticmethod
     @torch.no_grad()
     def _minimax_persistence_max(d_yy: torch.Tensor, steps: int = 8) -> torch.Tensor:
-        """Exact bottleneck MST max edge weight via tiled min-max squaring (n<=512) or Prim (n>512), 0 syncs."""
-        del steps
-        n = int(d_yy.shape[0])
-        if n <= 1:
-            return d_yy.new_zeros(())
-        if n <= 128:
-            # 3D-P1: Untiled exact min-max squaring (37 disps vs 424 Boruvka; peak 8 MiB at n=128).
-            m_path = d_yy.clone()
-            n_steps = max(1, (n - 1).bit_length())
-            for _ in range(n_steps):
-                m_path = torch.minimum(
-                    m_path, torch.maximum(m_path.unsqueeze(2), m_path.unsqueeze(0)).amin(dim=1)
-                )
-            return m_path.amax()
-        if n <= 512:
-            # 3D-P1: Exact chunk=128 tiled min-max squaring (131 disps vs 500 Boruvka at n=256; peak 32 MiB, diff=0.0).
-            m_path = d_yy.clone()
-            n_steps = max(1, (n - 1).bit_length())
-            chunk = 128
-            for _ in range(n_steps):
-                m_next = torch.empty_like(m_path)
-                for i0 in range(0, n, chunk):
-                    i1 = min(i0 + chunk, n)
-                    m_next[i0:i1] = torch.minimum(
-                        m_path[i0:i1],
-                        torch.maximum(m_path[i0:i1].unsqueeze(2), m_path.unsqueeze(0)).amin(dim=1),
-                    )
-                m_path = m_next
-            return m_path.amax()
-        in_tree = torch.zeros(n, dtype=torch.bool, device=d_yy.device)
-        in_tree[0] = True
-        min_edge = d_yy[0].clone()
-        max_weight = d_yy.new_zeros(())
-        for _ in range(n - 1):
-            cand = min_edge.masked_fill(in_tree, float("inf"))
-            weight, nxt = cand.min(dim=0)
-            max_weight = torch.maximum(max_weight, weight)
-            in_tree[nxt] = True
-            min_edge = torch.minimum(min_edge, d_yy[nxt])
-        return max_weight
+        """Exact bottleneck MST max edge weight in ``O(n^2)`` (CPU Prim / CUDA Contracting Boruvka)."""
+        return minimax_persistence_max(d_yy, steps=steps)
 
     @staticmethod
     def _weyl_strided_indices(n: int, cap: int, phi: float, device: torch.device) -> torch.Tensor:
@@ -4455,6 +4686,10 @@ class UnifiedV22GANLoss(GANLoss):
         cov_op_weight: float = 0.30,
         imq_active_scale: float = 0.40,
         bank_mean_blend: float = 0.85,
+        # persistence / horizon controls
+        horizon_k_mode: str = "smooth_1nn",
+        horizon_k_ref: int = 256,
+        horizon_k: Optional[int] = None,
         record: Any = None,
     ) -> None:
         super().__init__(loss, labels=labels)
@@ -4515,6 +4750,10 @@ class UnifiedV22GANLoss(GANLoss):
             halo_mult=halo_mult,
             multiscale_horizon=multiscale_horizon,
             cond_drift_deconflict=cond_drift_deconflict,
+            # persistence / horizon controls
+            horizon_k_mode=horizon_k_mode,
+            horizon_k_ref=horizon_k_ref,
+            horizon_k=horizon_k,
         )
         self.last_metrics: Dict[str, float] = {}
 
