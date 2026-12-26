@@ -18,6 +18,7 @@ git grep -n 'def make_prior_regularizer' -- particlegan/
 
 | Change | Start here | Focused check |
 | --- | --- | --- |
+| Verify editable install / venv hygiene | [`particlegan/install_hygiene.py`](../particlegan/install_hygiene.py) (`particlegan-doctor`) and [editable install guide](editable-install-hygiene.md). | [Install hygiene tests](../tests/test_editable_install_hygiene.py) |
 | Resolve a preset | [`get_recipe` and `get_recipe_fields`](../particlegan/recipes.py) select a model family and trainer, then apply explicit overrides. Use [`Recipe.from_dict`](api.md#recipes-and-defaults) for saved settings. | [Defaults](../tests/test_recipe_defaults.py) and [restoration](../tests/test_recipe_entrypoint.py) |
 | Trace an update | [`GANTrainer`](../particlegan/training.py) assembles the recipe components. Follow `step` → `_execute_step` → `_step` and the [policy hooks](../particlegan/policy.py). | [Trainer tests](../tests/test_training.py) and [Unified-v20 contracts](../tests/test_unified_v20_contracts.py) |
 | Change sampling or checkpoints | Read [`GANTrainer.sample`](api.md#gantrainer), `state_dict` and `load_state_dict` together. Check live versus averaged weights, output noise and evaluation randomness. | [Fresh-process continuation](../tests/test_unified_v20_contracts.py) and [inference export](../tests/test_pytorch_loop_inference.py) |
