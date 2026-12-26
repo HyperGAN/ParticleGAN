@@ -242,6 +242,7 @@ def test_primal_bank_factored_cov_parity_and_cpu_thread_cap_restoration() -> Non
         torch.set_num_threads(orig_threads)
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for device-aware Primal Bank test")
 def test_primal_bank_cuda_device_routing_parity_and_checkpoint_roundtrip() -> None:
     """`primal_bank_device='auto'` keeps `dim > 16` primal bank on CUDA, matches CPU, and resumes cleanly."""
@@ -794,6 +795,7 @@ def test_checkpoint_continuation_and_determinism_all_three_paths() -> None:
     _verify_continuation(_step_cd)
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for Dual Bank + conditional discrete GPU check")
 def test_cuda_dual_bank_and_conditional_discrete_parity() -> None:
     """High-dim Dual Bank multimodal guard and opt-in conditional discrete charts run cleanly and match CPU on CUDA."""

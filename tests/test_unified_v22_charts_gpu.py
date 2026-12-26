@@ -321,8 +321,8 @@ def _sequential_greedy_ref(s_active: torch.Tensor, q_active: torch.Tensor) -> to
     return torch.tensor(out, dtype=torch.long)
 
 
-def test_all_greedy_backends_exact_parity_including_tiled_large_m(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify CPU prefix, CUDA Triton register, CUDA Triton tiled (M>4096), and CUDA pure-Torch fallback all agree."""
+def test_greedy_backends_exact_parity_cpu() -> None:
+    """Verify CPU prefix and CPU pure-Torch greedy quota backends agree with the sequential reference."""
     g = torch.Generator().manual_seed(555)
     s_cpu = torch.randn(96, 64, generator=g)
     # Inject exact ties across columns
@@ -334,8 +334,19 @@ def test_all_greedy_backends_exact_parity_including_tiled_large_m(monkeypatch: p
     assert torch.equal(_greedy_quota_assign_cpu(s_cpu, q_cpu), ref_out)
     assert torch.equal(_greedy_quota_assign_device_torch(s_cpu, q_cpu), ref_out)
 
-    if not torch.cuda.is_available():
-        return
+
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for Triton/CUDA greedy quota backend tests")
+def test_greedy_backends_exact_parity_cuda_including_tiled_large_m(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify CUDA Triton register, CUDA Triton tiled (M>4096), and CUDA pure-Torch fallback all agree."""
+    g = torch.Generator().manual_seed(555)
+    s_cpu = torch.randn(96, 64, generator=g)
+    # Inject exact ties across columns
+    s_cpu[:20, 7] = 3.5
+    s_cpu[:20, 42] = 3.5
+    q_cpu = torch.ones(64, dtype=torch.long)
+    q_cpu[:32] += 1
+    ref_out = _sequential_greedy_ref(s_cpu, q_cpu)
 
     dev = torch.device("cuda:0")
     s_gpu = s_cpu.to(dev)
@@ -374,12 +385,12 @@ def test_all_greedy_backends_exact_parity_including_tiled_large_m(monkeypatch: p
     assert torch.equal(idx_fallback, idx_triton)
 
 
-def test_zero_d2h_static_and_cuda_runtime_and_cudagraph(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Prove zero D2H transfers on CUDA via static AST inspection, runtime D2H traps, and CUDAGraph capture."""
+def test_zero_d2h_static_ast() -> None:
+    """Prove zero numpy imports and zero D2H calls in charts.py GPU helpers via static AST inspection."""
     src = CHARTS_V22_PATH.read_text(encoding="utf-8")
     tree = ast.parse(src, filename=str(CHARTS_V22_PATH))
 
-    # 1. Static check: zero numpy import in charts.py, zero .cpu/.numpy/.tolist/.item in laguerre_hard_commitment & GPU helpers
+    # Static check: zero numpy import in charts.py, zero .cpu/.numpy/.tolist/.item in laguerre_hard_commitment & GPU helpers
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -403,10 +414,12 @@ def test_zero_d2h_static_and_cuda_runtime_and_cudagraph(monkeypatch: pytest.Monk
                         f"forbidden D2H call .{sub.func.attr}() in {node.name}:{sub.lineno}"
                     )
 
-    if not torch.cuda.is_available():
-        pytest.skip("CUDA required for runtime zero-D2H and CUDAGraph verification")
 
-    # 2. Runtime D2H trap across all CUDA devices and shapes (both Triton and pure-PyTorch CUDA fallback)
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for runtime zero-D2H and CUDAGraph verification")
+def test_zero_d2h_cuda_runtime_and_cudagraph(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prove zero D2H transfers on CUDA via runtime D2H traps and CUDAGraph capture."""
+    # Runtime D2H trap across all CUDA devices and shapes (both Triton and pure-PyTorch CUDA fallback)
     orig_ops = {
         "cpu": torch.Tensor.cpu,
         "numpy": torch.Tensor.numpy,

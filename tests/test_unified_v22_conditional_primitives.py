@@ -1299,6 +1299,7 @@ def test_median_gap_gumbel_dirac_collapse_and_multimodal_diversity_vs_greedy():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA device required")
 def test_all_four_primitives_cuda_determinism_and_parity():
     dev = torch.device("cuda:0")
