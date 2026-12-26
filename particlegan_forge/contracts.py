@@ -112,24 +112,38 @@ def atomic_json(path: Path | str, value) -> None:
     atomic_text(path, json.dumps(json_safe(value), indent=2, sort_keys=True, allow_nan=False) + "\n")
 
 
-def atomic_text(path: Path | str, value: str) -> None:
+def atomic_bytes(path: Path | str, value: bytes) -> None:
+    """Atomically write ``value`` to ``path`` via sibling tempfile + fsync + ``os.replace``.
+
+    Never unlinks ``path`` before replacement so concurrent readers always observe
+    either the previous complete file or the newly replaced complete file.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    replaced = False
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        with os.fdopen(fd, "wb") as stream:
             stream.write(value)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, path)
+        replaced = True
         directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(directory)
         finally:
             os.close(directory)
     finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+        if not replaced:
+            try:
+                os.unlink(temporary)
+            except FileNotFoundError:
+                pass
+
+
+def atomic_text(path: Path | str, value: str) -> None:
+    atomic_bytes(path, value.encode("utf-8"))
 
 
 @contextmanager
