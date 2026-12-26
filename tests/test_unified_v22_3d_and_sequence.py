@@ -167,12 +167,12 @@ def test_v22_isolation_clockfree_and_zero_forbidden_ops():
     assert recipe.prior_regularizer == "unified_v22"
     assert recipe.rhbi_self_coupling == "feydy_atomic_v22"
 
-    # Clock-free audit clean and covers all 11 particlegan/_unified_v22/*.py files
+    # Clock-free audit clean and covers all 12 particlegan/_unified_v22/*.py files
     audit = source_audit(recipe.to_dict(), {})
     assert audit["unexplained_clock_dependencies"] == [], f"clockfree audit failed: {audit}"
     v22_dir = REPO_ROOT / "particlegan" / "_unified_v22"
     py_files = sorted(v22_dir.glob("*.py"))
-    assert len(py_files) == 11
+    assert len(py_files) == 12
     for path in py_files:
         rel = f"particlegan/_unified_v22/{path.name}"
         assert rel in audit["source_sha256"], f"missing from clockfree source_audit: {rel}"

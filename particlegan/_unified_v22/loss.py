@@ -571,33 +571,34 @@ class _UnifiedV22CouplingBase(nn.Module):
         ``(x_i - y_j) / sqrt(ell^2 + ||x_i - y_j||_2^2)`` everywhere, including ``x_i == y_j``.
         """
         x_flat = x.reshape(x.shape[0], -1)
-        is_fp32 = x_flat.dtype == torch.float32
+        work_dt = torch.float64 if x_flat.dtype == torch.float64 else torch.float32
+        is_work_dt = x_flat.dtype == work_dt
         dim = max(1, x_flat.shape[-1])
-        ell_f = ell.detach() if ell.dtype == torch.float32 else ell.detach().float()
+        ell_f = ell.detach() if ell.dtype == work_dt else ell.detach().to(dtype=work_dt)
         ell_f = ell_f.clamp_min(1e-6)
         same_xy = x is y
 
         if same_xy:
             # P3G-4: Fast x is y path skips duplicate y_flat, amax, division, and row-norm sum (-26 ops, bit-exact!).
             with torch.no_grad():
-                x_det_f = x_flat.detach() if is_fp32 else x_flat.detach().float()
+                x_det_f = x_flat.detach() if is_work_dt else x_flat.detach().to(dtype=work_dt)
                 scale = torch.maximum(x_det_f.abs().amax(), ell_f.amax()).clamp_min(1.0)
-            x_s = (x_flat if is_fp32 else x_flat.float()) / scale
+            x_s = (x_flat if is_work_dt else x_flat.to(dtype=work_dt)) / scale
             ell_s = (ell_f / scale).clamp_min(1e-20)
             x_sq = x_s.square().sum(dim=-1)
             sq_s = x_sq.unsqueeze(1) + x_sq.unsqueeze(0) - 2.0 * (x_s @ x_s.T)
         else:
             y_flat = y.reshape(y.shape[0], -1)
-            y_is_fp32 = y_flat.dtype == torch.float32
+            y_is_work_dt = y_flat.dtype == work_dt
             with torch.no_grad():
-                x_det_f = x_flat.detach() if is_fp32 else x_flat.detach().float()
-                y_det_f = y_flat.detach() if y_is_fp32 else y_flat.detach().float()
+                x_det_f = x_flat.detach() if is_work_dt else x_flat.detach().to(dtype=work_dt)
+                y_det_f = y_flat.detach() if y_is_work_dt else y_flat.detach().to(dtype=work_dt)
                 scale = torch.maximum(
                     torch.maximum(x_det_f.abs().amax(), y_det_f.abs().amax()),
                     ell_f.amax(),
                 ).clamp_min(1.0)
-            x_s = (x_flat if is_fp32 else x_flat.float()) / scale
-            y_s = (y_flat if y_is_fp32 else y_flat.float()) / scale
+            x_s = (x_flat if is_work_dt else x_flat.to(dtype=work_dt)) / scale
+            y_s = (y_flat if y_is_work_dt else y_flat.to(dtype=work_dt)) / scale
             ell_s = (ell_f / scale).clamp_min(1e-20)
             sq_s = (
                 x_s.square().sum(dim=-1, keepdim=True)
@@ -615,13 +616,15 @@ class _UnifiedV22CouplingBase(nn.Module):
             val_hat = val_s / ell_s
             ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(dim) + 1.0))
             c_hat_f = val_hat.clamp_max(ratio_max)
-            c_hat = c_hat_f if is_fp32 else c_hat_f.to(x_flat.dtype)
-            d_xy = (torch.sqrt(sq_clamped) * scale) if return_dist else None
+            c_hat = c_hat_f if is_work_dt else c_hat_f.to(x_flat.dtype)
+            d_xy = (torch.sqrt(sq_clamped) * scale).float() if return_dist else None
         c_s = diff_s + c_corr
 
-        fmax = torch.finfo(x_flat.dtype).max * (0.25 / math.sqrt(float(dim) + 1.0))
+        fmax = min(torch.finfo(x_flat.dtype).max, torch.finfo(work_dt).max) * (
+            0.25 / math.sqrt(float(dim) + 1.0)
+        )
         c_phys_f = (c_s * scale).clamp_max(fmax)
-        c_phys = c_phys_f if is_fp32 else c_phys_f.to(x_flat.dtype)
+        c_phys = c_phys_f if is_work_dt else c_phys_f.to(x_flat.dtype)
 
         if return_dist:
             assert d_xy is not None
@@ -659,23 +662,29 @@ class _UnifiedV22CouplingBase(nn.Module):
 
     @staticmethod
     def _born_infeld_aligned_fp32(x: torch.Tensor, y: torch.Tensor, ell: torch.Tensor) -> torch.Tensor:
-        """Row-wise aligned pure-FP32 physical Born-Infeld distance ``[N]``."""
+        """Row-wise aligned pure-FP32 (or FP64 when inputs are FP64) physical Born-Infeld distance ``[N]``."""
         x_flat = x.reshape(x.shape[0], -1)
         y_flat = y.reshape(y.shape[0], -1)
+        work_dt = torch.float64 if x_flat.dtype == torch.float64 else torch.float32
         dim = max(1, x_flat.shape[-1])
-        ell_f = ell.detach().float().clamp_min(1e-6)
+        ell_f = ell.detach().to(dtype=work_dt).clamp_min(1e-6)
         with torch.no_grad():
             scale = torch.maximum(
-                torch.maximum(x_flat.detach().float().abs().amax(), y_flat.detach().float().abs().amax()),
+                torch.maximum(
+                    x_flat.detach().to(dtype=work_dt).abs().amax(),
+                    y_flat.detach().to(dtype=work_dt).abs().amax(),
+                ),
                 ell_f.amax(),
             ).clamp_min(1.0)
-        diff_s = (x_flat.float() - y_flat.float()) / scale
+        diff_s = (x_flat.to(dtype=work_dt) - y_flat.to(dtype=work_dt)) / scale
         ell_s = (ell_f / scale).clamp_min(1e-20)
         sq_s = diff_s.square().sum(dim=-1)
         rad_s = torch.sqrt(ell_s.square() + sq_s)
         val_s = sq_s / (rad_s + ell_s).clamp_min(1e-30)
         c_s = (rad_s - ell_s) + (val_s - (rad_s - ell_s)).detach()
-        fmax = torch.finfo(x_flat.dtype).max * (0.25 / math.sqrt(float(dim) + 1.0))
+        fmax = min(torch.finfo(x_flat.dtype).max, torch.finfo(work_dt).max) * (
+            0.25 / math.sqrt(float(dim) + 1.0)
+        )
         return (c_s * scale).clamp_max(fmax).to(x_flat.dtype)
 
     @staticmethod
@@ -5805,7 +5814,11 @@ class UnifiedV22GANLoss(GANLoss):
 
 
 __all__ = [
+    "HORIZON_K_MODES",
     "UnifiedV22CouplingLoss",
     "UnifiedV22GANLoss",
+    "batch_ell_quantile_tensor",
+    "minimax_persistence_max",
     "unified_v22_conditional_loss",
+    "validate_horizon_k_controls",
 ]

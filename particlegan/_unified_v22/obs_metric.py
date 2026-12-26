@@ -1648,19 +1648,22 @@ def singular_submanifold_normal_bi_loss(
         inv_reg = torch.cholesky_solve(eye, chol)
         p_perp_cpu = torch.where(ok.view(b_f, 1, 1), lam * inv_reg, torch.zeros_like(inv_reg))
         y0_cpu = yf_cpu.index_select(0, idx[:, 0])
+        work_dt = torch.float64 if xf.dtype == torch.float64 else torch.float32
         packed_dev = torch.cat((p_perp_cpu.reshape(b_f, d * d), y0_cpu), dim=1).to(
-            device=xf.device, dtype=torch.float32
+            device=xf.device, dtype=work_dt
         )
         p_perp_dev = packed_dev[:, : d * d].reshape(b_f, d, d)
         y0_dev = packed_dev[:, d * d :]
     inv_sc = 1.0 / sc_f
     ell_u = float(ell_frac)
-    diff_u = (xf.float() - y0_dev) * inv_sc
+    diff_u = (xf.to(dtype=work_dt) - y0_dev) * inv_sc
     v_perp_u = torch.bmm(p_perp_dev, diff_u.unsqueeze(-1)).squeeze(-1)
     sq_u = v_perp_u.square().sum(dim=-1)
     rad_u = torch.sqrt(ell_u * ell_u + sq_u)
     bi_u = sq_u / (rad_u + ell_u).clamp_min(1e-30)
-    fmax = torch.finfo(xf.dtype).max * (0.25 / math.sqrt(float(d) + 1.0))
+    fmax = min(torch.finfo(xf.dtype).max, torch.finfo(work_dt).max) * (
+        0.25 / math.sqrt(float(d) + 1.0)
+    )
     bi = (bi_u * sc_f).clamp_max(fmax).to(dtype=xf.dtype)
     return float(weight) * bi.mean()
 
@@ -1764,19 +1767,24 @@ def singular_submanifold_normal_bi_if_singular(
         inv_reg = np.linalg.solve(chol.transpose(0, 2, 1), np.linalg.solve(chol, eye))
         p_perp_np = np.where(ok[:, None, None], lam * inv_reg, 0.0)
         y0_np = yf_np[y0_idx]
-        packed_np = np.concatenate((p_perp_np.reshape(b_f, d * d), y0_np), axis=1).astype(np.float32, copy=False)
-        packed_dev = torch.from_numpy(packed_np).to(device=xf.device, dtype=torch.float32)
+        work_dt = torch.float64 if xf.dtype == torch.float64 else torch.float32
+        packed_np = np.concatenate((p_perp_np.reshape(b_f, d * d), y0_np), axis=1).astype(
+            np.float64 if work_dt == torch.float64 else np.float32, copy=False
+        )
+        packed_dev = torch.from_numpy(packed_np).to(device=xf.device, dtype=work_dt)
         p_perp_dev = packed_dev[:, : d * d].reshape(b_f, d, d)
         y0_dev = packed_dev[:, d * d :]
 
     inv_sc = 1.0 / sc_f
     ell_u = float(ell_frac)
-    diff_u = (xf.float() - y0_dev) * inv_sc
+    diff_u = (xf.to(dtype=work_dt) - y0_dev) * inv_sc
     v_perp_u = torch.bmm(p_perp_dev, diff_u.unsqueeze(-1)).squeeze(-1)
     sq_u = v_perp_u.square().sum(dim=-1)
     rad_u = torch.sqrt(ell_u * ell_u + sq_u)
     bi_u = sq_u / (rad_u + ell_u).clamp_min(1e-30)
-    fmax = torch.finfo(xf.dtype).max * (0.25 / math.sqrt(float(d) + 1.0))
+    fmax = min(torch.finfo(xf.dtype).max, torch.finfo(work_dt).max) * (
+        0.25 / math.sqrt(float(d) + 1.0)
+    )
     bi = (bi_u * sc_f).clamp_max(fmax).to(dtype=xf.dtype)
     return True, float(weight) * bi.mean()
 
