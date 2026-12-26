@@ -7,9 +7,10 @@ parity against exact ``eigh`` with strictly ``0`` ``eigh``/``svd``/``pinv`` call
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from copy import deepcopy
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -61,6 +62,53 @@ _BANK_PACKET_KEYS_WITH_BIGAN = _BANK_PACKET_KEYS | {"bigan_state"}
 def _smoothstep01(u: float) -> float:
     x = min(1.0, max(0.0, float(u)))
     return x * x * (3.0 - 2.0 * x)
+
+
+@contextmanager
+def _cpu_linalg_thread_cap(device: torch.device, max_threads: int) -> Iterator[None]:
+    """Bound MKL/OpenMP threads on small CPU dense linear algebra to prevent oversubscription cliffs."""
+    if device.type != "cpu":
+        yield
+        return
+    cur = int(torch.get_num_threads())
+    cap = max(1, int(max_threads))
+    if cur <= cap:
+        yield
+        return
+    torch.set_num_threads(cap)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(cur)
+
+
+def _weighted_cov_diff_factored(
+    alpha32: torch.Tensor,
+    u_x: torch.Tensor,
+    u_y: torch.Tensor,
+    *,
+    chunk_rows: int = 64,
+) -> torch.Tensor:
+    """Compute ``sum_r alpha[i, r] * (u_x[r] u_x[r]^T - u_y[r] u_y[r]^T)`` without ``[R, d, d]`` materialization."""
+    n_g, ring_len = int(alpha32.shape[0]), int(alpha32.shape[1])
+    d_x = int(u_x.shape[1])
+    if n_g <= chunk_rows or n_g * ring_len * d_x <= 8_000_000:
+        ux_t = u_x.unsqueeze(0).expand(n_g, ring_len, d_x)
+        uy_t = u_y.unsqueeze(0).expand(n_g, ring_len, d_x)
+        ax = (alpha32.unsqueeze(2) * ux_t).transpose(1, 2)
+        ay = (alpha32.unsqueeze(2) * uy_t).transpose(1, 2)
+        return torch.bmm(ax, ux_t) - torch.bmm(ay, uy_t)
+    out = alpha32.new_empty((n_g, d_x, d_x))
+    for start in range(0, n_g, chunk_rows):
+        end = min(n_g, start + chunk_rows)
+        m = end - start
+        a_c = alpha32[start:end]
+        ux_t = u_x.unsqueeze(0).expand(m, ring_len, d_x)
+        uy_t = u_y.unsqueeze(0).expand(m, ring_len, d_x)
+        out[start:end] = torch.bmm((a_c.unsqueeze(2) * ux_t).transpose(1, 2), ux_t) - torch.bmm(
+            (a_c.unsqueeze(2) * uy_t).transpose(1, 2), uy_t
+        )
+    return out
 
 
 @torch.no_grad()
@@ -175,32 +223,34 @@ def zero_eigh_symmetric(mat: torch.Tensor, *, sweeps: int = 8) -> Tuple[torch.Te
 def _qdwh_sym_sign_f64(sym64: torch.Tensor, *, iters: int = 7, l0: float = 1e-8) -> torch.Tensor:
     """Zero-`eigh`/`svd`/`pinv` Nakatsukasa-Bai-Gygi QDWH symmetric matrix sign via Cholesky (FP64, 0 syncs)."""
     d = int(sym64.shape[-1])
-    eye = torch.eye(d, dtype=torch.float64, device=sym64.device)
-    frob = sym64.square().sum(dim=(-2, -1), keepdim=True).sqrt()
-    zero_mask = frob <= 1e-300
-    x = sym64 / frob.clamp_min(1e-300)
-    l_cur = float(l0)
-    for _ in range(int(iters)):
-        l_cur = min(l_cur, 1.0)
-        l2 = l_cur * l_cur
-        if l_cur >= 1.0 - 1e-15:
-            a_c, b_c, c_c = 3.0, 1.0, 3.0
-        else:
-            dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
-            sqd = math.sqrt(1.0 + dd)
-            a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
-            b_c = (a_c - 1.0) ** 2 / 4.0
-            c_c = a_c + b_c - 1.0
-            l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
-        x2 = x @ x
-        z = eye + c_c * x2
-        z = 0.5 * (z + z.transpose(-1, -2))
-        chol, _ = torch.linalg.cholesky_ex(z, check_errors=False)
-        x_inv = torch.cholesky_solve(x, chol)
-        x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
-        x = 0.5 * (x + x.transpose(-1, -2))
-    zeros = torch.zeros_like(x)
-    return torch.where(zero_mask | (~torch.isfinite(x)), zeros, x)
+    cap_threads = 2 if sym64.ndim == 2 else 4
+    with _cpu_linalg_thread_cap(sym64.device, cap_threads):
+        eye = torch.eye(d, dtype=torch.float64, device=sym64.device)
+        frob = sym64.square().sum(dim=(-2, -1), keepdim=True).sqrt()
+        zero_mask = frob <= 1e-300
+        x = sym64 / frob.clamp_min(1e-300)
+        l_cur = float(l0)
+        for _ in range(int(iters)):
+            l_cur = min(l_cur, 1.0)
+            l2 = l_cur * l_cur
+            if l_cur >= 1.0 - 1e-15:
+                a_c, b_c, c_c = 3.0, 1.0, 3.0
+            else:
+                dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
+                sqd = math.sqrt(1.0 + dd)
+                a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
+                b_c = (a_c - 1.0) ** 2 / 4.0
+                c_c = a_c + b_c - 1.0
+                l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
+            x2 = x @ x
+            z = eye + c_c * x2
+            z = 0.5 * (z + z.transpose(-1, -2))
+            chol, _ = torch.linalg.cholesky_ex(z, check_errors=False)
+            x_inv = torch.cholesky_solve(x, chol)
+            x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
+            x = 0.5 * (x + x.transpose(-1, -2))
+        zeros = torch.zeros_like(x)
+        return torch.where(zero_mask | (~torch.isfinite(x)), zeros, x)
 
 
 @torch.no_grad()
@@ -295,60 +345,74 @@ def _basis_ridge_diag(
     return diag
 
 
-def _sym_inv_sqrt_zero_eigh(cov_f64: torch.Tensor) -> torch.Tensor:
-    """Exact SPD inverse square root ``(clamp_min(cov, floor))^{-1/2}`` in float64 with ``0`` `eigh`."""
+def _sym_inv_sqrt_zero_eigh(cov_f64: torch.Tensor, *, rank0_identity: bool = False) -> torch.Tensor:
+    """Exact SPD inverse square root ``(clamp_min(cov, floor))^{-1/2}`` in float64 with ``0`` `eigh`.
+
+    When ``rank0_identity=True`` and ``cov_f64`` has vanishing trace (rank-0 / zero-variance Dirac
+    covariance ``mean(diag_+) <= 1e-12``), returns ``I_d`` directly instead of amplifying zero
+    eigenvalues by ``floor^{-1/2} = 1000``.
+    """
     d = int(cov_f64.shape[-1])
     sym = 0.5 * (cov_f64 + cov_f64.transpose(-1, -2))
-    if d <= 2:
-        eigvals, eigvecs = zero_eigh_symmetric(sym)
-        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
-        floor = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
-        inv_sqrt_eigs = eigvals.clamp_min(floor).rsqrt()
-        return (eigvecs * inv_sqrt_eigs.unsqueeze(0)) @ eigvecs.T
-    eye = torch.eye(d, dtype=torch.float64, device=sym.device)
-    tr_pos = torch.diagonal(sym, dim1=-2, dim2=-1).clamp_min(0.0).mean(dim=-1, keepdim=True).unsqueeze(-1)
-    floor = torch.clamp(1e-4 * torch.clamp(tr_pos, min=1e-4), min=1e-6)
-    diff = sym - floor * eye
-    sgn_d = _qdwh_sym_sign_f64(diff, iters=7, l0=1e-8)
-    abs_d = 0.5 * (diff @ sgn_d + sgn_d @ diff)
-    a_clamped = 0.5 * (sym + floor * eye + abs_d)
-    a_clamped = 0.5 * (a_clamped + a_clamped.transpose(-1, -2))
-    chol, info = torch.linalg.cholesky_ex(a_clamped, check_errors=False)
-    if sym.device.type == "cpu" and int(info.item()) != 0:
-        eigvals, eigvecs = zero_eigh_symmetric(sym)
-        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
-        fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
-        return (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
-    # A = L L^T => A^{-1/2} = L^{-T} Q where Q = polar(L^T); kappa(L^T) = sqrt(kappa(A)) <= sqrt(d*1e4) <= 1.6e3.
-    b_mat = chol.transpose(-1, -2)
-    s_b = b_mat.square().sum(dim=(-2, -1), keepdim=True).sqrt().clamp_min(1e-300)
-    x = b_mat / s_b
-    l_cur = 1e-4
-    for _ in range(6):
-        l_cur = min(l_cur, 1.0)
-        l2 = l_cur * l_cur
-        if l_cur >= 1.0 - 1e-15:
-            a_c, b_c, c_c = 3.0, 1.0, 3.0
-        else:
-            dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
-            sqd = math.sqrt(1.0 + dd)
-            a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
-            b_c = (a_c - 1.0) ** 2 / 4.0
-            c_c = a_c + b_c - 1.0
-            l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
-        z = eye + c_c * (x.transpose(-1, -2) @ x)
-        z = 0.5 * (z + z.transpose(-1, -2))
-        cz, _ = torch.linalg.cholesky_ex(z, check_errors=False)
-        x_inv = torch.cholesky_solve(x.transpose(-1, -2), cz).transpose(-1, -2)
-        x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
-    w = torch.linalg.solve_triangular(b_mat, x, upper=True)
-    w = 0.5 * (w + w.transpose(-1, -2))
-    if sym.device.type == "cpu" and not bool(torch.isfinite(w).all()):
-        eigvals, eigvecs = zero_eigh_symmetric(sym)
-        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
-        fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
-        return (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
-    return w
+    with _cpu_linalg_thread_cap(sym.device, 2):
+        if rank0_identity:
+            tr_check = float(torch.diagonal(sym, dim1=-2, dim2=-1).clamp_min(0.0).mean().item())
+            if (not math.isfinite(tr_check)) or tr_check <= 1e-12:
+                return torch.eye(d, dtype=torch.float64, device=sym.device)
+        if d <= 2:
+            eigvals, eigvecs = zero_eigh_symmetric(sym)
+            tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+            floor = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+            inv_sqrt_eigs = eigvals.clamp_min(floor).rsqrt()
+            return (eigvecs * inv_sqrt_eigs.unsqueeze(0)) @ eigvecs.T
+        eye = torch.eye(d, dtype=torch.float64, device=sym.device)
+        tr_pos = torch.diagonal(sym, dim1=-2, dim2=-1).clamp_min(0.0).mean(dim=-1, keepdim=True).unsqueeze(-1)
+        floor = torch.clamp(1e-4 * torch.clamp(tr_pos, min=1e-4), min=1e-6)
+        diff = sym - floor * eye
+        sgn_d = _qdwh_sym_sign_f64(diff, iters=7, l0=1e-8)
+        abs_d = 0.5 * (diff @ sgn_d + sgn_d @ diff)
+        a_clamped = 0.5 * (sym + floor * eye + abs_d)
+        a_clamped = 0.5 * (a_clamped + a_clamped.transpose(-1, -2))
+        chol, info = torch.linalg.cholesky_ex(a_clamped, check_errors=False)
+        if int(info.item()) != 0:
+            sym_fb = sym.detach().cpu() if sym.device.type != "cpu" else sym
+            eigvals, eigvecs = zero_eigh_symmetric(sym_fb)
+            tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+            fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+            w_fb = (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
+            return w_fb.to(device=sym.device)
+        # A = L L^T => A^{-1/2} = L^{-T} Q where Q = polar(L^T); kappa(L^T) = sqrt(kappa(A)) <= sqrt(d*1e4) <= 1.6e3.
+        b_mat = chol.transpose(-1, -2)
+        s_b = b_mat.square().sum(dim=(-2, -1), keepdim=True).sqrt().clamp_min(1e-300)
+        x = b_mat / s_b
+        l_cur = 1e-4
+        for _ in range(6):
+            l_cur = min(l_cur, 1.0)
+            l2 = l_cur * l_cur
+            if l_cur >= 1.0 - 1e-15:
+                a_c, b_c, c_c = 3.0, 1.0, 3.0
+            else:
+                dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
+                sqd = math.sqrt(1.0 + dd)
+                a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
+                b_c = (a_c - 1.0) ** 2 / 4.0
+                c_c = a_c + b_c - 1.0
+                l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
+            z = eye + c_c * (x.transpose(-1, -2) @ x)
+            z = 0.5 * (z + z.transpose(-1, -2))
+            cz, _ = torch.linalg.cholesky_ex(z, check_errors=False)
+            x_inv = torch.cholesky_solve(x.transpose(-1, -2), cz).transpose(-1, -2)
+            x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
+        w = torch.linalg.solve_triangular(b_mat, x, upper=True)
+        w = 0.5 * (w + w.transpose(-1, -2))
+        if not bool(torch.isfinite(w).all()):
+            sym_fb = sym.detach().cpu() if sym.device.type != "cpu" else sym
+            eigvals, eigvecs = zero_eigh_symmetric(sym_fb)
+            tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+            fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+            w_fb = (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
+            return w_fb.to(device=sym.device)
+        return w
 
 
 def _solve_spd_gram_zero_eigh(
@@ -359,32 +423,34 @@ def _solve_spd_gram_zero_eigh(
     need_inv: bool = True,
 ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
     p = gram_norm.shape[0]
-    a_mat = 0.5 * (gram_norm + gram_norm.T) + torch.diag(ridge_diag)
-    l_mat, info = torch.linalg.cholesky_ex(a_mat, check_errors=False)
-    if int(info.item()) != 0:
-        if p >= 3:
-            eye_p = torch.eye(p, dtype=torch.float64, device=gram_norm.device)
-            diff_a = a_mat - 1e-6 * eye_p
-            sgn_a = _qdwh_sym_sign_f64(diff_a, iters=7, l0=1e-8)
-            a_psd = 0.5 * (a_mat + 1e-6 * eye_p + 0.5 * (diff_a @ sgn_a + sgn_a @ diff_a))
-            a_psd = 0.5 * (a_psd + a_psd.T)
-            l_fb, info_fb = torch.linalg.cholesky_ex(a_psd, check_errors=False)
-            if int(info_fb.item()) == 0:
-                sol_fb = torch.cholesky_solve(rhs, l_fb)
-                if not need_inv:
-                    return sol_fb, None
-                a_inv_fb = torch.cholesky_solve(eye_p, l_fb)
-                return sol_fb, 0.5 * (a_inv_fb + a_inv_fb.T)
-        eigvals, eigvecs = zero_eigh_symmetric(a_mat)
-        eigvals = eigvals.clamp_min(1e-6)
-        a_inv = (eigvecs * eigvals.reciprocal().unsqueeze(0)) @ eigvecs.T
-        return a_inv @ rhs, (0.5 * (a_inv + a_inv.T) if need_inv else None)
-    sol = torch.cholesky_solve(rhs, l_mat)
-    if not need_inv:
-        return sol, None
-    eye_p = torch.eye(p, dtype=torch.float64, device=gram_norm.device)
-    a_inv = torch.cholesky_solve(eye_p, l_mat)
-    return sol, 0.5 * (a_inv + a_inv.T)
+    with _cpu_linalg_thread_cap(gram_norm.device, 2):
+        a_mat = 0.5 * (gram_norm + gram_norm.T) + torch.diag(ridge_diag)
+        l_mat, info = torch.linalg.cholesky_ex(a_mat, check_errors=False)
+        if int(info.item()) != 0:
+            if p >= 3:
+                eye_p = torch.eye(p, dtype=torch.float64, device=gram_norm.device)
+                diff_a = a_mat - 1e-6 * eye_p
+                sgn_a = _qdwh_sym_sign_f64(diff_a, iters=7, l0=1e-8)
+                a_psd = 0.5 * (a_mat + 1e-6 * eye_p + 0.5 * (diff_a @ sgn_a + sgn_a @ diff_a))
+                a_psd = 0.5 * (a_psd + a_psd.T)
+                l_fb, info_fb = torch.linalg.cholesky_ex(a_psd, check_errors=False)
+                if int(info_fb.item()) == 0:
+                    sol_fb = torch.cholesky_solve(rhs, l_fb)
+                    if not need_inv:
+                        return sol_fb, None
+                    a_inv_fb = torch.cholesky_solve(eye_p, l_fb)
+                    return sol_fb, 0.5 * (a_inv_fb + a_inv_fb.T)
+            a_fb = a_mat.detach().cpu() if gram_norm.device.type != "cpu" else a_mat
+            eigvals, eigvecs = zero_eigh_symmetric(a_fb)
+            eigvals = eigvals.clamp_min(1e-6)
+            a_inv = ((eigvecs * eigvals.reciprocal().unsqueeze(0)) @ eigvecs.T).to(device=gram_norm.device)
+            return a_inv @ rhs, (0.5 * (a_inv + a_inv.T) if need_inv else None)
+        sol = torch.cholesky_solve(rhs, l_mat)
+        if not need_inv:
+            return sol, None
+        eye_p = torch.eye(p, dtype=torch.float64, device=gram_norm.device)
+        a_inv = torch.cholesky_solve(eye_p, l_mat)
+        return sol, 0.5 * (a_inv + a_inv.T)
 
 
 def _validate_tensor_f64(val: Any, expected_shape: Tuple[int, ...], name: str) -> torch.Tensor:
@@ -750,6 +816,8 @@ class UnifiedV22CondFiberBank:
         c_g: torch.Tensor,
         x_g: torch.Tensor,
         y_g: torch.Tensor,
+        *,
+        multimodal_guard: bool = True,
     ) -> Optional[Dict[str, Any]]:
         """Query high-D dual/ring operators on ``c_g.device`` with exact DOF-unbiased residuals."""
         n_g, d_c = int(c_g.shape[0]), int(c_g.shape[1])
@@ -960,8 +1028,20 @@ class UnifiedV22CondFiberBank:
             else 0.0
         )
         u_nl = _smoothstep01((rho_var - 0.45) / 0.35)
-        u_drift = max(u_under, u_nl)
-        pair_gate = max(u_under * (1.0 - loc_conf * loc_conf), u_nl)
+        u_drift_raw = max(u_under, u_nl)
+        pair_gate_raw = max(u_under * (1.0 - loc_conf * loc_conf), u_nl)
+        # High-dim multimodal regime guard: when d_c approaches/exceeds ring_len (e.g. d_c=256..1929
+        # with ring_len=128) and B >= 8 without confirmed deterministic shared residual correlation
+        # (u_nl < 1.0), prevent u_under from zeroing ed_gate or activating 1-to-1 L2 regression pair_gate.
+        # Strictly 0.0 whenever d_c <= 0.5 * ring_len (low/med-dim receipts), n_g < 8, or u_nl == 1.0.
+        crowd_g = _smoothstep01((float(d_c) / float(max(1, ring_len)) - 0.50) / 0.50)
+        mm_guard = (crowd_g * (1.0 - u_nl)) if (multimodal_guard and n_g >= 8) else 0.0
+        if mm_guard > 0.0:
+            u_drift = (1.0 - mm_guard) * u_drift_raw + mm_guard * u_nl
+            pair_gate = (1.0 - mm_guard) * pair_gate_raw + mm_guard * u_nl
+        else:
+            u_drift = u_drift_raw
+            pair_gate = pair_gate_raw
 
         var_x_d = ex_r.square().mean(dim=0)
         var_y_d = ey_r.square().mean(dim=0)
@@ -1020,7 +1100,12 @@ class UnifiedV22CondFiberBank:
         cov_fib_gate = tr_y / max(tr_y + 0.005 * y_sig_e, 1e-30)
 
         # Unbiased carrier-free mean and variance discrepancy diagnostics (Gap 1 / Stage B3).
-        det_soft = max(_smoothstep01((r2_loo_2 - 0.14) / 0.06), u_drift)
+        det_soft_raw = max(_smoothstep01((r2_loo_2 - 0.14) / 0.06), u_drift)
+        if mm_guard > 0.0:
+            det_fib = det_soft_raw * _smoothstep01((0.30 - cov_fib_gate) / 0.20)
+            det_soft = (1.0 - mm_guard) * det_soft_raw + mm_guard * max(u_nl, det_fib)
+        else:
+            det_soft = det_soft_raw
         dm_raw = h_tot_sym_rr.float() @ (rx_s - ry_s)
         h_frob_sq = float(h_tot_sym_rr.square().sum().item())
         if det_soft >= 1.0 - 1e-6:
@@ -1090,6 +1175,9 @@ class UnifiedV22CondFiberBank:
             "det_soft": det_soft,
             "inv_lev2_bar": inv_lev2_bar,
             "u_drift": u_drift,
+            "u_under": u_under,
+            "ed_gate": (1.0 - u_drift) * (1.0 - u_drift),
+            "mm_guard": mm_guard,
             "pair_gate": pair_gate,
             "rho_var": rho_var,
             "u_nl": u_nl,
@@ -1197,12 +1285,15 @@ class UnifiedV22CondFiberBank:
         c_g: torch.Tensor,
         x_g: torch.Tensor,
         y_g: torch.Tensor,
+        *,
+        return_whitened_cov: bool = False,
+        multimodal_guard: bool = True,
     ) -> Optional[Dict[str, Any]]:
-        """Query pre-update cross-batch operators for stratum ``key`` (primal CPU f64 or dual high-D, ``0`` `eigh`)."""
+        """Query pre-update cross-batch operators for stratum ``key`` (primal f64 or dual high-D, ``0`` `eigh`)."""
         d_c = int(c_g.shape[1])
         d_x = int(x_g.shape[1])
         if self.uses_dual_mode(d_c, d_x):
-            return self._query_dual_stratum(key, c_g, x_g, y_g)
+            return self._query_dual_stratum(key, c_g, x_g, y_g, multimodal_guard=multimodal_guard)
         if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX or self.mode != "primal" or self.d_c != d_c or self.d_x != d_x:
             return None
         st = self.strata.get(key)
@@ -1216,97 +1307,152 @@ class UnifiedV22CondFiberBank:
         if n_eff < float(max(p + 2, 12)) or ring_len < 8:
             return None
 
-        mu_c = st["mu_c"]
-        std_c = (st["m2_c"] / max(n_eff, 1.0)).clamp_min(1e-6).sqrt()
-        phi_q, omega_q, u_q = _build_basis_and_weights(
-            c_g, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
-        )
-        inv_w = 1.0 / max(w_eff, 1.0)
-        inv_wf = 1.0 / max(w_fast, 1.0)
-        inv_n = 1.0 / n_eff
-        mean_ridge = _basis_ridge_diag(d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge)
+        dev = c_g.device
+        if st["ring_c"].device != dev:
+            for t_key in (
+                "mu_c",
+                "m2_c",
+                "g_pp",
+                "g_px",
+                "g_py",
+                "g_pp_fast",
+                "g_px_fast",
+                "g_py_fast",
+                "s_xx",
+                "s_yy",
+                "ring_c",
+                "ring_x",
+                "ring_y",
+            ):
+                st[t_key] = st[t_key].to(device=dev)
 
-        gram_slow = st["g_pp"] * inv_w
-        sol_slow, m_inv_slow = _solve_spd_gram_zero_eigh(
-            gram_slow, mean_ridge, torch.cat((st["g_px"], st["g_py"]), dim=1) * inv_w
-        )
-        b_x_slow = sol_slow[:, :d_x]
-        b_y_slow = sol_slow[:, d_x:]
-        b_pool = 0.5 * (b_x_slow + b_y_slow)
-        m_x_slow_q = phi_q @ b_x_slow
-        m_y_slow_q = phi_q @ b_y_slow
-        m_pool_q = phi_q @ b_pool
+        with _cpu_linalg_thread_cap(dev, 2):
+            mu_c = st["mu_c"]
+            std_c = (st["m2_c"] / max(n_eff, 1.0)).clamp_min(1e-6).sqrt()
+            phi_q, omega_q, u_q = _build_basis_and_weights(
+                c_g, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
+            )
+            inv_w = 1.0 / max(w_eff, 1.0)
+            inv_wf = 1.0 / max(w_fast, 1.0)
+            inv_n = 1.0 / n_eff
+            mean_ridge = _basis_ridge_diag(
+                d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge, device=dev
+            )
 
-        gram_fast = st["g_pp_fast"] * inv_wf
-        b_x_fast, _ = _solve_spd_gram_zero_eigh(gram_fast, mean_ridge, st["g_px_fast"] * inv_wf, need_inv=False)
-        m_x_fast_q = phi_q @ b_x_fast
+            gram_slow = st["g_pp"] * inv_w
+            sol_slow, m_inv_slow = _solve_spd_gram_zero_eigh(
+                gram_slow, mean_ridge, torch.cat((st["g_px"], st["g_py"]), dim=1) * inv_w
+            )
+            b_x_slow = sol_slow[:, :d_x]
+            b_y_slow = sol_slow[:, d_x:]
+            b_pool = 0.5 * (b_x_slow + b_y_slow)
+            m_x_slow_q = phi_q @ b_x_slow
+            m_y_slow_q = phi_q @ b_y_slow
+            m_pool_q = phi_q @ b_pool
 
-        n_g = int(c_g.shape[0])
-        u_mean = x_g - m_y_slow_q
-        if n_g >= 2:
-            w_phi_q = phi_q * omega_q.unsqueeze(1)
-            w_sum_q = float(omega_q.sum().item())
-            w_loo_den = (w_sum_q - omega_q).clamp_min(1.0).unsqueeze(1)
-            proj_phi = phi_q @ m_inv_slow
-            h_ii = (proj_phi * w_phi_q).sum(dim=1, keepdim=True)
-            delta_m_loo = (proj_phi @ (w_phi_q.T @ u_mean) - h_ii * u_mean) / w_loo_den
-        else:
-            delta_m_loo = m_x_fast_q - m_y_slow_q
+            gram_fast = st["g_pp_fast"] * inv_wf
+            b_x_fast, _ = _solve_spd_gram_zero_eigh(
+                gram_fast, mean_ridge, st["g_px_fast"] * inv_wf, need_inv=False
+            )
+            m_x_fast_q = phi_q @ b_x_fast
 
-        delta_m_bank = m_x_fast_q - m_y_slow_q
+            n_g = int(c_g.shape[0])
+            u_mean = x_g - m_y_slow_q
+            if n_g >= 2:
+                w_phi_q = phi_q * omega_q.unsqueeze(1)
+                w_sum_q = float(omega_q.sum().item())
+                w_loo_den = (w_sum_q - omega_q).clamp_min(1.0).unsqueeze(1)
+                proj_phi = phi_q @ m_inv_slow
+                h_ii = (proj_phi * w_phi_q).sum(dim=1, keepdim=True)
+                delta_m_loo = (proj_phi @ (w_phi_q.T @ u_mean) - h_ii * u_mean) / w_loo_den
+            else:
+                delta_m_loo = m_x_fast_q - m_y_slow_q
 
-        cov_pool = 0.5 * (st["s_xx"] + st["s_yy"]) * inv_n
-        w_mat = _sym_inv_sqrt_zero_eigh(cov_pool)
+            delta_m_bank = m_x_fast_q - m_y_slow_q
 
-        rc32 = st["ring_c"]
-        rx_ring32 = st["ring_x"]
-        ry_ring32 = st["ring_y"]
-        phi_r32, _, u_r32 = _build_basis_and_weights(
-            rc32, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
-        )
-        m_pool_r32 = phi_r32 @ b_pool.float()
+            rc32 = st["ring_c"]
+            rx_ring32 = st["ring_x"]
+            ry_ring32 = st["ring_y"]
 
-        d_qr32 = torch.cdist(u_q.float(), u_r32, p=2.0)
-        k_eff = min(self.knn_k, max(6, ring_len // 5), ring_len)
-        d_topk, _ = torch.topk(d_qr32, k=k_eff, dim=1, largest=False)
-        h_q = d_topk[:, -1].clamp_min(0.25 * math.sqrt(float(d_c)))
-        a_key = (u_q.device, ring_len)
-        log_recency = _AGE_CACHE.get(a_key)
-        if log_recency is None:
-            log_recency = -torch.arange(ring_len - 1, -1, -1, dtype=torch.float32, device=u_q.device) / 128.0
-            if len(_AGE_CACHE) < 128:
-                _AGE_CACHE[a_key] = log_recency
-        logits_k = -0.5 * (d_qr32 / h_q.unsqueeze(1)).square() + log_recency.unsqueeze(0)
-        logits_k = logits_k - logits_k.amax(dim=1, keepdim=True)
-        alpha32 = torch.softmax(logits_k, dim=1)
+            cov_pool = 0.5 * (st["s_xx"] + st["s_yy"]) * inv_n
+            tr_pos_val = float(torch.diagonal(cov_pool, dim1=-2, dim2=-1).clamp_min(0.0).mean().item())
+            # 1. Rank-starvation Ledoit-Wolf shrinkage (strictly 0.0 for d_x <= 2 or n_eff >= 2*d_x):
+            #    prevents 1000x null-space whitening spikes and false ring purging on high-D early steps.
+            u_rank = _smoothstep01((2.0 * float(d_x) - n_eff) / float(max(1, d_x))) if d_x > 2 else 0.0
+            if u_rank > 0.0 and tr_pos_val > 0.0:
+                eye_x = torch.eye(d_x, dtype=torch.float64, device=dev)
+                cov_pool = (1.0 - 0.5 * u_rank) * cov_pool + (0.5 * u_rank * tr_pos_val) * eye_x
+            # 2. Swap-, translation-, and rotation-invariant rank-0 / zero-variance Dirac guard:
+            #    uses centered ring variances (immune to lin_ridge intercept shift bias at large ||y_0||)
+            #    and is strictly 0.0 whenever var_ring >= 1e-3 or both X & Y have variance >= 1e-6.
+            vx_r = float((rx_ring32 - rx_ring32.mean(dim=0, keepdim=True)).square().mean().item())
+            vy_r = float((ry_ring32 - ry_ring32.mean(dim=0, keepdim=True)).square().mean().item())
+            var_ring = 0.5 * (vx_r + vy_r)
+            var_min = min(vx_r, vy_r)
+            if var_ring < 1e-3 and (var_min < 1e-6 or var_ring < 1e-10):
+                u_vanish = _smoothstep01((1e-3 - var_ring) / (1e-3 - 1e-5))
+                u_one_zero = _smoothstep01((1e-6 - var_min) / 1e-6)
+                u_both_zero = _smoothstep01((1e-10 - var_ring) / 1e-10)
+                g_dirac = u_vanish * max(u_both_zero, u_one_zero)
+                if g_dirac > 0.0:
+                    eye_x = torch.eye(d_x, dtype=torch.float64, device=dev)
+                    cov_pool = (1.0 - g_dirac) * cov_pool + g_dirac * eye_x
+            w_mat = _sym_inv_sqrt_zero_eigh(cov_pool, rank0_identity=True)
 
-        res_x_r = rx_ring32 - m_pool_r32
-        res_y_r = ry_ring32 - m_pool_r32
-        dcov_r = (
-            res_x_r.unsqueeze(2) * res_x_r.unsqueeze(1)
-            - res_y_r.unsqueeze(2) * res_y_r.unsqueeze(1)
-        )
-        delta_cov_loc = (alpha32 @ dcov_r.reshape(ring_len, d_x * d_x)).reshape(n_g, d_x, d_x).double()
+            phi_r32, _, u_r32 = _build_basis_and_weights(
+                rc32, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
+            )
+            m_pool_r32 = phi_r32 @ b_pool.float()
 
-        m_x_loc_q = m_pool_q + 0.5 * (alpha32 @ (rx_ring32 - ry_ring32)).double()
+            d_qr32 = torch.cdist(u_q.float(), u_r32, p=2.0)
+            k_eff = min(self.knn_k, max(6, ring_len // 5), ring_len)
+            d_topk, _ = torch.topk(d_qr32, k=k_eff, dim=1, largest=False)
+            h_q = d_topk[:, -1].clamp_min(0.25 * math.sqrt(float(d_c)))
+            a_key = (u_q.device, ring_len)
+            log_recency = _AGE_CACHE.get(a_key)
+            if log_recency is None:
+                log_recency = -torch.arange(ring_len - 1, -1, -1, dtype=torch.float32, device=u_q.device) / 128.0
+                if len(_AGE_CACHE) < 128:
+                    _AGE_CACHE[a_key] = log_recency
+            logits_k = -0.5 * (d_qr32 / h_q.unsqueeze(1)).square() + log_recency.unsqueeze(0)
+            logits_k = logits_k - logits_k.amax(dim=1, keepdim=True)
+            alpha32 = torch.softmax(logits_k, dim=1)
 
-        db_w = (b_x_slow - b_y_slow) @ w_mat
-        raw_param_sq = float(db_w.square().sum().item()) / float(max(1, d_x))
-        param_noise_floor = 2.0 * float(p) / max(n_eff, 1.0)
-        mean_err_excess = max(0.0, raw_param_sq - param_noise_floor)
-        # Strictly causal cross-batch unbiased conditional mean error (uses past b_x_slow - b_y_slow
-        # before update_stratum -> E[cond_mu_sq] == 0 identically at P(X|c) == P(Y|c)).
-        dm_w_q = (m_x_slow_q - m_y_slow_q) @ w_mat
-        xy_w_q = (x_g - y_g) @ w_mat
-        cond_mu_sq = float((xy_w_q * dm_w_q).sum().item()) / float(max(1, n_g * d_x))
+            res_x_r = rx_ring32 - m_pool_r32
+            res_y_r = ry_ring32 - m_pool_r32
+            if return_whitened_cov:
+                w_mat32 = w_mat.float()
+                res_x_w = res_x_r @ w_mat32
+                res_y_w = res_y_r @ w_mat32
+                delta_cov_w: Optional[torch.Tensor] = _weighted_cov_diff_factored(
+                    alpha32, res_x_w, res_y_w
+                )
+                delta_cov_loc: Optional[torch.Tensor] = None
+            else:
+                delta_cov_w = None
+                delta_cov_loc = _weighted_cov_diff_factored(alpha32, res_x_r, res_y_r).double()
 
-        e_x = float((((x_g - m_x_slow_q).mean(dim=0)) @ w_mat).norm().item())
-        e_y = float((((y_g - m_y_slow_q).mean(dim=0)) @ w_mat).norm().item())
-        z_innov = math.sqrt(float(n_g) / float(max(1, d_x))) * max(e_x, e_y)
-        c_jump = float(((c_g.mean(dim=0) - mu_c) / std_c).norm().item()) * math.sqrt(float(n_g) / float(max(1, d_c)))
-        z_innov = max(z_innov, c_jump)
+            m_x_loc_q = m_pool_q + 0.5 * (alpha32 @ (rx_ring32 - ry_ring32)).double()
 
-        return {
+            db_w = (b_x_slow - b_y_slow) @ w_mat
+            raw_param_sq = float(db_w.square().sum().item()) / float(max(1, d_x))
+            param_noise_floor = 2.0 * float(p) / max(n_eff, 1.0)
+            mean_err_excess = max(0.0, raw_param_sq - param_noise_floor)
+            # Strictly causal cross-batch unbiased conditional mean error (uses past b_x_slow - b_y_slow
+            # before update_stratum -> E[cond_mu_sq] == 0 identically at P(X|c) == P(Y|c)).
+            dm_w_q = (m_x_slow_q - m_y_slow_q) @ w_mat
+            xy_w_q = (x_g - y_g) @ w_mat
+            cond_mu_sq = float((xy_w_q * dm_w_q).sum().item()) / float(max(1, n_g * d_x))
+
+            e_x = float((((x_g - m_x_slow_q).mean(dim=0)) @ w_mat).norm().item())
+            e_y = float((((y_g - m_y_slow_q).mean(dim=0)) @ w_mat).norm().item())
+            z_innov = math.sqrt(float(n_g) / float(max(1, d_x))) * max(e_x, e_y)
+            c_jump = float(((c_g.mean(dim=0) - mu_c) / std_c).norm().item()) * math.sqrt(
+                float(n_g) / float(max(1, d_c))
+            )
+            z_innov = max(z_innov, c_jump)
+
+        out: Dict[str, Any] = {
             "mode": "primal",
             "n_eff": n_eff,
             "ring_len": ring_len,
@@ -1316,12 +1462,16 @@ class UnifiedV22CondFiberBank:
             "w_mat": w_mat,
             "delta_m_bank": delta_m_bank,
             "delta_m_loo": delta_m_loo,
-            "delta_cov_loc": delta_cov_loc,
             "mean_err_sq": mean_err_excess,
             "cond_mu_sq": cond_mu_sq,
             "var_err_sq": 0.0,
             "z_innov": z_innov,
         }
+        if return_whitened_cov:
+            out["delta_cov_w"] = delta_cov_w
+        else:
+            out["delta_cov_loc"] = delta_cov_loc
+        return out
 
     @torch.no_grad()
     def update_stratum(
@@ -1356,129 +1506,159 @@ class UnifiedV22CondFiberBank:
         if key not in self.strata and len(self.strata) >= _MAX_STRATA:
             return
 
-        c_bar = c_g.mean(dim=0)
-        c_dev = c_g - c_bar.unsqueeze(0)
-        c_m2_batch = c_dev.square().sum(dim=0)
-        rc_new = c_g.float()
-        rx_new = x_g.float()
-        ry_new = y_g.float()
+        dev = c_g.device
+        with _cpu_linalg_thread_cap(dev, 2):
+            c_bar = c_g.mean(dim=0)
+            c_dev = c_g - c_bar.unsqueeze(0)
+            c_m2_batch = c_dev.square().sum(dim=0)
+            rc_new = c_g.float()
+            rx_new = x_g.float()
+            ry_new = y_g.float()
 
-        st = self.strata.get(key)
-        if st is None:
-            n_new = float(n_g)
-            mu_c = c_bar.clone()
-            m2_c = c_m2_batch.clone()
-            std_c = (m2_c / max(n_new, 1.0)).clamp_min(1e-6).sqrt()
+            st = self.strata.get(key)
+            if st is None:
+                n_new = float(n_g)
+                mu_c = c_bar.clone()
+                m2_c = c_m2_batch.clone()
+                std_c = (m2_c / max(n_new, 1.0)).clamp_min(1e-6).sqrt()
+                phi, omega, _ = _build_basis_and_weights(
+                    c_g, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
+                )
+                w_batch = float(omega.sum().item())
+                w_phi = phi * omega.unsqueeze(1)
+                g_pp = w_phi.T @ phi
+                g_px = w_phi.T @ x_g
+                g_py = w_phi.T @ y_g
+
+                ridge = _basis_ridge_diag(
+                    d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge, device=dev
+                )
+                sol, _ = _solve_spd_gram_zero_eigh(
+                    g_pp / max(w_batch, 1.0),
+                    ridge,
+                    torch.cat((g_px, g_py), dim=1) / max(w_batch, 1.0),
+                    need_inv=False,
+                )
+                rx = x_g - phi @ sol[:, :d_x]
+                ry = y_g - phi @ sol[:, d_x:]
+                s_xx = rx.T @ rx
+                s_yy = ry.T @ ry
+
+                cap = self.ring_capacity
+                self.strata[key] = {
+                    "n_eff": n_new,
+                    "n_fast": n_new,
+                    "w_eff": w_batch,
+                    "w_fast": w_batch,
+                    "mu_c": mu_c,
+                    "m2_c": m2_c,
+                    "g_pp": g_pp,
+                    "g_px": g_px,
+                    "g_py": g_py,
+                    "g_pp_fast": g_pp.clone(),
+                    "g_px_fast": g_px.clone(),
+                    "g_py_fast": g_py.clone(),
+                    "s_xx": s_xx,
+                    "s_yy": s_yy,
+                    "ring_c": rc_new[-cap:].clone(),
+                    "ring_x": rx_new[-cap:].clone(),
+                    "ring_y": ry_new[-cap:].clone(),
+                }
+                return
+
+            if st["ring_c"].device != dev:
+                for t_key in (
+                    "mu_c",
+                    "m2_c",
+                    "g_pp",
+                    "g_px",
+                    "g_py",
+                    "g_pp_fast",
+                    "g_px_fast",
+                    "g_py_fast",
+                    "s_xx",
+                    "s_yy",
+                    "ring_c",
+                    "ring_x",
+                    "ring_y",
+                ):
+                    st[t_key] = st[t_key].to(device=dev)
+
+            excess = max(0.0, float(z_innov) - self.innov_threshold)
+            decay_mod = math.exp(-0.5 * excess * excess)
+            gamma_s = self.gamma_min + (self.gamma_base - self.gamma_min) * decay_mod
+            gamma_f = self.gamma_min + (self.gamma_fast - self.gamma_min) * decay_mod
+
+            n_old = gamma_s * float(st["n_eff"])
+            n_new = n_old + float(n_g)
+            n_fast_new = gamma_f * float(st["n_fast"]) + float(n_g)
+
+            delta_c = c_bar - st["mu_c"]
+            mu_c_new = st["mu_c"] + (float(n_g) / n_new) * delta_c
+            m2_c_new = (gamma_s * st["m2_c"] + c_m2_batch + (n_old * float(n_g) / n_new) * delta_c.square()).clamp_min(0.0)
+            std_c_new = (m2_c_new / max(n_new, 1.0)).clamp_min(1e-6).sqrt()
+
             phi, omega, _ = _build_basis_and_weights(
-                c_g, mu_c, std_c, tail_leverage_gain=self.tail_leverage_gain
+                c_g, mu_c_new, std_c_new, tail_leverage_gain=self.tail_leverage_gain
             )
             w_batch = float(omega.sum().item())
-            w_phi = phi * omega.unsqueeze(1)
-            g_pp = w_phi.T @ phi
-            g_px = w_phi.T @ x_g
-            g_py = w_phi.T @ y_g
+            w_eff_new = gamma_s * float(st["w_eff"]) + w_batch
+            w_fast_new = gamma_f * float(st["w_fast"]) + w_batch
 
-            ridge = _basis_ridge_diag(d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge)
+            w_phi = phi * omega.unsqueeze(1)
+            phi_t_phi = w_phi.T @ phi
+            phi_t_x = w_phi.T @ x_g
+            phi_t_y = w_phi.T @ y_g
+
+            g_pp_new = gamma_s * st["g_pp"] + phi_t_phi
+            g_px_new = gamma_s * st["g_px"] + phi_t_x
+            g_py_new = gamma_s * st["g_py"] + phi_t_y
+
+            g_pp_fast_new = gamma_f * st["g_pp_fast"] + phi_t_phi
+            g_px_fast_new = gamma_f * st["g_px_fast"] + phi_t_x
+            g_py_fast_new = gamma_f * st["g_py_fast"] + phi_t_y
+
+            ridge = _basis_ridge_diag(
+                d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge, device=dev
+            )
             sol, _ = _solve_spd_gram_zero_eigh(
-                g_pp / max(w_batch, 1.0), ridge, torch.cat((g_px, g_py), dim=1) / max(w_batch, 1.0), need_inv=False
+                g_pp_new / max(w_eff_new, 1.0),
+                ridge,
+                torch.cat((g_px_new, g_py_new), dim=1) / max(w_eff_new, 1.0),
+                need_inv=False,
             )
             rx = x_g - phi @ sol[:, :d_x]
             ry = y_g - phi @ sol[:, d_x:]
-            s_xx = rx.T @ rx
-            s_yy = ry.T @ ry
+            s_xx_new = gamma_s * st["s_xx"] + (rx.T @ rx)
+            s_yy_new = gamma_s * st["s_yy"] + (ry.T @ ry)
+
+            keep_old = int(round(float(st["ring_c"].shape[0]) * max(0.25, decay_mod))) if decay_mod < 0.9 else int(st["ring_c"].shape[0])
+            old_c = st["ring_c"][-keep_old:] if keep_old > 0 else st["ring_c"][:0]
+            old_x = st["ring_x"][-keep_old:] if keep_old > 0 else st["ring_x"][:0]
+            old_y = st["ring_y"][-keep_old:] if keep_old > 0 else st["ring_y"][:0]
 
             cap = self.ring_capacity
-            self.strata[key] = {
-                "n_eff": n_new,
-                "n_fast": n_new,
-                "w_eff": w_batch,
-                "w_fast": w_batch,
-                "mu_c": mu_c,
-                "m2_c": m2_c,
-                "g_pp": g_pp,
-                "g_px": g_px,
-                "g_py": g_py,
-                "g_pp_fast": g_pp.clone(),
-                "g_px_fast": g_px.clone(),
-                "g_py_fast": g_py.clone(),
-                "s_xx": s_xx,
-                "s_yy": s_yy,
-                "ring_c": rc_new[-cap:].clone(),
-                "ring_x": rx_new[-cap:].clone(),
-                "ring_y": ry_new[-cap:].clone(),
-            }
-            return
+            ring_c = torch.cat((old_c, rc_new), dim=0)[-cap:]
+            ring_x = torch.cat((old_x, rx_new), dim=0)[-cap:]
+            ring_y = torch.cat((old_y, ry_new), dim=0)[-cap:]
 
-        excess = max(0.0, float(z_innov) - self.innov_threshold)
-        decay_mod = math.exp(-0.5 * excess * excess)
-        gamma_s = self.gamma_min + (self.gamma_base - self.gamma_min) * decay_mod
-        gamma_f = self.gamma_min + (self.gamma_fast - self.gamma_min) * decay_mod
-
-        n_old = gamma_s * float(st["n_eff"])
-        n_new = n_old + float(n_g)
-        n_fast_new = gamma_f * float(st["n_fast"]) + float(n_g)
-
-        delta_c = c_bar - st["mu_c"]
-        mu_c_new = st["mu_c"] + (float(n_g) / n_new) * delta_c
-        m2_c_new = (gamma_s * st["m2_c"] + c_m2_batch + (n_old * float(n_g) / n_new) * delta_c.square()).clamp_min(0.0)
-        std_c_new = (m2_c_new / max(n_new, 1.0)).clamp_min(1e-6).sqrt()
-
-        phi, omega, _ = _build_basis_and_weights(
-            c_g, mu_c_new, std_c_new, tail_leverage_gain=self.tail_leverage_gain
-        )
-        w_batch = float(omega.sum().item())
-        w_eff_new = gamma_s * float(st["w_eff"]) + w_batch
-        w_fast_new = gamma_f * float(st["w_fast"]) + w_batch
-
-        w_phi = phi * omega.unsqueeze(1)
-        phi_t_phi = w_phi.T @ phi
-        phi_t_x = w_phi.T @ x_g
-        phi_t_y = w_phi.T @ y_g
-
-        g_pp_new = gamma_s * st["g_pp"] + phi_t_phi
-        g_px_new = gamma_s * st["g_px"] + phi_t_x
-        g_py_new = gamma_s * st["g_py"] + phi_t_y
-
-        g_pp_fast_new = gamma_f * st["g_pp_fast"] + phi_t_phi
-        g_px_fast_new = gamma_f * st["g_px_fast"] + phi_t_x
-        g_py_fast_new = gamma_f * st["g_py_fast"] + phi_t_y
-
-        ridge = _basis_ridge_diag(d_c, lin_ridge=self.lin_ridge, nl_ridge=self.nl_ridge)
-        sol, _ = _solve_spd_gram_zero_eigh(
-            g_pp_new / max(w_eff_new, 1.0), ridge, torch.cat((g_px_new, g_py_new), dim=1) / max(w_eff_new, 1.0), need_inv=False
-        )
-        rx = x_g - phi @ sol[:, :d_x]
-        ry = y_g - phi @ sol[:, d_x:]
-        s_xx_new = gamma_s * st["s_xx"] + (rx.T @ rx)
-        s_yy_new = gamma_s * st["s_yy"] + (ry.T @ ry)
-
-        keep_old = int(round(float(st["ring_c"].shape[0]) * max(0.25, decay_mod))) if decay_mod < 0.9 else int(st["ring_c"].shape[0])
-        old_c = st["ring_c"][-keep_old:] if keep_old > 0 else st["ring_c"][:0]
-        old_x = st["ring_x"][-keep_old:] if keep_old > 0 else st["ring_x"][:0]
-        old_y = st["ring_y"][-keep_old:] if keep_old > 0 else st["ring_y"][:0]
-
-        cap = self.ring_capacity
-        ring_c = torch.cat((old_c, rc_new), dim=0)[-cap:]
-        ring_x = torch.cat((old_x, rx_new), dim=0)[-cap:]
-        ring_y = torch.cat((old_y, ry_new), dim=0)[-cap:]
-
-        st["n_eff"] = n_new
-        st["n_fast"] = n_fast_new
-        st["w_eff"] = w_eff_new
-        st["w_fast"] = w_fast_new
-        st["mu_c"] = mu_c_new
-        st["m2_c"] = m2_c_new
-        st["g_pp"] = g_pp_new
-        st["g_px"] = g_px_new
-        st["g_py"] = g_py_new
-        st["g_pp_fast"] = g_pp_fast_new
-        st["g_px_fast"] = g_px_fast_new
-        st["g_py_fast"] = g_py_fast_new
-        st["s_xx"] = s_xx_new
-        st["s_yy"] = s_yy_new
-        st["ring_c"] = ring_c
-        st["ring_x"] = ring_x
-        st["ring_y"] = ring_y
+            st["n_eff"] = n_new
+            st["n_fast"] = n_fast_new
+            st["w_eff"] = w_eff_new
+            st["w_fast"] = w_fast_new
+            st["mu_c"] = mu_c_new
+            st["m2_c"] = m2_c_new
+            st["g_pp"] = g_pp_new
+            st["g_px"] = g_px_new
+            st["g_py"] = g_py_new
+            st["g_pp_fast"] = g_pp_fast_new
+            st["g_px_fast"] = g_px_fast_new
+            st["g_py_fast"] = g_py_fast_new
+            st["s_xx"] = s_xx_new
+            st["s_yy"] = s_yy_new
+            st["ring_c"] = ring_c
+            st["ring_x"] = ring_x
+            st["ring_y"] = ring_y
 
 
 __all__ = [

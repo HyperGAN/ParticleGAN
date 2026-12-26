@@ -3896,6 +3896,8 @@ def unified_v22_conditional_loss(
     real_logits: Optional[torch.Tensor] = None,
     fake_logits: Optional[torch.Tensor] = None,
     t1c: Optional[UnifiedV22CouplingLoss] = None,
+    dual_multimodal_guard: bool = True,
+    primal_bank_device: str = "auto",
 ) -> torch.Tensor:
     """Zero-`eigh` cross-batch paired-ring + sufficient-statistics conditional fiber discrepancy."""
     b_n = x_fake.shape[0]
@@ -3975,9 +3977,9 @@ def unified_v22_conditional_loss(
         dual_m_pool: Optional[torch.Tensor] = None
         dual_m_gate: Optional[torch.Tensor] = None
 
-        c_cpu64: Optional[torch.Tensor] = None
-        x_cpu64: Optional[torch.Tensor] = None
-        y_cpu64: Optional[torch.Tensor] = None
+        c_bank64: Optional[torch.Tensor] = None
+        x_bank64: Optional[torch.Tensor] = None
+        y_bank64: Optional[torch.Tensor] = None
         pending_updates: List[Tuple[Tuple[int, ...], torch.Tensor, float]] = []
         r_op_worst = 0.0
         r_cond_mu_sq_avg = 0.0
@@ -3989,13 +3991,18 @@ def unified_v22_conditional_loss(
         eb_g_mass = 0.0
 
         if primal_eligible:
-            cpu = torch.device("cpu")
+            if primal_bank_device not in ("auto", "cpu", "device"):
+                raise ValueError("primal_bank_device must be 'auto', 'cpu', or 'device'")
+            use_orig_dev = (primal_bank_device == "device") or (
+                primal_bank_device == "auto" and orig_dev.type == "cuda" and dim > 16
+            )
+            bank_dev = orig_dev if use_orig_dev else torch.device("cpu")
             strata_groups = _group_strata_cpu(b_n, disc_eff)
-            cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
-            c_cpu64 = cxy_cpu64[:, :d_c]
-            x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
-            y_cpu64 = cxy_cpu64[:, d_c + dim :]
-            has_op_row = torch.zeros(b_n, dtype=torch.bool, device=cpu)
+            cxy_bank64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=bank_dev, dtype=torch.float64)
+            c_bank64 = cxy_bank64[:, :d_c]
+            x_bank64 = cxy_bank64[:, d_c : d_c + dim]
+            y_bank64 = cxy_bank64[:, d_c + dim :]
+            has_op_row = torch.zeros(b_n, dtype=torch.bool, device=bank_dev)
 
             for key, idx_cpu in strata_groups:
                 n_g = int(idx_cpu.shape[0])
@@ -4003,49 +4010,49 @@ def unified_v22_conditional_loss(
                     continue
                 if key not in bank.strata and len(bank.strata) >= _MAX_STRATA:
                     continue
-                c_g = c_cpu64[idx_cpu]
-                x_g = x_cpu64[idx_cpu]
-                y_g = y_cpu64[idx_cpu]
-                q = bank.query_stratum(key, c_g, x_g, y_g)
+                idx_b = idx_cpu.to(device=bank_dev) if bank_dev.type != "cpu" else idx_cpu
+                c_g = c_bank64[idx_b]
+                x_g = x_bank64[idx_b]
+                y_g = y_bank64[idx_b]
+                q = bank.query_stratum(key, c_g, x_g, y_g, return_whitened_cov=True)
                 z_innov = 0.0
                 if q is not None:
                     if op_w_mat is None:
                         op_w_mat = (
-                            torch.eye(dim, dtype=torch.float32, device=cpu)
+                            torch.eye(dim, dtype=torch.float32, device=bank_dev)
                             .unsqueeze(0)
                             .expand(b_n, dim, dim)
                             .clone()
                         )
-                        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-                        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-                        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=cpu)
-                        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=cpu)
-                        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-                        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=cpu)
+                        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=bank_dev)
+                        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=bank_dev)
+                        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=bank_dev)
+                        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=bank_dev)
+                        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=bank_dev)
+                        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=bank_dev)
 
                     ring_len = float(q["ring_len"])
                     w_mat_gate = ring_len / (ring_len + 32.0)
-                    m_pool_cpu[idx_cpu] = q["m_pool"].float()
-                    m_pool_gate[idx_cpu] = float(w_mat_gate)
+                    m_pool_cpu[idx_b] = q["m_pool"].float()
+                    m_pool_gate[idx_b] = float(w_mat_gate)
 
                     w_mat = q["w_mat"]
                     dm_blend = (1.0 - bank_mean_blend) * q["delta_m_loo"] + bank_mean_blend * q["delta_m_bank"]
                     dm_w = _odd_radial_saturate(dm_blend @ w_mat, tau=3.0).float()
 
                     w_mat32 = w_mat.float()
-                    dcov32 = q["delta_cov_loc"].float()
-                    ecov_w = torch.matmul(w_mat32.unsqueeze(0), torch.matmul(dcov32, w_mat32.unsqueeze(0)))
+                    ecov_w = q["delta_cov_w"]
                     ecov_w = _odd_frob_saturate(0.5 * (ecov_w + ecov_w.transpose(-1, -2)), tau=1.5)
 
                     omega_g = q["omega"].float()
                     omega_norm = omega_g / omega_g.mean().clamp_min(1e-6)
 
-                    has_op_row[idx_cpu] = True
-                    op_w_mat[idx_cpu] = w_mat32.unsqueeze(0)
-                    op_dm_w[idx_cpu] = dm_w
-                    op_mx[idx_cpu] = q["m_x"].float()
-                    op_ecov_w[idx_cpu] = ecov_w
-                    op_row_w[idx_cpu] = float(w_mat_gate) * omega_norm
+                    has_op_row[idx_b] = True
+                    op_w_mat[idx_b] = w_mat32.unsqueeze(0)
+                    op_dm_w[idx_b] = dm_w
+                    op_mx[idx_b] = q["m_x"].float()
+                    op_ecov_w[idx_b] = ecov_w
+                    op_row_w[idx_b] = float(w_mat_gate) * omega_norm
                     z_innov = float(q["z_innov"])
 
                     r_stratum = float(q["mean_err_sq"])
@@ -4070,7 +4077,7 @@ def unified_v22_conditional_loss(
                             if float(eb_info["r_ring_ex"]) > r_ring_worst:
                                 r_ring_worst = float(eb_info["r_ring_ex"])
                             eb_frames.append(eb_info)
-                pending_updates.append((key, idx_cpu, z_innov))
+                pending_updates.append((key, idx_b, z_innov))
         elif dual_eligible:
             strata_groups = _group_strata_cpu(b_n, disc_eff)
             has_dual_row = torch.zeros(b_n, dtype=torch.bool, device=orig_dev)
@@ -4085,7 +4092,7 @@ def unified_v22_conditional_loss(
                 c_g = c_f32[idx_d]
                 x_g = x_det32[idx_d]
                 y_g = y_det32[idx_d]
-                q = bank.query_stratum(key, c_g, x_g, y_g)
+                q = bank.query_stratum(key, c_g, x_g, y_g, multimodal_guard=dual_multimodal_guard)
                 z_innov = 0.0
                 if q is not None:
                     if dual_m_pool is None:
@@ -4116,6 +4123,7 @@ def unified_v22_conditional_loss(
                         "row_w": float(w_mat_gate) * omega_norm,
                         "s_mass": float(n_g) / float(b_n),
                         "u_drift": float(q["u_drift"]),
+                        "mm_guard": float(q.get("mm_guard", 0.0)),
                         "pair_gate": float(q["pair_gate"]),
                         "seed_gate": float(q["seed_gate"]),
                         "loc_conf": float(q["loc_conf"]),
@@ -4167,12 +4175,12 @@ def unified_v22_conditional_loss(
 
         if bank_eligible and allow_state_update and pending_updates:
             if primal_eligible:
-                for key, idx_cpu, z_innov in pending_updates:
+                for key, idx_b, z_innov in pending_updates:
                     bank.update_stratum(
                         key,
-                        c_cpu64[idx_cpu],
-                        x_cpu64[idx_cpu],
-                        y_cpu64[idx_cpu],
+                        c_bank64[idx_b],
+                        x_bank64[idx_b],
+                        y_bank64[idx_b],
                         z_innov=z_innov,
                     )
             else:
@@ -4236,29 +4244,62 @@ def unified_v22_conditional_loss(
         w_imq = (k_c * inv_sqrt_deg.unsqueeze(1) * inv_sqrt_deg.unsqueeze(0)) / float(b_n)
         w_imq_sym = 0.5 * (w_imq + w_imq.T)
         if use_psd_imq:
-            # Strictly PSD full kernel (including K_c[i, i] = 1.0 for valid rows): eliminates
-            # hollow-diagonal negative curvature on deterministic / small-B / high-D fibers.
-            diag_w = torch.where(valid_row, (inv_sqrt_deg * inv_sqrt_deg) / float(b_n), torch.zeros_like(inv_sqrt_deg))
-            w_imq_loss_sym = w_imq_sym + torch.diag(diag_w)
+            # Strictly PSD full kernel (including K_c[i, i] = 1.0 for valid rows) for small-B or
+            # well-determined/deterministic dual fibers; smoothly hollow (psd_diag_w -> 0) under the
+            # high-dim multimodal guard so diagonal K_c[i,i]=1 attraction with zero psi_xx[i,i]
+            # repulsion cannot collapse multimodal branches toward E[Y|c] at Nash equilibrium.
+            mm_avg = (
+                sum(float(fr["s_mass"]) * float(fr["mm_guard"]) for fr in dual_frames)
+                if (has_any_dual and b_n >= 8)
+                else 0.0
+            )
+            psd_diag_w = 1.0 if b_n < 8 else max(0.0, 1.0 - mm_avg)
+            if psd_diag_w > 0.0:
+                diag_w = torch.where(
+                    valid_row,
+                    (inv_sqrt_deg * inv_sqrt_deg) * (psd_diag_w / float(b_n)),
+                    torch.zeros_like(inv_sqrt_deg),
+                )
+                w_imq_loss_sym = w_imq_sym + torch.diag(diag_w)
+            else:
+                w_imq_loss_sym = w_imq_sym
         else:
             w_imq_loss_sym = w_imq_sym
         w_imq_dt = w_imq_loss_sym.to(x_flat.dtype)
 
         use_bank_op = has_any_primal and (not eb_frames or eb_g_mass < 0.9999)
         use_bank_cov_op = use_bank_op and cov_op_weight > 0.0
+        work_dtype = torch.float64 if x_flat.dtype == torch.float64 else torch.float32
         if has_any_primal:
             if use_bank_cov_op:
                 op_ecov_dev = op_ecov_w.to(device=orig_dev)
                 op_epos_dev, op_eneg_dev = sym_eigensplit_zero_eigh(op_ecov_dev)
-            op_w_mat_dev = op_w_mat.to(device=orig_dev)
-            op_dm_w_dev = op_dm_w.to(device=orig_dev)
-            op_mx_dev = op_mx.to(device=orig_dev)
-            op_row_w_dev = op_row_w.to(device=orig_dev)
-            op_bank_row_w_dev = op_row_w_dev * (1.0 - eb_g_row.squeeze(1)) if eb_frames else op_row_w_dev
+                if work_dtype == torch.float64:
+                    op_epos_dev = op_epos_dev.to(dtype=work_dtype)
+                    op_eneg_dev = op_eneg_dev.to(dtype=work_dtype)
+            op_w_mat_dev = op_w_mat.to(device=orig_dev, dtype=work_dtype)
+            op_dm_w_dev = op_dm_w.to(device=orig_dev, dtype=work_dtype)
+            op_mx_dev = op_mx.to(device=orig_dev, dtype=work_dtype)
+            op_row_w_dev = op_row_w.to(device=orig_dev, dtype=work_dtype)
+            op_bank_row_w_dev = (
+                op_row_w_dev * (1.0 - eb_g_row.squeeze(1).to(dtype=work_dtype))
+                if eb_frames
+                else op_row_w_dev
+            )
 
-    x_f32 = x_flat.float()
-    xw = (x_f32 - m_hat32) * w_coord
-    yw = (y_det32 - m_hat32) * w_coord
+    x_f32 = x_flat if work_dtype == torch.float64 else x_flat.float()
+    if work_dtype == torch.float64:
+        m_hat_w = m_hat32.to(dtype=work_dtype)
+        y_det_w = y_det32.to(dtype=work_dtype)
+        w_coord_w = w_coord.to(dtype=work_dtype)
+        ell_f_w = ell_f.to(dtype=work_dtype)
+    else:
+        m_hat_w = m_hat32
+        y_det_w = y_det32
+        w_coord_w = w_coord
+        ell_f_w = ell_f
+    xw = (x_f32 - m_hat_w) * w_coord_w
+    yw = (y_det_w - m_hat_w) * w_coord_w
     sq_w_xy = (
         xw.square().sum(dim=-1, keepdim=True)
         + yw.square().sum(dim=-1).unsqueeze(0)
@@ -4275,14 +4316,15 @@ def unified_v22_conditional_loss(
     psi_xy = torch.zeros_like(sq_w_xy)
     psi_xx = torch.zeros_like(sq_w_xx)
     for s_mult in (0.35, 1.0, 2.8):
-        ell_s = ell_f * s_mult
+        ell_s = ell_f_w * s_mult
         ell_s2 = ell_s.square()
         rad_s_xy = torch.sqrt(ell_s2 + sq_w_xy)
         psi_xy = psi_xy + (ell_s * sq_w_xy) / (rad_s_xy * (ell_s + rad_s_xy))
         rad_s_xx = torch.sqrt(ell_s2 + sq_w_xx)
         psi_xx = psi_xx + (ell_s * sq_w_xx) / (rad_s_xx * (ell_s + rad_s_xx))
-    psi_xy_t = (psi_xy * (1.0 / 3.0)).clamp_max(fmax).to(x_flat.dtype)
-    psi_xx_t = (psi_xx * (1.0 / 3.0)).clamp_max(fmax).to(x_flat.dtype)
+    fmax_psi = min(fmax, torch.finfo(psi_xy.dtype).max * (0.25 / math.sqrt(float(dim) + 1.0)))
+    psi_xy_t = (psi_xy * (1.0 / 3.0)).clamp_max(fmax_psi).to(x_flat.dtype)
+    psi_xx_t = (psi_xx * (1.0 / 3.0)).clamp_max(fmax_psi).to(x_flat.dtype)
     loss_imq = (w_imq_dt * psi_xy_t).sum() - 0.5 * (w_imq_dt * psi_xx_t).sum()
 
     loss_op = x_flat.new_zeros(())
@@ -4319,44 +4361,84 @@ def unified_v22_conditional_loss(
             inv_sc = 1.0 / sc_ed
             inv_sc2 = inv_sc * inv_sc
             u_dr = float(fr["u_drift"])
+            mm_g = float(fr["mm_guard"]) if n_g >= 8 else 0.0
             eps2 = (1e-3 * sc_ed) ** 2
             pair_gate = float(fr["pair_gate"])
+            fr_row_w = fr["row_w"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["row_w"]
+            fr_m_x = fr["m_x"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["m_x"]
+            fr_m_y = fr["m_y"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["m_y"]
+            fr_ey_r = fr["ey_stat_r"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["ey_stat_r"]
+            fr_alpha_q = fr["alpha_q"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["alpha_q"]
+            fr_w_qq = fr["w_qq"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["w_qq"]
+            fr_w_qq_cov = fr["w_qq_cov"].to(dtype=work_dtype) if work_dtype == torch.float64 else fr["w_qq_cov"]
             if pair_gate > 0.0:
                 has_pair_gate = True
-                diff_xy = x_f32[idx_d] - y_det32[idx_d]
+                diff_xy = x_f32[idx_d] - y_det_w[idx_d]
                 d_pair = torch.sqrt(diff_xy.square().sum(dim=-1) + eps2) * inv_sc
-                loss_dual_pair = loss_dual_pair + float(fr["s_mass"]) * pair_gate * (fr["row_w"] * d_pair).mean()
-            ex_center = (1.0 - u_dr) * fr["m_y"] + u_dr * fr["m_x"]
+                loss_dual_pair = loss_dual_pair + float(fr["s_mass"]) * pair_gate * (fr_row_w * d_pair).mean()
+            ex_center = (1.0 - u_dr) * fr_m_y + u_dr * fr_m_x
             ex_q = x_f32[idx_d] - ex_center
-            ey_r = fr["ey_stat_r"]
+            ey_r = fr_ey_r
             ex_sq = ex_q.square().sum(dim=-1, keepdim=True)
-            ey_sq = ey_r.square().sum(dim=-1).unsqueeze(0)
-            gram_xy = ex_q @ ey_r.T
-            sq_xy_d = ex_sq + ey_sq - 2.0 * gram_xy
-            sq_xy_d = sq_xy_d + (sq_xy_d.detach().clamp_min(0.0) - sq_xy_d.detach())
-            d_xy_d = torch.sqrt(sq_xy_d + eps2)
-            ed_attr = (fr["alpha_q"] * d_xy_d).sum(dim=-1)
+            ex_q_det = ex_q.detach()
             if n_g >= 2:
-                ex_q_det = ex_q.detach()
                 gram_xx = ex_q @ ex_q_det.T
                 sq_xx_d = ex_sq + ex_q_det.square().sum(dim=-1).unsqueeze(0) - 2.0 * gram_xx
                 sq_xx_d = sq_xx_d + (sq_xx_d.detach().clamp_min(0.0) - sq_xx_d.detach())
-                d_xx_d = torch.sqrt(sq_xx_d + eps2)
-                rep_scale = (float(n_g - 1) / float(n_g)) if n_g < 8 else 1.0
-                ed_rep = rep_scale * (fr["w_qq"] * d_xx_d).sum(dim=-1)
             else:
-                ed_rep = ex_q.new_zeros((n_g,))
-            ed_row = (ed_attr - ed_rep) * inv_sc
+                sq_xx_d = None
+
             ed_gate = (1.0 - u_dr) * (1.0 - u_dr)
-            seed_w = 0.65 * float(fr["seed_gate"])
+            ey_q_det: Optional[torch.Tensor] = None
+            sc_oos = sc_ed
+            inv_sc_oos = inv_sc
+            if mm_g > 0.0:
+                ey_q_det = y_det_w[idx_d] - fr_m_y
+                ey_q_sq = ey_q_det.square().sum(dim=-1).unsqueeze(0)
+                y_cur_e = float(y_det_w[idx_d].square().sum(dim=-1).mean().item())
+                tr_ey_q = float(ey_q_sq.mean().item())
+                sc_oos = math.sqrt(max(tr_ey_q, 0.10 * y_cur_e, 1e-6))
+                inv_sc_oos = 1.0 / sc_oos
+                eps2_oos = (1e-3 * sc_oos) ** 2
+                sq_xy_oos = ex_sq + ey_q_sq - 2.0 * (ex_q @ ey_q_det.T)
+                sq_xy_oos = sq_xy_oos + (sq_xy_oos.detach().clamp_min(0.0) - sq_xy_oos.detach())
+                # Strictly hollow out-of-sample conditional ED: exact zero radial collapse bias at Nash!
+                ed_attr_oos = (fr_w_qq * torch.sqrt(sq_xy_oos + eps2_oos)).sum(dim=-1)
+                assert sq_xx_d is not None
+                ed_rep_oos = (fr_w_qq * torch.sqrt(sq_xx_d + eps2_oos)).sum(dim=-1)
+                ed_oos_row = (ed_attr_oos - ed_rep_oos) * inv_sc_oos
+            else:
+                ed_oos_row = None
+
+            if mm_g < 1.0 - 1e-6:
+                ey_sq = ey_r.square().sum(dim=-1).unsqueeze(0)
+                gram_xy = ex_q @ ey_r.T
+                sq_xy_d = ex_sq + ey_sq - 2.0 * gram_xy
+                sq_xy_d = sq_xy_d + (sq_xy_d.detach().clamp_min(0.0) - sq_xy_d.detach())
+                d_xy_d = torch.sqrt(sq_xy_d + eps2)
+                ed_attr = (fr_alpha_q * d_xy_d).sum(dim=-1)
+                if n_g >= 2:
+                    assert sq_xx_d is not None
+                    d_xx_d = torch.sqrt(sq_xx_d + eps2)
+                    rep_scale = (float(n_g - 1) / float(n_g)) if n_g < 8 else 1.0
+                    ed_rep = rep_scale * (fr_w_qq * d_xx_d).sum(dim=-1)
+                else:
+                    ed_rep = ex_q.new_zeros((n_g,))
+                ed_ring_row = (ed_attr - ed_rep) * inv_sc
+                ed_row = ed_ring_row if ed_oos_row is None else ((1.0 - mm_g) * ed_ring_row + mm_g * ed_oos_row)
+            else:
+                assert ed_oos_row is not None
+                ed_row = ed_oos_row
+
+            seed_w = 0.65 * float(fr["seed_gate"]) * (1.0 - mm_g)
             if seed_w > 0.0:
-                ey_q_det = y_det32[idx_d] - fr["m_y"]
-                ey_q_norm = torch.rsqrt(1.0 + (ey_q_det.square().sum(dim=-1) * inv_sc2) / 9.0)
-                align_seed = -(ex_q * ey_q_det).sum(dim=-1) * inv_sc2 * ey_q_norm
+                ey_s_det = (y_det_w[idx_d] - fr_m_y) if ey_q_det is None else ey_q_det
+                ey_q_norm = torch.rsqrt(1.0 + (ey_s_det.square().sum(dim=-1) * inv_sc2) / 9.0)
+                align_seed = -(ex_q * ey_s_det).sum(dim=-1) * inv_sc2 * ey_q_norm
                 ed_eff = ed_row + seed_w * align_seed
             else:
                 ed_eff = ed_row
-            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * ed_eff).mean()
+            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * ed_gate * (fr_row_w * ed_eff).mean()
 
             if cov_op_weight > 0.0 and n_g >= 4 and ed_gate > 0.0:
                 tau2 = 9.0
@@ -4364,38 +4446,68 @@ def unified_v22_conditional_loss(
                 s_st = (1.0 - d_s) * float(fr["cov_fib_gate"])
                 w_cov_mult = 3.5 * s_st + 8.0 * d_s
                 if w_cov_mult > 0.0:
-                    inv_cov2 = (
-                        inv_sc2
-                        if d_s >= 1.0 - 1e-6
-                        else (1.0 - d_s) / float(fr["sc_cov2"]) + d_s * inv_sc2
-                    )
-                    inv_cov = math.sqrt(inv_cov2)
-                    w_cov_eff = (
-                        fr["w_qq_cov"]
-                        if d_s >= 1.0 - 1e-6
-                        else (1.0 - d_s) * fr["w_qq"] + d_s * fr["w_qq_cov"]
-                    )
-                    ec_q = x_f32[idx_d] - fr["m_x"]
-                    ec_n_raw_sq = (ec_q.detach() * inv_cov).square().sum(dim=-1, keepdim=True)
-                    ey_n_raw_sq = (ey_r * inv_cov).square().sum(dim=-1).unsqueeze(0)
-                    s_ey = torch.rsqrt(1.0 + ey_n_raw_sq / tau2)
-                    s_ec_q = torch.rsqrt(1.0 + ec_n_raw_sq / tau2)
-                    ec_n = ec_q * (s_ec_q * inv_cov)
-                    ey_n = ey_r * (s_ey.T * inv_cov)
-                    g_xx_n = ec_n @ ec_n.detach().T
-                    g_xy_n = ec_n @ ey_n.T
-                    inv_lev2_bar = float(fr["inv_lev2_bar"])
-                    cov_pos = (w_cov_eff * g_xx_n.square()).sum(dim=-1) * (
-                        (1.0 - d_s) * inv_lev2_bar + d_s
-                    )
-                    cov_neg = (fr["alpha_q"] * g_xy_n.square()).sum(dim=-1)
-                    cov_row = 0.5 * (cov_pos - cov_neg)
-                    cov_term = w_cov_mult * (fr["row_w"] * cov_row).mean()
-                    if s_st > 0.0:
-                        vy_q = (fr["alpha_q"] * ey_n.square().sum(dim=-1).unsqueeze(0)).sum(dim=-1)
-                        ec_tr = ec_n.square().sum(dim=-1) * inv_lev2_bar
-                        delta_tr = (fr["row_w"] * (ec_tr - vy_q)).mean()
-                        cov_term = cov_term + (2.5 * s_st) * (torch.sqrt(1.0 + delta_tr.square()) - 1.0)
+                    cov_oos_term: Optional[torch.Tensor] = None
+                    if mm_g > 0.0:
+                        assert ey_q_det is not None
+                        s_ey_o = torch.rsqrt(1.0 + (ey_q_det * inv_sc_oos).square().sum(dim=-1).unsqueeze(0) / tau2)
+                        s_ex_o = torch.rsqrt(1.0 + (ex_q_det * inv_sc_oos).square().sum(dim=-1, keepdim=True) / tau2)
+                        ex_no = ex_q * (s_ex_o * inv_sc_oos)
+                        ey_no = ey_q_det * (s_ey_o.T * inv_sc_oos)
+                        g_xx_no = ex_no @ ex_no.detach().T
+                        g_xy_no = ex_no @ ey_no.T
+                        cov_pos_o = (fr_w_qq_cov * g_xx_no.square()).sum(dim=-1)
+                        cov_neg_o = (fr_w_qq_cov * g_xy_no.square()).sum(dim=-1)
+                        cov_oos_term = w_cov_mult * (fr_row_w * (0.5 * (cov_pos_o - cov_neg_o))).mean()
+                        if s_st > 0.0:
+                            vy_o = (fr_w_qq_cov * ey_no.square().sum(dim=-1).unsqueeze(0)).sum(dim=-1)
+                            vx_o = ex_no.square().sum(dim=-1)
+                            delta_tr_o = (fr_row_w * (vx_o - vy_o)).mean()
+                            cov_oos_term = cov_oos_term + (2.5 * s_st) * (
+                                torch.sqrt(1.0 + delta_tr_o.square()) - 1.0
+                            )
+                    if mm_g < 1.0 - 1e-6:
+                        inv_cov2 = (
+                            inv_sc2
+                            if d_s >= 1.0 - 1e-6
+                            else (1.0 - d_s) / float(fr["sc_cov2"]) + d_s * inv_sc2
+                        )
+                        inv_cov = math.sqrt(inv_cov2)
+                        w_cov_eff = (
+                            fr_w_qq_cov
+                            if d_s >= 1.0 - 1e-6
+                            else (1.0 - d_s) * fr_w_qq + d_s * fr_w_qq_cov
+                        )
+                        ec_q = x_f32[idx_d] - fr_m_x
+                        ec_n_raw_sq = (ec_q.detach() * inv_cov).square().sum(dim=-1, keepdim=True)
+                        ey_n_raw_sq = (ey_r * inv_cov).square().sum(dim=-1).unsqueeze(0)
+                        s_ey = torch.rsqrt(1.0 + ey_n_raw_sq / tau2)
+                        s_ec_q = torch.rsqrt(1.0 + ec_n_raw_sq / tau2)
+                        ec_n = ec_q * (s_ec_q * inv_cov)
+                        ey_n = ey_r * (s_ey.T * inv_cov)
+                        g_xx_n = ec_n @ ec_n.detach().T
+                        g_xy_n = ec_n @ ey_n.T
+                        inv_lev2_bar = float(fr["inv_lev2_bar"])
+                        cov_pos = (w_cov_eff * g_xx_n.square()).sum(dim=-1) * (
+                            (1.0 - d_s) * inv_lev2_bar + d_s
+                        )
+                        cov_neg = (fr_alpha_q * g_xy_n.square()).sum(dim=-1)
+                        cov_row = 0.5 * (cov_pos - cov_neg)
+                        cov_ring_term = w_cov_mult * (fr_row_w * cov_row).mean()
+                        if s_st > 0.0:
+                            vy_q = (fr_alpha_q * ey_n.square().sum(dim=-1).unsqueeze(0)).sum(dim=-1)
+                            ec_tr = ec_n.square().sum(dim=-1) * inv_lev2_bar
+                            delta_tr = (fr_row_w * (ec_tr - vy_q)).mean()
+                            cov_ring_term = cov_ring_term + (2.5 * s_st) * (
+                                torch.sqrt(1.0 + delta_tr.square()) - 1.0
+                            )
+                        cov_term = (
+                            cov_ring_term
+                            if cov_oos_term is None
+                            else ((1.0 - mm_g) * cov_ring_term + mm_g * cov_oos_term)
+                        )
+                    else:
+                        assert cov_oos_term is not None
+                        cov_term = cov_oos_term
                     loss_dual_cov = loss_dual_cov + float(fr["s_mass"]) * ed_gate * cov_term
         dual_w = float(mean_op_weight) + float(cov_op_weight)
         loss_op = loss_op + (
@@ -4405,7 +4517,7 @@ def unified_v22_conditional_loss(
             r_pair_worst = float(loss_dual_pair.detach().item())
 
     if eb_frames:
-        loss_eb = compute_eb_cond_fiber_loss(x_f32, eb_frames).to(dtype=x_flat.dtype)
+        loss_eb = compute_eb_cond_fiber_loss(x_f32.float(), eb_frames).to(dtype=x_flat.dtype)
         loss_op = loss_op + loss_eb
 
     s_pair = 0.0
@@ -4690,12 +4802,18 @@ class UnifiedV22GANLoss(GANLoss):
         horizon_k_mode: str = "smooth_1nn",
         horizon_k_ref: int = 256,
         horizon_k: Optional[int] = None,
+        # conditional / bank controls
+        cond_discrete_weight: float = 0.0,
+        cond_discrete_subspace_split: bool = True,
+        dual_multimodal_guard: bool = True,
+        primal_bank_device: str = "auto",
         record: Any = None,
     ) -> None:
         super().__init__(loss, labels=labels)
         for name, val in (
             ("critic_weight", critic_weight),
             ("cond_ot_weight", cond_ot_weight),
+            ("cond_discrete_weight", cond_discrete_weight),
             ("macro_slack_weight", macro_slack_weight),
             ("mean_op_weight", mean_op_weight),
             ("cov_op_weight", cov_op_weight),
@@ -4710,12 +4828,22 @@ class UnifiedV22GANLoss(GANLoss):
             raise ValueError("cond_ot_mode must be 'imq_cmmd' or 'diag_imq_cmmd'")
         if type(conditional_fibre) is not str or conditional_fibre not in ("joint", "slack", "calibrated"):
             raise ValueError("conditional_fibre must be 'joint', 'slack', or 'calibrated'")
+        if type(cond_discrete_subspace_split) is not bool:
+            raise ValueError("cond_discrete_subspace_split must be a boolean")
+        if type(dual_multimodal_guard) is not bool:
+            raise ValueError("dual_multimodal_guard must be a boolean")
+        if type(primal_bank_device) is not str or primal_bank_device not in ("auto", "cpu", "device"):
+            raise ValueError("primal_bank_device must be 'auto', 'cpu', or 'device'")
 
         self.critic_weight = float(critic_weight)
         self.conditional_fibre = conditional_fibre
         self.fibre_rel_blend = float(fibre_rel_blend)
         self.cond_ot_weight = float(cond_ot_weight)
         self.cond_ot_mode = cond_ot_mode
+        self.cond_discrete_weight = float(cond_discrete_weight)
+        self.cond_discrete_subspace_split = bool(cond_discrete_subspace_split)
+        self.dual_multimodal_guard = bool(dual_multimodal_guard)
+        self.primal_bank_device = primal_bank_device
         self.macro_slack_weight = float(macro_slack_weight)
         self.mean_op_weight = float(mean_op_weight)
         self.cov_op_weight = float(cov_op_weight)
@@ -4979,6 +5107,186 @@ class UnifiedV22GANLoss(GANLoss):
         )
         return base + slack_reg
 
+    def _conditional_discrete_transport_loss(
+        self,
+        x_sf: torch.Tensor,
+        x_sr: torch.Tensor,
+        fake_logits: torch.Tensor,
+        real_logits: torch.Tensor,
+        *,
+        rec: Any,
+        allow_ell: bool,
+    ) -> torch.Tensor:
+        """Opt-in discrete/manifold transport engine on extracted conditional sample pair ``(x_sf, x_sr)``.
+
+        Runs Born-Infeld transport, Persistent Laguerre Chart Atlas (``g_atom=1.0``),
+        ``feydy_atomic_v22`` atomic ledger, optional Law 3.2 subspace-split (strictly when
+        ``g_atom <= 0.5`` so discrete atomic codebooks are never diverted away from Laguerre
+        charts), and macro orphan rescue. Critic logits are detached inside ``t1c`` so the
+        outer conditional relativistic term owns 100% of ``D(x, c)`` adversarial gradients.
+        """
+        if self.cond_discrete_weight <= 0.0 or self.t1c.weight <= 0.0:
+            return x_sf[:0].sum()
+        b_f = int(x_sf.shape[0])
+        b_r = int(x_sr.shape[0])
+        if b_f < 2 or b_r < 2:
+            return x_sf[:0].sum()
+        dim = max(1, int(x_sr[0].numel())) if x_sr.ndim >= 2 else 1
+        has_spatial = _is_2d_image_spatial(x_sr)
+        low_contrast_spatial = (
+            has_spatial
+            and dim > 256
+            and self._cached_spatial_contrast(x_sr, max_spatial=self.t1c.max_spatial, record=rec) < 0.05
+        )
+        if self._exceeds_transport_dim(x_sr) or low_contrast_spatial:
+            self.t1c._discrete_prior_step = False
+            self.t1c._simplicial_active_step = False
+            return x_sf[:0].sum()
+
+        f_det = fake_logits.detach()
+        r_det = real_logits.detach()
+        is_flat_vec = x_sf.ndim >= 2 and not _is_2d_image_spatial(x_sf) and not has_spatial
+        is_discrete = bool(self.t1c._discrete_prior_step)
+        is_simplicial = bool(self.t1c._simplicial_active_step)
+
+        g_conn_fwd = 0.0
+        g_atom_pre: Optional[float] = None
+        precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None
+        d_yy_fwd: Optional[torch.Tensor] = None
+        if b_r >= 4:
+            y_feat = project_transport_features(x_sr.detach(), max_spatial=self.t1c.max_spatial)
+            g_conn_fwd, g_macro_pre, _, _, g_atom_pre, d_yy_fwd = self.t1c._compute_manifold_gates_eff(
+                y_feat, record=rec, return_atom=True, return_d_yy=True, _y_cache_key=x_sr
+            )
+            if g_atom_pre is None:
+                g_atom_pre = self.t1c._cached_discrete_atomic_gate(
+                    y_feat, record=rec, _y_cache_key=x_sr
+                )
+            precomputed_y_gates = (g_conn_fwd, g_macro_pre, g_atom_pre)
+
+        if (
+            self.cond_discrete_subspace_split
+            and is_flat_vec
+            and not is_simplicial
+            and (g_atom_pre is None or float(g_atom_pre) <= 0.5)
+            and 12 <= dim <= 256
+            and b_f >= 16
+            and b_r >= 16
+        ):
+            subspace = estimate_intrinsic_subspace(x_sr.detach().reshape(b_r, -1))
+            if subspace is not None and subspace.g_sub > 0.5:
+                self.t1c._discrete_prior_step = False
+                self.t1c._simplicial_active_step = False
+                return subspace_split_transport_loss(
+                    self.t1c,
+                    x_sf,
+                    x_sr,
+                    f_det,
+                    r_det,
+                    subspace=subspace,
+                    record=rec,
+                    allow_ell_update=allow_ell,
+                    discrete_step=is_discrete,
+                    macro_slack_weight=self.macro_slack_weight,
+                    macro_loss_fn=v22_zero_eigh_bipartite_deficit_macro_loss,
+                    publish_thermal_fn=_publish_thermal,
+                )
+
+        saved_cw = self.t1c.chart_weight
+        if is_simplicial and saved_cw > 0.0:
+            self.t1c.chart_weight = saved_cw * max(0.0, 1.0 - float(g_conn_fwd))
+
+        want_macro_block = bool(
+            self.macro_slack_weight > 0.0
+            and not is_simplicial
+            and is_flat_vec
+            and 2 <= dim <= 256
+            and g_conn_fwd <= 0.05
+            and b_f >= 4
+            and b_r >= 4
+        )
+        macro_xy_cache: Optional[Dict[str, torch.Tensor]] = {} if want_macro_block else None
+
+        try:
+            loss_val, _ = self.t1c(
+                x_sf,
+                x_sr,
+                f_det,
+                r_det,
+                record=rec,
+                symmetric=False,
+                allow_ell_update=allow_ell,
+                cond_fake=None,
+                cond_real=None,
+                return_metrics=False,
+                _precomputed_y_gates=precomputed_y_gates,
+                _macro_xy_cache=macro_xy_cache,
+                _precomputed_d_yy=d_yy_fwd,
+            )
+            if is_simplicial and rec is not None and hasattr(rec, "_t1c_disc_gate"):
+                rec._t1c_disc_gate = 0.0
+        finally:
+            self.t1c.chart_weight = saved_cw
+
+        if want_macro_block:
+            x_f_m = x_sf.reshape(b_f, -1) if x_sf.ndim > 2 else x_sf
+            x_r_m = x_sr.reshape(b_r, -1) if x_sr.ndim > 2 else x_sr
+            with torch.no_grad():
+                if macro_xy_cache is not None and "c_hat" in macro_xy_cache and "d_xy" in macro_xy_cache:
+                    c_hat_m = macro_xy_cache["c_hat"]
+                    d_xy_m = macro_xy_cache["d_xy"]
+                elif macro_xy_cache is not None and "d_xy" in macro_xy_cache and "ell" in macro_xy_cache:
+                    d_xy_m = macro_xy_cache["d_xy"]
+                    ell_f = macro_xy_cache["ell"].detach().float().clamp_min(1e-6)
+                    sc_m = torch.maximum(d_xy_m.amax(), ell_f.amax()).clamp_min(1.0)
+                    du_m = d_xy_m / sc_m
+                    eu_m = (ell_f / sc_m).clamp_min(1e-20)
+                    rad_m = torch.sqrt(eu_m.square() + du_m.square())
+                    ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(max(1, dim)) + 1.0))
+                    c_hat_m = (du_m.square() / ((rad_m + eu_m) * eu_m).clamp_min(1e-38)).clamp_max(ratio_max).to(x_f_m.dtype)
+                else:
+                    ell_m = self.t1c._update_ell(x_r_m, record=rec, allow_update=False)
+                    c_hat_m, d_xy_m = self.t1c._born_infeld_c_hat_detached(
+                        x_f_m, x_r_m, ell_m, max_spatial=self.t1c.max_spatial, return_dist=True
+                    )
+
+            def _compute_cond_macro_slack() -> Tuple[torch.Tensor, torch.Tensor]:
+                with torch.no_grad():
+                    f_1d = f_det.reshape(b_f, -1).mean(dim=1)
+                    r_1d = r_det.reshape(b_r, -1).mean(dim=1)
+                    c_mid = 0.5 * (f_1d.mean() + r_1d.mean())
+                    d_f_tilde = (f_1d - c_mid).clamp(-12.0, 12.0)
+                    d_r_tilde = (r_1d - c_mid).clamp(-12.0, 12.0)
+                    P_m = sinkhorn_slack(
+                        c_hat_m,
+                        d_f_tilde,
+                        d_r_tilde,
+                        rho=self.t1c.rho,
+                        tau=self.t1c.tau,
+                        eps=self.t1c.eps,
+                        iters=self.t1c.iters,
+                    )
+                    return P_m[:b_f, b_r], P_m[b_f, :b_r]
+
+            macro_loss = v22_zero_eigh_bipartite_deficit_macro_loss(
+                x_f_m,
+                x_r_m,
+                c_hat_m,
+                None,
+                None,
+                rho=self.t1c.rho,
+                g_conn=g_conn_fwd,
+                p_slack_fn=_compute_cond_macro_slack,
+                _d_xy=d_xy_m,
+                _d_yy=d_yy_fwd,
+            )
+            s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
+            if s_th < 1.0 and macro_loss.requires_grad:
+                macro_loss = macro_loss * s_th + macro_loss.detach() * (1.0 - s_th)
+            loss_val = loss_val + (self.t1c.weight * self.macro_slack_weight) * macro_loss
+
+        return loss_val
+
     def g_loss(
         self,
         fake_logits: torch.Tensor,
@@ -5031,6 +5339,7 @@ class UnifiedV22GANLoss(GANLoss):
                 real_logits, rec_f if rec_f is not None else self.record
             )
             rec = rec_f if rec_f is not None else (rec_r if rec_r is not None else self.record)
+            allow_ell_ti = torch.is_grad_enabled() and not getattr(rec, "_in_protected_probe", False)
 
             f_flat = fake_logits.reshape(b_f, -1).mean(dim=1) if fake_logits.ndim > 1 else fake_logits.reshape(b_f)
             r_flat = (
@@ -5039,33 +5348,55 @@ class UnifiedV22GANLoss(GANLoss):
                 else real_logits.detach().reshape(b_r)
             )
             rel_term = F.softplus(r_flat - f_flat).mean()
-            if self.cond_ot_weight == 0.0:
+            if self.cond_ot_weight == 0.0 and self.cond_discrete_weight == 0.0:
                 return self.t1c.weight * rel_term
-            cond_ot = unified_v22_conditional_loss(
-                x_sf,
-                x_sr,
-                c_cont,
-                cond_disc=cond_d,
-                record=rec,
-                mean_op_weight=self.mean_op_weight,
-                cov_op_weight=self.cov_op_weight,
-                imq_active_scale=self.imq_active_scale,
-                bank_mean_blend=self.bank_mean_blend,
-                real_logits=r_flat,
-                fake_logits=f_flat,
-                t1c=self.t1c,
+            cond_ot = (
+                unified_v22_conditional_loss(
+                    x_sf,
+                    x_sr,
+                    c_cont,
+                    cond_disc=cond_d,
+                    record=rec,
+                    mean_op_weight=self.mean_op_weight,
+                    cov_op_weight=self.cov_op_weight,
+                    imq_active_scale=self.imq_active_scale,
+                    bank_mean_blend=self.bank_mean_blend,
+                    real_logits=r_flat,
+                    fake_logits=f_flat,
+                    t1c=(None if self.cond_discrete_weight > 0.0 else self.t1c),
+                    dual_multimodal_guard=self.dual_multimodal_guard,
+                    primal_bank_device=self.primal_bank_device,
+                )
+                if self.cond_ot_weight > 0.0
+                else None
+            )
+            disc_loss = (
+                self._conditional_discrete_transport_loss(
+                    x_sf,
+                    x_sr,
+                    fake_logits,
+                    real_logits,
+                    rec=rec,
+                    allow_ell=allow_ell_ti,
+                )
+                if self.cond_discrete_weight > 0.0
+                else None
             )
             if rec is not None and hasattr(rec, "_simplicial_step"):
                 rec._simplicial_step = False
             s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
-            total_cond = rel_term + self.cond_ot_weight * cond_ot
+            total_cond = rel_term if cond_ot is None else (rel_term + self.cond_ot_weight * cond_ot)
             if s_th < 1.0 and total_cond.requires_grad:
                 if getattr(fake_logits, "_t1c_thermally_scaled", False):
-                    cond_scaled = cond_ot * s_th + cond_ot.detach() * (1.0 - s_th)
-                    total_cond = rel_term + self.cond_ot_weight * cond_scaled
+                    if cond_ot is not None:
+                        cond_scaled = cond_ot * s_th + cond_ot.detach() * (1.0 - s_th)
+                        total_cond = rel_term + self.cond_ot_weight * cond_scaled
                 else:
                     total_cond = total_cond * s_th + total_cond.detach() * (1.0 - s_th)
-            return self.t1c.weight * total_cond
+            out_ti = self.t1c.weight * total_cond
+            if disc_loss is not None:
+                out_ti = out_ti + self.cond_discrete_weight * disc_loss
+            return out_ti
 
         if real_logits is None:
             if self.t1c.weight == 0.0:
@@ -5134,7 +5465,7 @@ class UnifiedV22GANLoss(GANLoss):
                 macro_slack_weight=self.macro_slack_weight,
             )
 
-        # 1. Continuous-conditioned fibers (DDGAN / AE-DDGAN / residual_student):
+        # 1. Continuous-conditioned fibers (DDGAN / AE-DDGAN / residual_student / opt-in conditional-discrete):
         if self.conditional_fibre == "calibrated" and has_cont_cond:
             return self.t1c.weight * super().g_loss(fake_logits, real_logits)
         if self.conditional_fibre == "slack" and has_cont_cond:
@@ -5146,7 +5477,7 @@ class UnifiedV22GANLoss(GANLoss):
                     else real_logits.detach().reshape(b_r)
                 )
                 rel_term = F.softplus(r_flat - f_flat).mean()
-                if self.cond_ot_weight > 0.0:
+                if self.cond_ot_weight > 0.0 or self.cond_discrete_weight > 0.0:
                     same_disc = (cond_f is None and cond_r is None) or (
                         cond_f is not None
                         and cond_r is not None
@@ -5156,31 +5487,53 @@ class UnifiedV22GANLoss(GANLoss):
                     if same_disc:
                         x_sf, x_sr, c_cont = _split_shared_conditional_parts(parts_f, parts_r)
                         if x_sf is not None and x_sr is not None and c_cont is not None:
-                            cond_ot = unified_v22_conditional_loss(
-                                x_sf,
-                                x_sr,
-                                c_cont,
-                                cond_disc=cond_f,
-                                record=rec,
-                                mean_op_weight=self.mean_op_weight,
-                                cov_op_weight=self.cov_op_weight,
-                                imq_active_scale=self.imq_active_scale,
-                                bank_mean_blend=self.bank_mean_blend,
-                                real_logits=r_flat,
-                                fake_logits=f_flat,
-                                t1c=self.t1c,
+                            cond_ot = (
+                                unified_v22_conditional_loss(
+                                    x_sf,
+                                    x_sr,
+                                    c_cont,
+                                    cond_disc=cond_f,
+                                    record=rec,
+                                    mean_op_weight=self.mean_op_weight,
+                                    cov_op_weight=self.cov_op_weight,
+                                    imq_active_scale=self.imq_active_scale,
+                                    bank_mean_blend=self.bank_mean_blend,
+                                    real_logits=r_flat,
+                                    fake_logits=f_flat,
+                                    t1c=(None if self.cond_discrete_weight > 0.0 else self.t1c),
+                                    dual_multimodal_guard=self.dual_multimodal_guard,
+                                    primal_bank_device=self.primal_bank_device,
+                                )
+                                if self.cond_ot_weight > 0.0
+                                else None
+                            )
+                            disc_loss = (
+                                self._conditional_discrete_transport_loss(
+                                    x_sf,
+                                    x_sr,
+                                    fake_logits,
+                                    real_logits,
+                                    rec=rec,
+                                    allow_ell=allow_ell,
+                                )
+                                if self.cond_discrete_weight > 0.0
+                                else None
                             )
                             if rec is not None and hasattr(rec, "_simplicial_step"):
                                 rec._simplicial_step = False
                             s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
-                            total_cond = rel_term + self.cond_ot_weight * cond_ot
+                            total_cond = rel_term if cond_ot is None else (rel_term + self.cond_ot_weight * cond_ot)
                             if s_th < 1.0 and total_cond.requires_grad:
                                 if getattr(fake_logits, "_t1c_thermally_scaled", False):
-                                    cond_scaled = cond_ot * s_th + cond_ot.detach() * (1.0 - s_th)
-                                    total_cond = rel_term + self.cond_ot_weight * cond_scaled
+                                    if cond_ot is not None:
+                                        cond_scaled = cond_ot * s_th + cond_ot.detach() * (1.0 - s_th)
+                                        total_cond = rel_term + self.cond_ot_weight * cond_scaled
                                 else:
                                     total_cond = total_cond * s_th + total_cond.detach() * (1.0 - s_th)
-                            return self.t1c.weight * total_cond
+                            out_c = self.t1c.weight * total_cond
+                            if disc_loss is not None:
+                                out_c = out_c + self.cond_discrete_weight * disc_loss
+                            return out_c
                 return self.t1c.weight * rel_term
             return self.t1c.weight * super().g_loss(fake_logits, real_logits)
 
