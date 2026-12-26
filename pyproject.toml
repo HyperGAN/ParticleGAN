@@ -23,6 +23,9 @@ dependencies = [
 Repository = "https://github.com/HyperGAN/ParticleGAN"
 Documentation = "https://github.com/HyperGAN/ParticleGAN/blob/v0.20.1/docs/api.md"
 
+[project.scripts]
+particlegan-doctor = "particlegan.install_hygiene:main"
+
 [project.optional-dependencies]
 mog = ["scipy>=1.10,<2"]
 experiments = [
@@ -40,9 +43,13 @@ images = ["torchvision>=0.28,<1", "Pillow>=13.0.0,<14", "torch-fidelity==0.3.0",
 hf = ["huggingface_hub>=0.30,<3", "pyarrow>=17"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "pymdown-extensions>=10.7,<15"]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["particlegan", "particlegan.*", "particlegan_forge", "particlegan_forge.*"]
+exclude = ["tests", "tests.*", "*.tests", "*.tests.*"]
 namespaces = false
 
 [tool.pytest.ini_options]

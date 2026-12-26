@@ -12,7 +12,13 @@ python -m venv .venv
 python -m pip install 'torch>=2.13,<3' --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e '.[dev,experiments]'
 python -m pip check
+particlegan-doctor --require-recipe unified_v22
 ```
+
+For shared or multi-repo virtual environments (upgrading an existing editable
+install with `--no-build-isolation --no-deps -e .` and resolving shadow-import
+collisions without manual `PYTHONPATH`), see
+[editable install hygiene](editable-install-hygiene.md).
 
 ```sh
 export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
