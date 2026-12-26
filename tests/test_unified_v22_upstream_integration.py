@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 import sys
 import textwrap
-from typing import Callable, List
+from typing import Callable, List, Optional, Tuple
 
 import pytest
 import torch
@@ -64,10 +64,13 @@ from particlegan._unified_v22 import (
     compute_support_balanced_man_weight,
     conditional_pmi_critic_loss,
     convex_pmi_contrast_loss,
+    deterministic_spatial_pool2d,
     laguerre_hard_commitment,
     minimax_persistence_max,
     mix_pmi_penalty_negatives,
     pmi_mismatched_contrast_loss,
+    project_chart_features,
+    project_transport_features,
     select_best_of_k_candidates,
     select_topk_median_gap_gumbel,
     unified_v22_conditional_loss,
@@ -162,22 +165,45 @@ class _ZeroNormCondCritic(nn.Module):
         return self.head(self.block(h)).squeeze(-1)
 
 
-def _fp64_jvp_vs_vjp_error(
+def _fp64_jvp_vs_vjp_stats(
     fn: Callable[[torch.Tensor], torch.Tensor],
     x: torch.Tensor,
     v: torch.Tensor,
-) -> float:
+    *,
+    before_eval: Optional[Callable[[], None]] = None,
+) -> Tuple[float, float, float]:
+    """Return ``(abs(jvp - vjp), primal_loss, jvp)`` while asserting primal parity between VJP and JVP."""
+    if before_eval is not None:
+        before_eval()
     x_rev = x.detach().clone().requires_grad_(True)
     loss_rev = fn(x_rev)
     (grad_x,) = torch.autograd.grad(loss_rev, x_rev)
     vjp = float((grad_x * v).sum().item())
+    primal_rev = float(loss_rev.detach().item())
 
+    if before_eval is not None:
+        before_eval()
     with fwAD.dual_level():
         x_dual = fwAD.make_dual(x.detach().clone().requires_grad_(True), v.detach().clone())
         out_dual = fn(x_dual)
-        _, jvp_t = fwAD.unpack_dual(out_dual)
+        primal_dual_t, jvp_t = fwAD.unpack_dual(out_dual)
+    primal_dual = float(primal_dual_t.detach().item())
     jvp = 0.0 if jvp_t is None else float(jvp_t.detach().item())
-    return abs(jvp - vjp)
+    assert abs(primal_rev - primal_dual) < 1e-12, (
+        f"Primal mismatch between VJP ({primal_rev:.16e}) and JVP ({primal_dual:.16e})"
+    )
+    return abs(jvp - vjp), primal_rev, jvp
+
+
+def _fp64_jvp_vs_vjp_error(
+    fn: Callable[[torch.Tensor], torch.Tensor],
+    x: torch.Tensor,
+    v: torch.Tensor,
+    *,
+    before_eval: Optional[Callable[[], None]] = None,
+) -> float:
+    err, _, _ = _fp64_jvp_vs_vjp_stats(fn, x, v, before_eval=before_eval)
+    return err
 
 
 # ---------------------------------------------------------------------------
@@ -664,7 +690,7 @@ def test_combined_path_fp64_fwad_parity() -> None:
     )
     assert err_pmi < 1e-10, f"PMI contrast fp64 fwAD err={err_pmi:.2e}"
 
-    # 3. Combined Dual-Bank (d_c=256, guard=True) + cond_discrete_weight=1.0 + smooth_1nn fp64 fwAD parity
+    # 3. Combined Dual-Bank (d_c=256, guard=True) + cond_discrete_weight=1.0 + active charts + smooth_1nn fp64 fwAD parity
     torch.manual_seed(12)
     d_hi = _ZeroNormCondCritic(x_dim=12, c_dim=256, hidden=24).to(dtype=torch.float64)
     rec_hi = UnifiedV22StepRecord()
@@ -682,32 +708,162 @@ def test_combined_path_fp64_fwad_parity() -> None:
         yd = atoms64[torch.randint(0, 6, (32,), generator=g)]
         xd = (atoms64[torch.randint(0, 6, (32,), generator=g)] + 0.1 * torch.randn((32, 12), generator=g, dtype=torch.float64)).requires_grad_(True)
         _ = torch.autograd.grad(loss_hi.g_loss(d_hi(xd, cd), d_hi(yd, cd)), xd)[0]
-    rec_hi._in_probe = True
-    rec_hi._in_protected_probe = True
-    vd = torch.randn((32, 12), generator=g, dtype=torch.float64)
-    err_comb_hi = _fp64_jvp_vs_vjp_error(
-        lambda x: loss_hi.g_loss(d_hi(x, cd), d_hi(yd, cd)),
-        xd.detach(),
-        vd,
-    )
-    assert err_comb_hi < 1e-10, f"Combined Dual-Bank + cond_discrete fp64 fwAD err={err_comb_hi:.2e}"
+    assert rec_hi.chart_initialized is True
+    assert rec_hi.cond_fiber_bank.mode == "dual"
+    assert loss_hi.t1c.chart_weight > 0.0
 
-    # 4. Combined Primal-Bank Dirac (d_c=16) + cond_discrete_weight=1.0 fp64 fwAD parity
+    # Snapshot state_dict and restore between VJP and JVP passes WITHOUT setting _in_probe=True,
+    # so _unified_v22_critic_forward_hook captures real live inputs on every pass identically.
+    rec_hi_sd = copy.deepcopy(rec_hi.state_dict())
+    t1c_hi_sd = copy.deepcopy(loss_hi.t1c.state_dict())
+
+    def _restore_hi(*, protected_probe: bool = False) -> None:
+        rec_hi.load_state_dict(copy.deepcopy(rec_hi_sd))
+        loss_hi.t1c.load_state_dict(copy.deepcopy(t1c_hi_sd))
+        rec_hi._in_probe = False
+        rec_hi._in_protected_probe = protected_probe
+
+    orig_cw = loss_hi.t1c.chart_weight
+    orig_cow = loss_hi.cond_ot_weight
+    orig_cdw = loss_hi.cond_discrete_weight
+
+    # Run across multiple independent trials to verify zero capture-ring flakiness,
+    # and run semantic controls proving BOTH unified_v22_conditional_loss AND
+    # _conditional_discrete_transport_loss (with active charts) execute and contribute to loss & JVP.
+    for trial_idx in range(5):
+        if trial_idx == 0:
+            cd_t, yd_t, xd_t = cd, yd, xd.detach()
+        else:
+            cd_t = torch.randn((32, 256), generator=g, dtype=torch.float64)
+            yd_t = atoms64[torch.randint(0, 6, (32,), generator=g)]
+            xd_t = atoms64[torch.randint(0, 6, (32,), generator=g)] + 0.1 * torch.randn((32, 12), generator=g, dtype=torch.float64)
+        vd_t = torch.randn((32, 12), generator=g, dtype=torch.float64)
+
+        err_full, loss_full, jvp_full = _fp64_jvp_vs_vjp_stats(
+            lambda x, _c=cd_t, _y=yd_t: loss_hi.g_loss(d_hi(x, _c), d_hi(_y, _c)),
+            xd_t,
+            vd_t,
+            before_eval=lambda: _restore_hi(protected_probe=False),
+        )
+        assert rec_hi._in_probe is False
+        assert err_full < 1e-10, f"Combined Dual-Bank + cond_discrete + charts (trial {trial_idx}) fp64 fwAD err={err_full:.2e}"
+
+        # Also check protected-probe mode (real captured-critic hook active, record mutation frozen).
+        err_prot, _, _ = _fp64_jvp_vs_vjp_stats(
+            lambda x, _c=cd_t, _y=yd_t: loss_hi.g_loss(d_hi(x, _c), d_hi(_y, _c)),
+            xd_t,
+            vd_t,
+            before_eval=lambda: _restore_hi(protected_probe=True),
+        )
+        assert err_prot < 1e-10, f"Combined protected-probe (trial {trial_idx}) fp64 fwAD err={err_prot:.2e}"
+
+        # Semantic control A: toggling cond_ot_weight=0.0 proves unified_v22_conditional_loss executed.
+        try:
+            loss_hi.cond_ot_weight = 0.0
+            err_no_cot, loss_no_cot, jvp_no_cot = _fp64_jvp_vs_vjp_stats(
+                lambda x, _c=cd_t, _y=yd_t: loss_hi.g_loss(d_hi(x, _c), d_hi(_y, _c)),
+                xd_t,
+                vd_t,
+                before_eval=lambda: _restore_hi(protected_probe=False),
+            )
+        finally:
+            loss_hi.cond_ot_weight = orig_cow
+        assert err_no_cot < 1e-10, f"cond_ot_weight=0 (trial {trial_idx}) fp64 fwAD err={err_no_cot:.2e}"
+        assert abs(loss_full - loss_no_cot) > 1e-3, (
+            f"Semantic control failed (trial {trial_idx}): unified_v22_conditional_loss did not affect loss "
+            f"(full={loss_full:.6f}, no_cot={loss_no_cot:.6f})"
+        )
+        assert abs(jvp_full - jvp_no_cot) > 1e-6, (
+            f"Semantic control failed (trial {trial_idx}): unified_v22_conditional_loss did not affect JVP "
+            f"(full={jvp_full:.6e}, no_cot={jvp_no_cot:.6e})"
+        )
+
+        # Semantic control B: toggling cond_discrete_weight=0.0 proves _conditional_discrete_transport_loss executed.
+        try:
+            loss_hi.cond_discrete_weight = 0.0
+            err_no_disc, loss_no_disc, jvp_no_disc = _fp64_jvp_vs_vjp_stats(
+                lambda x, _c=cd_t, _y=yd_t: loss_hi.g_loss(d_hi(x, _c), d_hi(_y, _c)),
+                xd_t,
+                vd_t,
+                before_eval=lambda: _restore_hi(protected_probe=False),
+            )
+        finally:
+            loss_hi.cond_discrete_weight = orig_cdw
+        assert err_no_disc < 1e-10, f"cond_discrete_weight=0 (trial {trial_idx}) fp64 fwAD err={err_no_disc:.2e}"
+        assert abs(loss_full - loss_no_disc) > 1e-2, (
+            f"Semantic control failed (trial {trial_idx}): _conditional_discrete_transport_loss did not affect loss "
+            f"(full={loss_full:.6f}, no_disc={loss_no_disc:.6f})"
+        )
+        assert abs(jvp_full - jvp_no_disc) > 1e-5, (
+            f"Semantic control failed (trial {trial_idx}): _conditional_discrete_transport_loss did not affect JVP "
+            f"(full={jvp_full:.6e}, no_disc={jvp_no_disc:.6e})"
+        )
+
+        # Semantic control C: toggling chart_weight=0.0 proves the active chart halo commitment path executed.
+        try:
+            loss_hi.t1c.chart_weight = 0.0
+            err_no_chart, loss_no_chart, jvp_no_chart = _fp64_jvp_vs_vjp_stats(
+                lambda x, _c=cd_t, _y=yd_t: loss_hi.g_loss(d_hi(x, _c), d_hi(_y, _c)),
+                xd_t,
+                vd_t,
+                before_eval=lambda: _restore_hi(protected_probe=False),
+            )
+        finally:
+            loss_hi.t1c.chart_weight = orig_cw
+        assert err_no_chart < 1e-10, f"chart_weight=0 (trial {trial_idx}) fp64 fwAD err={err_no_chart:.2e}"
+        assert abs(loss_full - loss_no_chart) > 1e-2, (
+            f"Semantic control failed (trial {trial_idx}): chart halo commitment did not affect loss "
+            f"(full={loss_full:.6f}, no_chart={loss_no_chart:.6f})"
+        )
+        assert abs(jvp_full - jvp_no_chart) > 1e-5, (
+            f"Semantic control failed (trial {trial_idx}): chart halo commitment did not affect JVP "
+            f"(full={jvp_full:.6e}, no_chart={jvp_no_chart:.6e})"
+        )
+
+    # 4. Combined Primal-Bank Dirac (d_c=16) fp64 fwAD parity (using clean state_dict restore)
     rec_pr = UnifiedV22StepRecord()
     y_dirac64 = torch.randn((1, 16), generator=g, dtype=torch.float64).expand(24, 16).clone()
     for _ in range(4):
         cp = torch.randn((24, 16), generator=g, dtype=torch.float64)
         xp = (y_dirac64 + 1e-2 * torch.randn((24, 16), generator=g, dtype=torch.float64)).requires_grad_(True)
         _ = torch.autograd.grad(unified_v22_conditional_loss(xp, y_dirac64, cp, record=rec_pr), xp)[0]
-    rec_pr._in_probe = True
-    rec_pr._in_protected_probe = True
+    rec_pr_sd = copy.deepcopy(rec_pr.state_dict())
+
+    def _restore_pr() -> None:
+        rec_pr.load_state_dict(copy.deepcopy(rec_pr_sd))
+        rec_pr._in_probe = False
+        rec_pr._in_protected_probe = False
+
     vp = torch.randn((24, 16), generator=g, dtype=torch.float64)
     err_pr = _fp64_jvp_vs_vjp_error(
         lambda x: unified_v22_conditional_loss(x, y_dirac64, cp, record=rec_pr),
         xp.detach(),
         vp,
+        before_eval=_restore_pr,
     )
     assert err_pr < 1e-10, f"Primal-Bank Dirac (d_c=16) fp64 fwAD err={err_pr:.2e}"
+
+    # 5. Spatial pool (>8x8) fp64 fwAD preservation & fp32/bf16/fp16 dtype invariance
+    x_img64 = torch.randn((4, 3, 13, 15), generator=g, dtype=torch.float64)
+    v_img64 = torch.randn((4, 3, 13, 15), generator=g, dtype=torch.float64)
+    err_pool64 = _fp64_jvp_vs_vjp_error(
+        lambda x: (deterministic_spatial_pool2d(x, max_spatial=8)[0] ** 2).mean(),
+        x_img64,
+        v_img64,
+    )
+    err_tproj64 = _fp64_jvp_vs_vjp_error(
+        lambda x: (project_transport_features(x, max_spatial=8) ** 2).mean(),
+        x_img64,
+        v_img64,
+    )
+    assert err_pool64 < 1e-10, f"deterministic_spatial_pool2d (>8x8) fp64 fwAD err={err_pool64:.2e}"
+    assert err_tproj64 < 1e-10, f"project_transport_features (>8x8) fp64 fwAD err={err_tproj64:.2e}"
+    assert project_chart_features(x_img64, max_spatial=8).dtype == torch.float32
+    for dt in (torch.float32, torch.bfloat16, torch.float16):
+        x_lo = x_img64.to(dtype=dt)
+        flat_lo, ratio_lo = deterministic_spatial_pool2d(x_lo, max_spatial=8)
+        assert flat_lo.dtype == torch.float32 and ratio_lo > 1.0
+        assert project_transport_features(x_lo, max_spatial=8).dtype == dt
 
 
 # ---------------------------------------------------------------------------

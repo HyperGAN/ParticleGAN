@@ -76,18 +76,21 @@ def _quantile_1d_fast(x: torch.Tensor, q: float) -> torch.Tensor:
 
 
 def deterministic_spatial_pool2d(x: torch.Tensor, max_spatial: int = 8) -> Tuple[torch.Tensor, float]:
-    """CUDA-deterministic spatial block-mean projection returning ``(flat_fp32, area_ratio)``.
+    """CUDA-deterministic spatial block-mean projection returning ``(flat, area_ratio)``.
 
-    Exact identity (``area_ratio = 1.0``) on all vectors and ``<= max_spatial`` images.
-    Uses pure reshape + reduction (never ``adaptive_avg_pool2d_backward_cuda``) so backward
-    is 100% deterministic under ``torch.use_deterministic_algorithms(True)``.
+    Uses FP64 when ``x.dtype == torch.float64`` (preserving exact ``fwAD`` parity) and FP32
+    for FP32/BF16/FP16 inputs. Exact identity (``area_ratio = 1.0``) on all vectors and
+    ``<= max_spatial`` images. Uses pure reshape + reduction (never
+    ``adaptive_avg_pool2d_backward_cuda``) so backward is 100% deterministic under
+    ``torch.use_deterministic_algorithms(True)``.
     """
     b_n = x.shape[0]
+    work_dt = torch.float64 if x.dtype == torch.float64 else torch.float32
     if x.ndim >= 4 and (x.shape[-2] > max_spatial or x.shape[-1] > max_spatial):
         h_in, w_in = int(x.shape[-2]), int(x.shape[-1])
         h_out = min(int(max_spatial), h_in)
         w_out = min(int(max_spatial), w_in)
-        x4d = x.reshape(-1, x.shape[-3], h_in, w_in).float()
+        x4d = x.reshape(-1, x.shape[-3], h_in, w_in).to(dtype=work_dt)
         pad_h = (-h_in) % h_out
         pad_w = (-w_in) % w_out
         if pad_h or pad_w:
@@ -97,13 +100,13 @@ def deterministic_spatial_pool2d(x: torch.Tensor, max_spatial: int = 8) -> Tuple
         pooled = x4d.reshape(x4d.shape[0], x4d.shape[1], h_out, kh, w_out, kw).mean(dim=(3, 5))
         area_ratio = math.sqrt(float(h_in * w_in) / float(max(1, h_out * w_out)))
         return pooled.reshape(b_n, -1), area_ratio
-    return x.reshape(b_n, -1).float(), 1.0
+    return x.reshape(b_n, -1).to(dtype=work_dt), 1.0
 
 
 def project_chart_features(x: torch.Tensor, max_spatial: int = 8) -> torch.Tensor:
-    """Project samples to bounded chart coordinates (exact identity on vectors and <=8x8 images)."""
+    """Project samples to bounded FP32 chart coordinates (exact identity on vectors and <=8x8 images)."""
     flat, _ = deterministic_spatial_pool2d(x, max_spatial=max_spatial)
-    return flat
+    return flat.float()
 
 
 def project_transport_features(x: torch.Tensor, max_spatial: int = 8) -> torch.Tensor:

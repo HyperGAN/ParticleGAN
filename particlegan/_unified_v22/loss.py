@@ -2233,11 +2233,12 @@ class _UnifiedV22CouplingBase(nn.Module):
             and (atomic_active_fwd or (w_valley_chart > 1e-4 and int(charts_c.shape[0]) >= 3))
         ):
             x_cf_live, area_ratio_x = deterministic_spatial_pool2d(x_fake, max_spatial=self.max_spatial)
-            ell_cf = (ell.detach().float() / area_ratio_x).clamp_min(1e-6)
-            diff_cf = x_cf_live - chart_targets.detach().float()
+            work_dt = x_cf_live.dtype
+            ell_cf = (ell.detach().to(dtype=work_dt) / area_ratio_x).clamp_min(1e-6)
+            diff_cf = x_cf_live - chart_targets.detach().to(dtype=work_dt)
             sc_cf = torch.maximum(diff_cf.detach().abs().amax(), ell_cf).clamp_min(1.0)
             dist_cf = torch.sqrt((diff_cf / sc_cf).square().sum(dim=-1) + 1e-12) * sc_cf
-            u_halo = F.relu(dist_cf - chart_halos.detach().float())
+            u_halo = F.relu(dist_cf - chart_halos.detach().to(dtype=work_dt))
             rad_halo = torch.sqrt(ell_cf.square() + u_halo.square())
             bi_halo = (u_halo.square() / (rad_halo + ell_cf).clamp_min(1e-30)) * area_ratio_x
             coord_total = coord_total + self.chart_weight * (
