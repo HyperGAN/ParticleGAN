@@ -2264,7 +2264,7 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
         db["blended_steps"] = int(db["blended_steps"]) + int(round(vals[2]))
         cg["max_derivative_before"] = max(float(cg["max_derivative_before"]), float(vals[3]))
         cg["max_derivative_after"] = max(float(cg["max_derivative_after"]), float(vals[4]))
-        db["retained_norm_ratio_sum"] = float(db["retained_norm_ratio_sum"]) + float(vals[5])
+        db["retained_norm_ratio_sum"] = float(vals[5])
         db["max_retained_norm_ratio"] = max(float(db["max_retained_norm_ratio"]), float(vals[6]))
 
     @property
@@ -6842,7 +6842,10 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
                                 "blended_steps": c_f,
                                 "max_before": dot_t,
                                 "max_after": after_t,
-                                "ratio_sum": ratio_t,
+                                # Continue the FP64 sum in step order. Adding a
+                                # subtotal at flush would make the last bits depend
+                                # on when state_dict() or a stats property was read.
+                                "ratio_sum": ratio_t + float(self._db_stats_raw["retained_norm_ratio_sum"]),
                                 "max_ratio": ratio_t,
                             }
                         else:
