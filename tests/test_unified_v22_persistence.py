@@ -1,8 +1,9 @@
 """Tests for O(B_r^2) exact MST persistence and smooth Born-Infeld horizon controls in unified_v22."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import math
-from typing import List
+from typing import Iterator, List
 
 import pytest
 import torch
@@ -33,6 +34,18 @@ def _devices() -> List[torch.device]:
     if torch.cuda.is_available():
         devs.append(torch.device("cuda:0"))
     return devs
+
+
+@contextmanager
+def _deterministic_algorithms_scope() -> Iterator[None]:
+    """Enable deterministic algorithms strictly for the enclosed block and restore prior global flags."""
+    prev_det = torch.are_deterministic_algorithms_enabled()
+    prev_warn = torch.is_deterministic_algorithms_warn_only_enabled()
+    torch.use_deterministic_algorithms(True)
+    try:
+        yield
+    finally:
+        torch.use_deterministic_algorithms(prev_det, warn_only=prev_warn)
 
 
 @torch.no_grad()
@@ -144,125 +157,129 @@ class _ZeroNormCritic(nn.Module):
 
 def test_minimax_persistence_exact_parity_vs_naive_and_prim_cpu_and_cuda() -> None:
     """Exact bit-for-bit MST parity across small, boundary, and large B_r up to 1024 on CPU & CUDA."""
-    torch.use_deterministic_algorithms(True)
-    devs = _devices()
+    prev_det = torch.are_deterministic_algorithms_enabled()
+    with _deterministic_algorithms_scope():
+        devs = _devices()
 
-    # Edge cases n=0 and n=1
-    for dev in devs:
-        for n_edge in (0, 1):
-            d_edge = torch.zeros((n_edge, n_edge), device=dev)
-            got = _UnifiedV22CouplingBase._minimax_persistence_max(d_edge)
-            assert got.device == dev and got.dtype == d_edge.dtype
-            assert float(got.item()) == 0.0
+        # Edge cases n=0 and n=1
+        for dev in devs:
+            for n_edge in (0, 1):
+                d_edge = torch.zeros((n_edge, n_edge), device=dev)
+                got = _UnifiedV22CouplingBase._minimax_persistence_max(d_edge)
+                assert got.device == dev and got.dtype == d_edge.dtype
+                assert float(got.item()) == 0.0
 
-    # Exact bit-for-bit parity vs naive O(n^3 log n) minimax closure on n <= 256 (CPU & CUDA)
-    for n in (2, 3, 7, 16, 64, 127, 128, 129, 255, 256):
-        for name, d_cpu in _make_symmetric_graphs(n, seed=42 + n):
-            ref_naive = _naive_minimax_closure_max(d_cpu)
-            ref_prim = _reference_prim_mst_max(d_cpu)
-            assert torch.equal(ref_naive, ref_prim), f"ref mismatch {name} n={n}"
-            got_cpu = _UnifiedV22CouplingBase._minimax_persistence_max(d_cpu)
-            assert torch.equal(got_cpu, ref_naive), f"CPU mismatch {name} n={n}: {got_cpu} vs {ref_naive}"
-            # Also exercise Contracting Boruvka directly on CPU for n > 128
-            if n > 128:
-                got_bor_cpu = _boruvka_contracting_mst_max(d_cpu, finish_sq_n=128)
-                assert torch.equal(got_bor_cpu, ref_naive), f"CPU Boruvka mismatch {name} n={n}"
-            if torch.cuda.is_available():
-                d_gpu = d_cpu.to("cuda:0")
-                got_gpu = _UnifiedV22CouplingBase._minimax_persistence_max(d_gpu)
-                assert got_gpu.device.type == "cuda"
-                assert torch.equal(got_gpu.cpu(), ref_naive), f"CUDA mismatch {name} n={n}"
+        # Exact bit-for-bit parity vs naive O(n^3 log n) minimax closure on n <= 256 (CPU & CUDA)
+        for n in (2, 3, 7, 16, 64, 127, 128, 129, 255, 256):
+            for name, d_cpu in _make_symmetric_graphs(n, seed=42 + n):
+                ref_naive = _naive_minimax_closure_max(d_cpu)
+                ref_prim = _reference_prim_mst_max(d_cpu)
+                assert torch.equal(ref_naive, ref_prim), f"ref mismatch {name} n={n}"
+                got_cpu = _UnifiedV22CouplingBase._minimax_persistence_max(d_cpu)
+                assert torch.equal(got_cpu, ref_naive), f"CPU mismatch {name} n={n}: {got_cpu} vs {ref_naive}"
+                # Also exercise Contracting Boruvka directly on CPU for n > 128
+                if n > 128:
+                    got_bor_cpu = _boruvka_contracting_mst_max(d_cpu, finish_sq_n=128)
+                    assert torch.equal(got_bor_cpu, ref_naive), f"CPU Boruvka mismatch {name} n={n}"
+                if torch.cuda.is_available():
+                    d_gpu = d_cpu.to("cuda:0")
+                    got_gpu = _UnifiedV22CouplingBase._minimax_persistence_max(d_gpu)
+                    assert got_gpu.device.type == "cuda"
+                    assert torch.equal(got_gpu.cpu(), ref_naive), f"CUDA mismatch {name} n={n}"
 
-    # Large B_r: exact bit-for-bit parity across n=384, 512, 768, 1024 (including naive O(n^3 log n) at n=512 on CUDA!)
-    for n in (384, 512, 768, 1024):
-        for name, d_cpu in _make_symmetric_graphs(n, seed=1000 + n):
-            ref_prim = _reference_prim_mst_max(d_cpu)
-            got_cpu = minimax_persistence_max(d_cpu)
-            assert torch.equal(got_cpu, ref_prim), f"CPU large mismatch {name} n={n}"
-            if torch.cuda.is_available():
-                d_gpu = d_cpu.to("cuda:0")
-                got_gpu = minimax_persistence_max(d_gpu)
-                assert torch.equal(got_gpu.cpu(), ref_prim), f"CUDA large mismatch {name} n={n}"
-                if n == 512 and name in ("euclid_96d", "clusters", "heavy_ties", "chain_1d"):
-                    ref_naive_512 = _naive_minimax_closure_max(d_gpu)
-                    assert torch.equal(got_gpu, ref_naive_512), f"n=512 naive mismatch {name}"
-                    assert torch.equal(got_cpu, ref_naive_512.cpu()), f"n=512 CPU vs naive mismatch {name}"
+        # Large B_r: exact bit-for-bit parity across n=384, 512, 768, 1024 (including naive O(n^3 log n) at n=512 on CUDA!)
+        for n in (384, 512, 768, 1024):
+            for name, d_cpu in _make_symmetric_graphs(n, seed=1000 + n):
+                ref_prim = _reference_prim_mst_max(d_cpu)
+                got_cpu = minimax_persistence_max(d_cpu)
+                assert torch.equal(got_cpu, ref_prim), f"CPU large mismatch {name} n={n}"
+                if torch.cuda.is_available():
+                    d_gpu = d_cpu.to("cuda:0")
+                    got_gpu = minimax_persistence_max(d_gpu)
+                    assert torch.equal(got_gpu.cpu(), ref_prim), f"CUDA large mismatch {name} n={n}"
+                    if n == 512 and name in ("euclid_96d", "clusters", "heavy_ties", "chain_1d"):
+                        ref_naive_512 = _naive_minimax_closure_max(d_gpu)
+                        assert torch.equal(got_gpu, ref_naive_512), f"n=512 naive mismatch {name}"
+                        assert torch.equal(got_cpu, ref_naive_512.cpu()), f"n=512 CPU vs naive mismatch {name}"
 
-    # Disconnected (+inf) graphs: 2 large components & isolated vertex
-    for dev in devs:
-        for n_disc in (16, 200, 400):
-            g = torch.Generator(device="cpu").manual_seed(700 + n_disc)
-            pts = torch.randn(n_disc, 4, generator=g)
-            d_base = torch.cdist(pts, pts)
-            d_base = torch.minimum(d_base, d_base.T)
-            d_base.fill_diagonal_(0.0)
+        # Disconnected (+inf) graphs: 2 large components & isolated vertex
+        for dev in devs:
+            for n_disc in (16, 200, 400):
+                g = torch.Generator(device="cpu").manual_seed(700 + n_disc)
+                pts = torch.randn(n_disc, 4, generator=g)
+                d_base = torch.cdist(pts, pts)
+                d_base = torch.minimum(d_base, d_base.T)
+                d_base.fill_diagonal_(0.0)
 
-            d_two = d_base.clone()
-            half = n_disc // 2
-            d_two[:half, half:] = float("inf")
-            d_two[half:, :half] = float("inf")
-            got_two = minimax_persistence_max(d_two.to(dev))
-            assert math.isinf(float(got_two.item())) and float(got_two.item()) > 0.0
+                d_two = d_base.clone()
+                half = n_disc // 2
+                d_two[:half, half:] = float("inf")
+                d_two[half:, :half] = float("inf")
+                got_two = minimax_persistence_max(d_two.to(dev))
+                assert math.isinf(float(got_two.item())) and float(got_two.item()) > 0.0
 
-            d_iso = d_base.clone()
-            d_iso[-1, :-1] = float("inf")
-            d_iso[:-1, -1] = float("inf")
-            got_iso = minimax_persistence_max(d_iso.to(dev))
-            assert math.isinf(float(got_iso.item())) and float(got_iso.item()) > 0.0
+                d_iso = d_base.clone()
+                d_iso[-1, :-1] = float("inf")
+                d_iso[:-1, -1] = float("inf")
+                got_iso = minimax_persistence_max(d_iso.to(dev))
+                assert math.isinf(float(got_iso.item())) and float(got_iso.item()) > 0.0
 
-    # Dtypes (fp32, fp64, fp16, bf16) and zero RNG consumption
-    for dev in devs:
-        for dt in (torch.float32, torch.float64, torch.float16, torch.bfloat16):
-            g = torch.Generator(device="cpu").manual_seed(33)
-            pts = torch.randn(200, 6, generator=g)
-            d_dt = torch.cdist(pts, pts).to(device=dev, dtype=dt)
-            d_dt = torch.minimum(d_dt, d_dt.T)
-            d_dt.fill_diagonal_(0.0)
-            cpu_rng = torch.get_rng_state().clone()
-            cuda_rng = torch.cuda.get_rng_state(dev).clone() if dev.type == "cuda" else None
-            got = minimax_persistence_max(d_dt)
-            assert got.dtype == dt and got.device == dev
-            ref = _prim_mst_max_cpu(d_dt.cpu())
-            assert torch.equal(got.cpu(), ref), f"dtype {dt} on {dev} mismatch: {got.cpu()} vs {ref}"
-            assert torch.equal(cpu_rng, torch.get_rng_state())
-            if cuda_rng is not None:
-                assert torch.equal(cuda_rng, torch.cuda.get_rng_state(dev))
+        # Dtypes (fp32, fp64, fp16, bf16) and zero RNG consumption
+        for dev in devs:
+            for dt in (torch.float32, torch.float64, torch.float16, torch.bfloat16):
+                g = torch.Generator(device="cpu").manual_seed(33)
+                pts = torch.randn(200, 6, generator=g)
+                d_dt = torch.cdist(pts, pts).to(device=dev, dtype=dt)
+                d_dt = torch.minimum(d_dt, d_dt.T)
+                d_dt.fill_diagonal_(0.0)
+                cpu_rng = torch.get_rng_state().clone()
+                cuda_rng = torch.cuda.get_rng_state(dev).clone() if dev.type == "cuda" else None
+                got = minimax_persistence_max(d_dt)
+                assert got.dtype == dt and got.device == dev
+                ref = _prim_mst_max_cpu(d_dt.cpu())
+                assert torch.equal(got.cpu(), ref), f"dtype {dt} on {dev} mismatch: {got.cpu()} vs {ref}"
+                assert torch.equal(cpu_rng, torch.get_rng_state())
+                if cuda_rng is not None:
+                    assert torch.equal(cuda_rng, torch.cuda.get_rng_state(dev))
+    assert torch.are_deterministic_algorithms_enabled() == prev_det
 
 
 def test_minimax_persistence_cdist_symmetry_and_determinism() -> None:
     """Raw cdist inputs with 1-ULP GEMM asymmetry resolve identically and deterministically on CPU & CUDA."""
-    torch.use_deterministic_algorithms(True)
-    g = torch.Generator(device="cpu").manual_seed(42 + 64)
-    _ = torch.randn(64, 8, generator=g)
-    pts_shifted = torch.randn(64, 4, generator=g) * 0.1 + (
-        torch.randint(0, 3, (64, 1), generator=g).float() * 10.0
-    )
-    d_raw = torch.cdist(pts_shifted, pts_shifted)
-    d_sym = torch.minimum(d_raw, d_raw.T)
-    d_sym.fill_diagonal_(0.0)
+    prev_det = torch.are_deterministic_algorithms_enabled()
+    with _deterministic_algorithms_scope():
+        g = torch.Generator(device="cpu").manual_seed(42 + 64)
+        _ = torch.randn(64, 8, generator=g)
+        pts_shifted = torch.randn(64, 4, generator=g) * 0.1 + (
+            torch.randint(0, 3, (64, 1), generator=g).float() * 10.0
+        )
+        d_raw = torch.cdist(pts_shifted, pts_shifted)
+        d_sym = torch.minimum(d_raw, d_raw.T)
+        d_sym.fill_diagonal_(0.0)
 
-    r_cpu_1 = minimax_persistence_max(d_raw)
-    r_cpu_2 = minimax_persistence_max(d_raw)
-    assert torch.equal(r_cpu_1, r_cpu_2)
-    assert torch.equal(r_cpu_1, _naive_minimax_closure_max(d_sym))
-    assert float((r_cpu_1 - _naive_minimax_closure_max(d_raw)).abs().item()) < 1e-5
+        r_cpu_1 = minimax_persistence_max(d_raw)
+        r_cpu_2 = minimax_persistence_max(d_raw)
+        assert torch.equal(r_cpu_1, r_cpu_2)
+        assert torch.equal(r_cpu_1, _naive_minimax_closure_max(d_sym))
+        assert float((r_cpu_1 - _naive_minimax_closure_max(d_raw)).abs().item()) < 1e-5
 
-    if torch.cuda.is_available():
-        d_raw_g = d_raw.to("cuda:0")
-        r_gpu_1 = minimax_persistence_max(d_raw_g)
-        r_gpu_2 = minimax_persistence_max(d_raw_g)
-        assert torch.equal(r_gpu_1, r_gpu_2)
-        assert torch.equal(r_gpu_1.cpu(), r_cpu_1)
+        if torch.cuda.is_available():
+            d_raw_g = d_raw.to("cuda:0")
+            r_gpu_1 = minimax_persistence_max(d_raw_g)
+            r_gpu_2 = minimax_persistence_max(d_raw_g)
+            assert torch.equal(r_gpu_1, r_gpu_2)
+            assert torch.equal(r_gpu_1.cpu(), r_cpu_1)
 
-        # Determinism on n=512 CUDA
-        pts_512 = torch.randn(512, 96, generator=torch.Generator().manual_seed(512))
-        d_512 = torch.cdist(pts_512, pts_512)
-        d_512 = torch.minimum(d_512, d_512.T)
-        d_512.fill_diagonal_(0.0)
-        g1 = minimax_persistence_max(d_512.to("cuda:0"))
-        g2 = minimax_persistence_max(d_512.to("cuda:0"))
-        assert torch.equal(g1, g2)
-        assert torch.equal(g1.cpu(), minimax_persistence_max(d_512))
+            # Determinism on n=512 CUDA
+            pts_512 = torch.randn(512, 96, generator=torch.Generator().manual_seed(512))
+            d_512 = torch.cdist(pts_512, pts_512)
+            d_512 = torch.minimum(d_512, d_512.T)
+            d_512.fill_diagonal_(0.0)
+            g1 = minimax_persistence_max(d_512.to("cuda:0"))
+            g2 = minimax_persistence_max(d_512.to("cuda:0"))
+            assert torch.equal(g1, g2)
+            assert torch.equal(g1.cpu(), minimax_persistence_max(d_512))
+    assert torch.are_deterministic_algorithms_enabled() == prev_det
 
 
 def test_horizon_smooth_continuity_across_br_64_to_1024_no_jump_at_400() -> None:
@@ -593,34 +610,36 @@ def test_pure_adversarial_invariants_fp64_fwad_and_large_batch_v22_step() -> Non
             assert pgrad_err < 1e-10, f"fp64 fwAD 2nd-order err {pgrad_err:.3e} >= 1e-10 on {dev} B_r={br}"
 
     # 3. End-to-end UnifiedV22GANLoss d_loss + g_loss + backward at B_r=512 on CPU & CUDA (deterministic)
-    for dev in _devices():
-        torch.use_deterministic_algorithms(True)
-        g = torch.Generator(device="cpu").manual_seed(512)
-        x_r = torch.randn(512, 32, generator=g).to(dev)
-        x_f_base = (x_r.cpu() + 0.15 * torch.randn(512, 32, generator=g)).to(dev)
+    prev_det = torch.are_deterministic_algorithms_enabled()
+    with _deterministic_algorithms_scope():
+        for dev in _devices():
+            g = torch.Generator(device="cpu").manual_seed(512)
+            x_r = torch.randn(512, 32, generator=g).to(dev)
+            x_f_base = (x_r.cpu() + 0.15 * torch.randn(512, 32, generator=g)).to(dev)
 
-        losses_out = []
-        grads_out = []
-        ells_out = []
-        for _ in range(2):
-            D32 = _ZeroNormCritic(32, 48).to(dev)
-            init.deterministic_orthogonal_(D32, seed=13)
-            rec = get_recipe("unified_v22", batch_size=512)
-            opt_d = rec.make_critic_optimizer(D32)
-            loss_fn = rec.make_loss()
-            bind_formulation_records(rec, opt_d, loss_fn)
+            losses_out = []
+            grads_out = []
+            ells_out = []
+            for _ in range(2):
+                D32 = _ZeroNormCritic(32, 48).to(dev)
+                init.deterministic_orthogonal_(D32, seed=13)
+                rec = get_recipe("unified_v22", batch_size=512)
+                opt_d = rec.make_critic_optimizer(D32)
+                loss_fn = rec.make_loss()
+                bind_formulation_records(rec, opt_d, loss_fn)
 
-            x_f = x_f_base.clone().requires_grad_(True)
-            d_l = loss_fn.d_loss(D32(x_r), D32(x_f.detach()))
-            g_l = loss_fn.g_loss(D32(x_f), D32(x_r))
-            g_l.backward()
-            assert torch.isfinite(d_l) and torch.isfinite(g_l)
-            assert x_f.grad is not None and torch.isfinite(x_f.grad).all()
-            assert opt_d.record.t1c_ell_initialized and opt_d.record.t1c_ell_ema > 0.0
-            losses_out.append(g_l.detach().clone())
-            grads_out.append(x_f.grad.detach().clone())
-            ells_out.append(float(opt_d.record.t1c_ell_ema))
+                x_f = x_f_base.clone().requires_grad_(True)
+                d_l = loss_fn.d_loss(D32(x_r), D32(x_f.detach()))
+                g_l = loss_fn.g_loss(D32(x_f), D32(x_r))
+                g_l.backward()
+                assert torch.isfinite(d_l) and torch.isfinite(g_l)
+                assert x_f.grad is not None and torch.isfinite(x_f.grad).all()
+                assert opt_d.record.t1c_ell_initialized and opt_d.record.t1c_ell_ema > 0.0
+                losses_out.append(g_l.detach().clone())
+                grads_out.append(x_f.grad.detach().clone())
+                ells_out.append(float(opt_d.record.t1c_ell_ema))
 
-        assert torch.equal(losses_out[0], losses_out[1])
-        assert torch.equal(grads_out[0], grads_out[1])
-        assert ells_out[0] == ells_out[1]
+            assert torch.equal(losses_out[0], losses_out[1])
+            assert torch.equal(grads_out[0], grads_out[1])
+            assert ells_out[0] == ells_out[1]
+    assert torch.are_deterministic_algorithms_enabled() == prev_det
