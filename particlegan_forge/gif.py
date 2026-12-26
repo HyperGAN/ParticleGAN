@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 from pathlib import Path
+import tempfile
 
 import numpy as np
 
@@ -162,17 +164,43 @@ def render_training_gif(
         pil_frames.append(Image.fromarray(rgba).convert("P", palette=Image.Palette.ADAPTIVE))
         fig.clear()
 
+    sha256: str | None = None
     if pil_frames:
-        pil_frames[0].save(
-            output_path,
-            save_all=True,
-            append_images=pil_frames[1:],
-            duration=duration_ms,
-            loop=0,
+        fd, temporary = tempfile.mkstemp(
+            prefix=f".{output_path.name}.",
+            suffix=".gif",
+            dir=output_path.parent,
         )
+        replaced = False
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                pil_frames[0].save(
+                    stream,
+                    format="GIF",
+                    save_all=True,
+                    append_images=pil_frames[1:],
+                    duration=duration_ms,
+                    loop=0,
+                )
+                stream.flush()
+                os.fsync(stream.fileno())
+            sha256 = hashlib.sha256(Path(temporary).read_bytes()).hexdigest()
+            os.replace(temporary, output_path)
+            replaced = True
+            directory = os.open(output_path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            if not replaced:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass
 
     return {
         "path": str(output_path),
         "frames": len(pil_frames),
-        "sha256": hashlib.sha256(output_path.read_bytes()).hexdigest() if output_path.is_file() else None,
+        "sha256": sha256,
     }

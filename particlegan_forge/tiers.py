@@ -21,7 +21,7 @@ import signal
 import threading
 import time
 import traceback
-from typing import Any, Callable
+from typing import Any, Callable, Mapping, Sequence
 
 from .contracts import (
     HOLD_REASONS,
@@ -29,6 +29,7 @@ from .contracts import (
     REMOVAL_REASONS,
     STRETCH_REASONS,
     STRETCH_ROLES,
+    atomic_bytes,
     atomic_json,
     atomic_text,
     file_hash,
@@ -40,14 +41,23 @@ from .contracts import (
     stable_hash,
     utc_now,
 )
+from .controls import EmpiricalBaselineSpec, check_empirical_baseline, validate_task_controls
+from .families import FamilyModuleConfig, adapter_files_digest
 from .rng import RNG_VERSION, NamedStreams, deterministic_scope
 
 NAMESPACE = "particlegan_forge"
 """Schema/namespace marker carried by every particlegan_forge declaration."""
 
 RECEIPT_SCHEMA_VERSION = 2
-_ENGINE_SOURCES = ("tiers.py", "rng.py", "contracts.py")
+_ENGINE_SOURCES = ("tiers.py", "rng.py", "contracts.py", "families.py", "controls.py")
 _TIER_STATUS_PRECEDENCE = ("FAIL", "INVALID", "BLOCKED", "INCOMPLETE", "NOT_RUN")
+_COMPILE_LOCK_STATE = threading.local()
+
+
+def _validate_simple_filename(name: str, label: str = "filename") -> str:
+    if not isinstance(name, str) or not name or Path(name).name != name or name in {".", ".."} or "/" in name or "\\" in name:
+        raise ValueError(f"{label} must be a simple filename without directories: {name!r}")
+    return name
 
 
 def resolve_device(device: str | None = None) -> str:
@@ -66,9 +76,15 @@ def resolve_device(device: str | None = None) -> str:
 
         return "cuda" if torch.cuda.is_available() else "cpu"
     kind = device.split(":", 1)[0]
-    if kind not in {"cpu", "cuda"} or (kind == "cpu" and device != "cpu"):
-        raise ValueError(f"unsupported device {device!r}; use 'cpu', 'cuda', 'cuda:N' or 'auto'")
-    return kind
+    if kind == "cpu":
+        if device != "cpu":
+            raise ValueError(f"unsupported device {device!r}; use 'cpu', 'cuda', 'cuda:N' or 'auto'")
+        return "cpu"
+    if kind == "cuda":
+        if ":" in device and not device.split(":", 1)[1].isdigit():
+            raise ValueError(f"unsupported device {device!r}; use 'cpu', 'cuda', 'cuda:N' or 'auto'")
+        return "cuda"
+    raise ValueError(f"unsupported device {device!r}; use 'cpu', 'cuda', 'cuda:N' or 'auto'")
 
 
 def engine_source_digest() -> str:
@@ -184,6 +200,7 @@ class TaskSpec:
     minimum_stable_checks: int = 5
     timeout_seconds: float = 300
     host_definition: dict[str, Any] = field(default_factory=dict)
+    empirical_baseline: EmpiricalBaselineSpec | None = None
 
     def __post_init__(self):
         identifier(self.id, "task id")
@@ -203,6 +220,8 @@ class TaskSpec:
         if (isinstance(self.timeout_seconds, bool) or not isinstance(self.timeout_seconds, (int, float))
                 or not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0):
             raise ValueError("timeout_seconds must be a positive finite number")
+        if self.empirical_baseline is not None and not isinstance(self.empirical_baseline, EmpiricalBaselineSpec):
+            raise ValueError("empirical_baseline must be an EmpiricalBaselineSpec instance or None")
 
     def observation_steps(self) -> list[int]:
         if self.steps <= self.observations:
@@ -210,6 +229,18 @@ class TaskSpec:
         return sorted({max(1, round(i * self.steps / self.observations)) for i in range(1, self.observations + 1)})
 
     def to_dict(self) -> dict[str, Any]:
+        eval_block: dict[str, Any] = {
+            "sampling_contract_version": 1,
+            "sampling_law": "enumerated_prior_clean",
+            "eval_output_noise": "clean",
+            "kind": "sustained_window",
+            "observations": self.observations,
+            "minimum_stable_checks": self.minimum_stable_checks,
+            "scoring_weights": "live",
+            "thresholds": [b.to_list() for b in self.thresholds],
+        }
+        if self.empirical_baseline is not None:
+            eval_block["empirical_baseline"] = self.empirical_baseline.to_dict()
         return {
             "schema_version": 1,
             "namespace": NAMESPACE,
@@ -232,16 +263,7 @@ class TaskSpec:
                 },
                 "host_definition": dict(self.host_definition),
             },
-            "evaluation": {
-                "sampling_contract_version": 1,
-                "sampling_law": "enumerated_prior_clean",
-                "eval_output_noise": "clean",
-                "kind": "sustained_window",
-                "observations": self.observations,
-                "minimum_stable_checks": self.minimum_stable_checks,
-                "scoring_weights": "live",
-                "thresholds": [b.to_list() for b in self.thresholds],
-            },
+            "evaluation": eval_block,
             "resources": {
                 "gpus": 1,
                 "cpu_threads": 1,
@@ -256,6 +278,7 @@ class TaskSpec:
         res = exec_block["resources"]
         prior = exec_block["prior"]
         eval_block = data["evaluation"]
+        eb_raw = eval_block.get("empirical_baseline")
         return cls(
             id=data["id"],
             description=data.get("description", ""),
@@ -272,6 +295,7 @@ class TaskSpec:
             minimum_stable_checks=int(eval_block.get("minimum_stable_checks", 5)),
             timeout_seconds=_load_timeout(data.get("resources", {}).get("timeout_seconds", 300)),
             host_definition=dict(exec_block.get("host_definition", {})),
+            empirical_baseline=EmpiricalBaselineSpec.from_dict(eb_raw) if eb_raw is not None else None,
         )
 
 
@@ -603,16 +627,59 @@ def grade_sustained_observations(
 
 
 class ForgeRegistry:
-    """Plugin registry mapping adapter names to executable runners."""
+    """Plugin registry mapping adapter names to executable runners and opt-in hooks."""
 
     def __init__(self):
         self._adapters: dict[str, Callable] = {}
+        self._family_configs: dict[str, FamilyModuleConfig] = {}
+        self._controls: dict[str, dict[str, Callable]] = {}
+        self._empirical_controls: dict[str, tuple[str | None, Callable]] = {}
 
-    def adapter(self, name: str):
+    def adapter(
+        self,
+        name: str,
+        *,
+        source_files: Sequence[str] | None = None,
+        source_dir: Path | str | None = None,
+        family_dir: Path | str | None = None,
+        family_package: str | None = None,
+        default_family_module: str | None = None,
+        family_map: Mapping[str, str] | None = None,
+        family_resolver: Callable[[Any], str | None] | None = None,
+        require_family_module: bool = False,
+    ):
         identifier(name, "adapter")
+        use_config = any(
+            x is not None
+            for x in (
+                source_files,
+                source_dir,
+                family_dir,
+                family_package,
+                default_family_module,
+                family_map,
+                family_resolver,
+            )
+        ) or require_family_module
+        config: FamilyModuleConfig | None = None
+        if use_config:
+            config = FamilyModuleConfig(
+                family_dir=Path(family_dir) if family_dir is not None else None,
+                family_package=family_package,
+                source_files=tuple(source_files) if source_files is not None else None,
+                source_dir=Path(source_dir) if source_dir is not None else None,
+                default_family_module=default_family_module,
+                family_map=dict(family_map) if family_map is not None else None,
+                family_resolver=family_resolver,
+                require_family_module=require_family_module,
+            )
 
         def register(fn: Callable):
             self._adapters[name] = fn
+            if config is not None:
+                self._family_configs[name] = config
+            else:
+                self._family_configs.pop(name, None)
             return fn
 
         return register
@@ -621,6 +688,113 @@ class ForgeRegistry:
         if name not in self._adapters:
             raise KeyError(f"unregistered task adapter: {name!r}")
         return self._adapters[name]
+
+    def get_family_config(self, name: str) -> FamilyModuleConfig | None:
+        return self._family_configs.get(name)
+
+    def adapter_digest(self, name: str) -> str | None:
+        """Return adapter source digest, isolated to ``source_files`` when opted in."""
+        fn = self.get_adapter(name)
+        cfg = self._family_configs.get(name)
+        if cfg is not None and cfg.source_files is not None:
+            base_dir = cfg.source_dir or cfg.resolved_family_dir()
+            if base_dir is None:
+                src = inspect.getsourcefile(fn)
+                if not src:
+                    raise ValueError(
+                        f"cannot resolve source_dir for adapter {name!r}; pass source_dir or family_dir"
+                    )
+                base_dir = Path(src).resolve().parent
+            return stable_hash(adapter_files_digest(base_dir, cfg.source_files, strict=True))
+        return adapter_source_digest(fn)
+
+    def candidate_implementation(
+        self,
+        adapter_name: str,
+        candidate: CandidateSpec,
+        *,
+        strict: bool = True,
+    ) -> dict[str, str] | None:
+        """Return per-family-module digest for ``candidate`` if ``adapter_name`` opted in."""
+        cfg = self._family_configs.get(adapter_name)
+        if cfg is None or not cfg.has_family_hashing:
+            return None
+        return cfg.resolve_candidate_implementation(candidate, strict=strict)
+
+    def control(self, target: str, control_name: str):
+        """Register a scorer control (``"oracle"`` or a destructive control) for a task or adapter."""
+        identifier(target, "control target")
+        identifier(control_name, "control name")
+
+        def register(fn: Callable):
+            self._controls.setdefault(target, {})[control_name] = fn
+            return fn
+
+        return register
+
+    def empirical_baseline(self, target: str, *, name: str | None = None):
+        """Register an opt-in empirical train-split baseline hook for a task or adapter."""
+        identifier(target, "empirical baseline target")
+        if name is not None:
+            identifier(name, "empirical baseline name")
+
+        def register(fn: Callable):
+            self._empirical_controls[target] = (name, fn)
+            return fn
+
+        return register
+
+    def get_controls(
+        self,
+        task: TaskSpec,
+    ) -> tuple[Callable | None, tuple[str | None, Callable] | None, dict[str, Callable]]:
+        """Return ``(oracle_fn, (empirical_name, empirical_fn) | None, destructive_fns)`` for ``task``."""
+        merged: dict[str, Callable] = {}
+        if task.adapter in self._controls:
+            merged.update(self._controls[task.adapter])
+        if task.id in self._controls:
+            merged.update(self._controls[task.id])
+        oracle_fn = merged.pop("oracle", None)
+        empirical_entry = (
+            self._empirical_controls.get(task.id)
+            or self._empirical_controls.get(task.adapter)
+        )
+        return oracle_fn, empirical_entry, merged
+
+
+def _call_control_hook(
+    fn: Callable,
+    *,
+    task: TaskSpec,
+    streams: NamedStreams,
+    workspace_root: Path,
+    device: str,
+) -> dict[str, Any]:
+    available = {
+        "task": task,
+        "streams": streams,
+        "workspace_root": workspace_root,
+        "device": device,
+    }
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return dict(fn(task))
+    if not params:
+        return dict(fn())
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return dict(fn(**available))
+    kwargs = {name: value for name, value in available.items() if _accepts_kwarg(fn, name)}
+    if kwargs:
+        return dict(fn(**kwargs))
+    positional = [
+        p
+        for p in params.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    if len(positional) == 1:
+        return dict(fn(task))
+    return dict(fn())
 
 
 def _accepts_kwarg(fn: Callable, name: str) -> bool:
@@ -666,10 +840,35 @@ class ForgeWorkspace:
     are never read or written.
     """
 
+    leaderboard_filename: str = "leaderboard.md"
+
     def __init__(self, root: Path | str, *, registry: ForgeRegistry | None = None, queue_root: Path | str | None = None):
         self.root = Path(root).resolve()
         self.registry = registry or ForgeRegistry()
         self.queue_root = Path(queue_root).resolve() if queue_root else (self.root / "runs" / NAMESPACE)
+
+    @contextmanager
+    def _compile_lock(self):
+        """Process- and thread-safe lock serializing shared report writes (reentrant per thread)."""
+        lock_path = (self.queue_root / ".compile.lock").resolve()
+        held = getattr(_COMPILE_LOCK_STATE, "held", None)
+        if held is None:
+            held = {}
+            _COMPILE_LOCK_STATE.held = held
+        key = str(lock_path)
+        if held.get(key, 0) > 0:
+            held[key] += 1
+            try:
+                yield
+            finally:
+                held[key] -= 1
+            return
+        with file_lock(lock_path):
+            held[key] = 1
+            try:
+                yield
+            finally:
+                held.pop(key, None)
 
     @property
     def configs_dir(self) -> Path:
@@ -740,7 +939,7 @@ class ForgeWorkspace:
             for a in view.assignments:
                 if a.task not in tasks:
                     raise ValueError(f"view {view.id} references unknown task {a.task!r}")
-        return {
+        out: dict[str, Any] = {
             "status": "valid",
             "namespace": NAMESPACE,
             "tasks": len(tasks),
@@ -748,6 +947,100 @@ class ForgeWorkspace:
             "candidates": len(candidates),
             "training_launched": False,
         }
+        empirical_checks: dict[str, dict[str, Any]] = {}
+        empirical_warnings: list[str] = []
+        strict_failures: list[str] = []
+        for tid, task in sorted(tasks.items()):
+            if task.empirical_baseline is not None and task.empirical_baseline.metrics:
+                chk = check_empirical_baseline(task)
+                empirical_checks[tid] = chk
+                empirical_warnings.extend(chk["warnings"])
+                if chk["status"] == "FAIL" and task.empirical_baseline.strict:
+                    strict_failures.append(f"{tid}: {'; '.join(chk['impossible_bounds'])}")
+        if strict_failures:
+            raise ValueError(
+                "empirical train-split sanity control failed: " + "; ".join(strict_failures)
+            )
+        if empirical_checks:
+            out["empirical_baseline_checks"] = empirical_checks
+            out["warnings"] = empirical_warnings
+        return out
+
+    def validate_controls(
+        self,
+        task_ids: Sequence[str] | None = None,
+        *,
+        device: str = "cpu",
+        seed: int = 0,
+        strict_empirical: bool | None = None,
+        raise_on_failure: bool = True,
+    ) -> dict[str, dict[str, Any]]:
+        """Execute registered ``oracle``, destructive, and empirical train-split controls."""
+        tasks = self.load_tasks()
+        selected_ids = list(task_ids) if task_ids is not None else sorted(tasks.keys())
+        for tid in selected_ids:
+            if tid not in tasks:
+                raise KeyError(f"task {tid!r} not found in workspace")
+        cohort_device = resolve_device(device)
+        exec_device = cohort_device if device in (None, "auto") else device
+        report: dict[str, dict[str, Any]] = {}
+        violations: list[str] = []
+
+        def _run_hook(fn: Callable, *, task: TaskSpec, streams: NamedStreams, tid: str) -> dict[str, Any]:
+            with streams.isolated_evaluation():
+                out = _call_control_hook(
+                    fn,
+                    task=task,
+                    streams=streams,
+                    workspace_root=self.root,
+                    device=exec_device,
+                )
+            if int(streams.last_eval_audit["unintended_rng_deviations"]) > 0:
+                raise RuntimeError(f"control for {tid!r} mutated non-eval RNG stream(s)")
+            return out
+
+        with deterministic_scope(seed=seed):
+            for tid in selected_ids:
+                task = tasks[tid]
+                oracle_fn, empirical_entry, destructive_fns = self.registry.get_controls(task)
+                streams = NamedStreams(seed=seed, device=exec_device)
+
+                oracle_metrics = (
+                    _run_hook(oracle_fn, task=task, streams=streams, tid=tid)
+                    if oracle_fn is not None
+                    else None
+                )
+                destructive_metrics = (
+                    {
+                        name: _run_hook(fn, task=task, streams=streams, tid=tid)
+                        for name, fn in sorted(destructive_fns.items())
+                    }
+                    if destructive_fns
+                    else None
+                )
+                empirical_name: str | None = None
+                empirical_metrics: dict[str, Any] | None = None
+                if empirical_entry is not None:
+                    empirical_name, emp_fn = empirical_entry
+                    empirical_metrics = _run_hook(emp_fn, task=task, streams=streams, tid=tid)
+
+                res = validate_task_controls(
+                    task,
+                    oracle_metrics=oracle_metrics,
+                    empirical_metrics=empirical_metrics,
+                    destructive_metrics=destructive_metrics,
+                    empirical_name=empirical_name,
+                    strict_empirical=strict_empirical,
+                    raise_on_failure=False,
+                )
+                report[tid] = res
+                violations.extend(res["violations"])
+
+        if violations and raise_on_failure:
+            raise RuntimeError(
+                "particlegan_forge control verification failed:\n  - " + "\n  - ".join(violations)
+            )
+        return report
 
     def retier(
         self,
@@ -798,7 +1091,7 @@ class ForgeWorkspace:
         if archive_path.exists() and archive_path.read_bytes() != raw_bytes:
             raise ValueError(f"conflicting view archive already exists at {archive_rel}")
         archive_path.parent.mkdir(parents=True, exist_ok=True)
-        archive_path.write_bytes(raw_bytes)
+        atomic_bytes(archive_path, raw_bytes)
 
         next_view = TierView(
             id=current_view.id,
@@ -820,10 +1113,17 @@ class ForgeWorkspace:
     def _receipt_path(self, candidate_id: str, task_id: str, device: str | None = None) -> Path:
         return self.reports_dir / "receipts" / resolve_device(device) / candidate_id / f"{task_id}.json"
 
-    def _binding(self, task: TaskSpec, candidate: CandidateSpec, device: str, seed: int,
-                 adapter_source: str | None) -> dict[str, Any]:
+    def _binding(
+        self,
+        task: TaskSpec,
+        candidate: CandidateSpec,
+        device: str,
+        seed: int,
+        adapter_source: str | None,
+        candidate_implementation: Mapping[str, str] | None = None,
+    ) -> dict[str, Any]:
         """Receipt cohort binding: what a receipt must match to count as current evidence."""
-        return {
+        binding: dict[str, Any] = {
             "namespace": NAMESPACE,
             "task_fingerprint": stable_hash(task.to_dict()),
             "candidate_fingerprint": stable_hash(candidate.to_dict()),
@@ -833,6 +1133,9 @@ class ForgeWorkspace:
             "device": device,
             "seed": seed,
         }
+        if candidate_implementation is not None:
+            binding["candidate_implementation"] = dict(candidate_implementation)
+        return binding
 
     def run_task(
         self,
@@ -865,7 +1168,16 @@ class ForgeWorkspace:
         adapter_fn = self.registry.get_adapter(task.adapter)
         cohort_device = resolve_device(device)
         exec_device = cohort_device if device in (None, "auto") else device
-        binding = self._binding(task, candidate, cohort_device, seed, adapter_source_digest(adapter_fn))
+        adapter_digest = self.registry.adapter_digest(task.adapter)
+        cand_impl = self.registry.candidate_implementation(task.adapter, candidate, strict=True)
+        binding = self._binding(
+            task,
+            candidate,
+            cohort_device,
+            seed,
+            adapter_digest,
+            candidate_implementation=cand_impl,
+        )
 
         attempt_dir = self.queue_root / candidate_id / task_id
         attempt_dir.mkdir(parents=True, exist_ok=True)
@@ -960,6 +1272,12 @@ class ForgeWorkspace:
                 unintended_rng_deviations=unintended_rng_deviations,
                 completed_steps=completed_steps,
             )
+        raw_artifacts = reported.get("artifacts", {})
+        if cand_impl is not None:
+            artifacts = dict(raw_artifacts) if isinstance(raw_artifacts, dict) else {}
+            artifacts.setdefault("candidate_implementation", dict(cand_impl))
+        else:
+            artifacts = raw_artifacts
         now_ts = utc_now()
         receipt = {
             "schema_version": RECEIPT_SCHEMA_VERSION,
@@ -982,7 +1300,7 @@ class ForgeWorkspace:
             "grade": grade,
             "live": grade.get("live", {}),
             "observations": raw_observations,
-            "artifacts": reported.get("artifacts", {}),
+            "artifacts": artifacts,
             "error": error,
             "cost": {
                 "wall_seconds": wall_seconds,
@@ -1005,8 +1323,11 @@ class ForgeWorkspace:
         rec = read_json(rpath)
         rec = rec if isinstance(rec, dict) else {}
         bound = rec.get("binding") if isinstance(rec.get("binding"), dict) else {}
-        keys = [k for k in expected if verify_adapter or k != "adapter_source_sha256"]
-        stale = sorted(k for k in keys if bound.get(k) != expected[k])
+        if verify_adapter:
+            keys = sorted(set(expected) | set(bound))
+        else:
+            keys = [k for k in expected if k not in {"adapter_source_sha256", "candidate_implementation"}]
+        stale = sorted(k for k in keys if bound.get(k) != expected.get(k))
         if rec.get("cohort_key") != stable_hash(bound):
             stale.append("cohort_key")
         if stale:
@@ -1063,13 +1384,32 @@ class ForgeWorkspace:
             task_outcomes = {}
             for a in assigns:
                 task = tasks[a.task]
+                rpath = self._receipt_path(candidate_id, a.task, device)
                 try:
-                    adapter_digest = adapter_source_digest(self.registry.get_adapter(task.adapter))
+                    adapter_digest = self.registry.adapter_digest(task.adapter)
+                    cand_impl = self.registry.candidate_implementation(task.adapter, candidate, strict=False)
                     verify_adapter = True
                 except KeyError:
-                    adapter_digest, verify_adapter = None, False
-                expected = self._binding(task, candidate, device, seed, adapter_digest)
-                outcome = self._task_outcome(self._receipt_path(candidate_id, a.task, device), expected, verify_adapter)
+                    adapter_digest, cand_impl, verify_adapter = None, None, False
+                if cand_impl is not None and any(v == "absent" for v in cand_impl.values()):
+                    missing_mods = sorted(k for k, v in cand_impl.items() if v == "absent")
+                    outcome = {
+                        "status": "NOT_RUN",
+                        "reason": "missing candidate family module: " + ", ".join(missing_mods),
+                        "live": {},
+                        "goal_gif": None,
+                        "receipt": str(rpath) if rpath.is_file() else None,
+                    }
+                else:
+                    expected = self._binding(
+                        task,
+                        candidate,
+                        device,
+                        seed,
+                        adapter_digest,
+                        candidate_implementation=cand_impl,
+                    )
+                    outcome = self._task_outcome(rpath, expected, verify_adapter)
                 outcome["importance"] = a.importance
                 outcome["adapter_source_verified"] = verify_adapter
                 if a.importance == "required" and not verify_adapter:
@@ -1166,171 +1506,260 @@ class ForgeWorkspace:
                 break
         return self.qualify(candidate_id, view_id, device=device, seed=seed)
 
-    def compile_reports(self, *, view_id: str | None = None, device: str | None = None, seed: int = 0) -> dict[str, str]:
+    def run(
+        self,
+        candidate_id: str,
+        view_id: str | None = None,
+        *,
+        through_tier: int = 1,
+        task_id: str | None = None,
+        device: str = "cpu",
+        seed: int = 0,
+        steps_override: int | None = None,
+        no_compile: bool = False,
+    ) -> dict[str, Any]:
+        """Run a candidate through a tier (or single task) and optionally compile shared reports.
+
+        Pass ``no_compile=True`` during parallel multi-GPU worker runs so workers write
+        only their isolated per-(candidate, task) receipts and never race on shared
+        Markdown boards; compile once after workers finish via ``compile_reports()``.
+        """
+        if view_id is not None:
+            views = self.load_views()
+            if view_id not in views:
+                raise KeyError(f"view {view_id!r} not found in workspace")
+        if task_id is not None:
+            result = self.run_task(
+                candidate_id,
+                task_id,
+                device=device,
+                seed=seed,
+                steps_override=steps_override,
+            )
+        else:
+            if steps_override is not None:
+                raise ValueError("steps_override requires task_id")
+            if not view_id:
+                raise ValueError("view_id is required when task_id is None")
+            result = self.run_tier(
+                candidate_id,
+                view_id,
+                through_tier=through_tier,
+                device=device,
+                seed=seed,
+            )
+        if not no_compile:
+            self.compile_reports(view_id=view_id, device=device, seed=seed)
+        return result
+
+    def compile_reports(
+        self,
+        *,
+        view_id: str | None = None,
+        device: str | None = None,
+        seed: int = 0,
+        leaderboard_filename: str | None = None,
+    ) -> dict[str, str]:
         """Generate the current leaderboard, EXPERIMENTS_BY_TIER.md and EXPERIMENT_MEMORY.md.
 
         Everything is derived from declarations and receipts; no narrative is
-        hard-coded.  Outputs go to ``reports/particlegan_forge/`` only.
+        hard-coded.  Outputs go to ``reports/particlegan_forge/`` only, written
+        atomically under a process/thread compile lock without ever unlinking
+        target report files before replacement.
         """
+        lb_name = _validate_simple_filename(
+            leaderboard_filename if leaderboard_filename is not None else self.leaderboard_filename,
+            "leaderboard_filename",
+        )
         device = resolve_device(device)
-        views = self.load_views()
-        tasks = self.load_tasks()
-        candidates = self.load_candidates()
-        if not views:
-            raise ValueError("no views registered in workspace")
-        if view_id and view_id not in views:
-            raise KeyError(f"view {view_id!r} not found in workspace")
-        primary_view = views[view_id] if view_id else next(iter(views.values()))
+        with self._compile_lock():
+            views = self.load_views()
+            tasks = self.load_tasks()
+            candidates = self.load_candidates()
+            if not views:
+                raise ValueError("no views registered in workspace")
+            if view_id and view_id not in views:
+                raise KeyError(f"view {view_id!r} not found in workspace")
+            primary_view = views[view_id] if view_id else next(iter(views.values()))
 
-        def fmt_live(live: dict) -> str:
-            return ", ".join(
-                f"{k}={float(v):.4f}" for k, v in sorted((live or {}).items())
-                if isinstance(v, (int, float)) and not isinstance(v, bool)
-            )
-
-        # 1. Single current leaderboard for primary_view
-        tier_nums = sorted({a.qualification_tier for a in primary_view.assignments}) or [1]
-        header_cols = ["Technique", "Recipe", "Compute"] + [f"Tier {t}" for t in tier_nums] + ["Total", "Status"]
-        lines = [
-            f"# Leaderboard — `{primary_view.goal}` (`{primary_view.id}` v{primary_view.revision})",
-            "",
-            f"Generated by `{NAMESPACE}` from receipts under `reports/{NAMESPACE}/receipts/{device}` (seed {seed}).",
-            "",
-            "| " + " | ".join(header_cols) + " |",
-            "| " + " | ".join(["---"] * len(header_cols)) + " |",
-        ]
-
-        rows_scored = []
-        for cid, cand in sorted(candidates.items()):
-            q = self.qualify(cid, primary_view.id, device=device, seed=seed)
-            tot_pass = sum(ts["required_passed"] for ts in q["tiers"].values())
-            tot_req = sum(ts["required_total"] for ts in q["tiers"].values())
-            rows_scored.append((q["qualified_tier"], tot_pass, cid, cand, q, tot_req))
-
-        rows_scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
-        for _, tot_pass, cid, cand, q, tot_req in rows_scored:
-            t_cells = []
-            for t in tier_nums:
-                ts = q["tiers"].get(t, {"required_passed": 0, "required_total": 0, "status": "NOT_RUN"})
-                if ts["status"] in {"HELD", "STRETCH"}:
-                    t_cells.append(f"`{ts['status']}`")
-                    continue
-                suffix = "(*)" if ts["status"] in {"INCOMPLETE", "NOT_RUN", "BLOCKED"} else ""
-                t_cells.append(f"`{ts['required_passed']}{suffix}/{ts['required_total']}`")
-            status = f"`{q['status']}`" + ("" if q["adapter_source_verified"] else " (adapter source unverified)")
-            row = [f"**{cand.technique}**", f"`{cid}`", f"`{device}`", *t_cells, f"**`{tot_pass}/{tot_req}`**", status]
-            lines.append("| " + " | ".join(row) + " |")
-
-        if any(a.importance in STRETCH_ROLES for a in primary_view.assignments):
-            stretch_cols = ["Technique", "Recipe"] + [f"Tier {t} stretch" for t in tier_nums] + ["Total stretch"]
-            lines.extend([
-                "",
-                "## Stretch experiments",
-                "",
-                "| " + " | ".join(stretch_cols) + " |",
-                "| " + " | ".join(["---"] * len(stretch_cols)) + " |",
-            ])
-            for _, _, cid, cand, q, _ in rows_scored:
-                s_cells = []
-                s_tot_pass = 0
-                s_tot = 0
-                for t in tier_nums:
-                    ts = q["tiers"].get(t, {"tasks": {}})
-                    s_tasks = [tout for tout in ts["tasks"].values() if tout["importance"] in STRETCH_ROLES]
-                    sp = sum(tout["status"] == "PASS" for tout in s_tasks)
-                    st = len(s_tasks)
-                    s_tot_pass += sp
-                    s_tot += st
-                    s_cells.append(f"`{sp}/{st}`" if st else "—")
-                lines.append("| " + " | ".join([cand.technique, f"`{cid}`", *s_cells, f"**`{s_tot_pass}/{s_tot}`**"]) + " |")
-
-        lines.extend(["", "## Per-Task Breakdown", ""])
-        for a in sorted(primary_view.assignments, key=lambda x: (x.qualification_tier, x.order)):
-            t_spec = tasks[a.task]
-            lines.append(f"### Tier {a.qualification_tier}: `{a.task}` ({a.importance})")
-            lines.append(f"- **Goal**: {t_spec.description}")
-            lines.append("- **Gates**: " + ", ".join(f"`{b.metric} {b.op} {b.bound}`" for b in t_spec.thresholds))
-            for _, _, cid, _, q, _ in rows_scored:
-                tout = q["tiers"][a.qualification_tier]["tasks"][a.task]
-                gif_link = f" · [goal.gif]({tout['goal_gif']})" if tout.get("goal_gif") else ""
-                lines.append(f"  - `{cid}`: **{tout['status']}** ({fmt_live(tout['live'])}){gif_link}")
-            lines.append("")
-
-        leaderboard_path = self.reports_dir / "leaderboard.md"
-        atomic_text(leaderboard_path, "\n".join(lines) + "\n")
-
-        # 2. EXPERIMENTS_BY_TIER.md: declared task contracts, one row per assignment.
-        ebt_lines = [
-            "# Experiments by Tier",
-            "",
-            "| View | Tier | Task | Role | Batch | Particles | Steps | Prior | Gates |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-        ]
-        for vid, v in sorted(views.items()):
-            for a in sorted(v.assignments, key=lambda x: (x.qualification_tier, x.order)):
-                t = tasks[a.task]
-                gates_s = ", ".join(f"`{b.metric}{b.op}{b.bound}`" for b in t.thresholds)
-                ebt_lines.append(
-                    f"| `{vid}` | {a.qualification_tier} | `{t.id}` | `{a.importance}` | {t.batch_size} | "
-                    f"{t.num_particles} | {t.steps} | `{t.prior_kind}` (σ={t.prior_sigma}) | {gates_s} |"
+            def fmt_live(live: dict) -> str:
+                return ", ".join(
+                    f"{k}={float(v):.4f}" for k, v in sorted((live or {}).items())
+                    if isinstance(v, (int, float)) and not isinstance(v, bool)
                 )
-        ebt_lines.extend([
-            "",
-            "## Declared Evaluation Contracts",
-            "",
-            "| Task | Initializer | Sampling law | Observation steps | Sustained window | Timeout (s) |",
-            "| --- | --- | --- | --- | --- | --- |",
-        ])
-        for tid, t in sorted(tasks.items()):
-            spec = t.to_dict()
-            obs = t.observation_steps()
-            window = obs[-t.minimum_stable_checks:]
-            ebt_lines.append(
-                f"| `{tid}` | `{spec['execution']['initializer']}` | `{spec['evaluation']['sampling_law']}` | "
-                f"{len(obs)} ({obs[0]}..{obs[-1]}) | last {t.minimum_stable_checks}: {window} | {t.timeout_seconds} |"
-            )
-        ebt_path = self.reports_dir / "EXPERIMENTS_BY_TIER.md"
-        atomic_text(ebt_path, "\n".join(ebt_lines) + "\n")
 
-        # 3. EXPERIMENT_MEMORY.md: per-candidate receipt digest, no prose.
-        mem_lines = [
-            "# Experiment Memory",
-            "",
-            f"- **Primary view**: [`{primary_view.id}`](leaderboard.md) (revision {primary_view.revision})",
-            "- **Tasks by tier**: [`EXPERIMENTS_BY_TIER.md`](EXPERIMENTS_BY_TIER.md)",
-            f"- **Cohort**: device `{device}`, seed {seed}",
-            "",
-            "## Recorded Candidates",
-            "",
-        ]
-        for _, tot_pass, cid, cand, q, tot_req in rows_scored:
-            mem_lines.append(f"### `{cid}` (`{cand.technique}`)")
-            mem_lines.append(f"- **Changed factors**: {', '.join(cand.changed_factors)}")
-            if cand.parent:
-                mem_lines.append(f"- **Parent**: `{cand.parent}`")
-            mem_lines.append(
-                f"- **Status**: `{q['status']}` (`{tot_pass}/{tot_req}` required passes, "
-                f"qualified tier {q['qualified_tier']})"
-            )
-            for t_num, ts in sorted(q["tiers"].items()):
-                for tid, tout in ts["tasks"].items():
-                    detail = [f"terminal {tout.get('terminal_passing', 0)}/{tout.get('required_terminal_checks') or '-'}"]
-                    if tout.get("failed_bounds"):
-                        detail.append("failed " + "; ".join(f"`{fb}`" for fb in tout["failed_bounds"]))
-                    if tout.get("reason") and tout["status"] != "PASS":
-                        detail.append(f"reason: {tout['reason']}")
-                    live = fmt_live(tout["live"])
-                    if live:
-                        detail.append(live)
-                    mem_lines.append(
-                        f"  - Tier {t_num} `{tid}` ({tout['importance']}): **{tout['status']}** — " + " · ".join(detail)
+            empirical_checks = {
+                tid: check_empirical_baseline(t)
+                for tid, t in sorted(tasks.items())
+                if t.empirical_baseline is not None and t.empirical_baseline.metrics
+            }
+
+            # 1. Single current leaderboard for primary_view
+            tier_nums = sorted({a.qualification_tier for a in primary_view.assignments}) or [1]
+            header_cols = ["Technique", "Recipe", "Compute"] + [f"Tier {t}" for t in tier_nums] + ["Total", "Status"]
+            lines = [
+                f"# Leaderboard — `{primary_view.goal}` (`{primary_view.id}` v{primary_view.revision})",
+                "",
+                f"Generated by `{NAMESPACE}` from receipts under `reports/{NAMESPACE}/receipts/{device}` (seed {seed}).",
+                "",
+                "| " + " | ".join(header_cols) + " |",
+                "| " + " | ".join(["---"] * len(header_cols)) + " |",
+            ]
+
+            rows_scored = []
+            for cid, cand in sorted(candidates.items()):
+                q = self.qualify(cid, primary_view.id, device=device, seed=seed)
+                tot_pass = sum(ts["required_passed"] for ts in q["tiers"].values())
+                tot_req = sum(ts["required_total"] for ts in q["tiers"].values())
+                rows_scored.append((q["qualified_tier"], tot_pass, cid, cand, q, tot_req))
+
+            rows_scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
+            for _, tot_pass, cid, cand, q, tot_req in rows_scored:
+                t_cells = []
+                for t in tier_nums:
+                    ts = q["tiers"].get(t, {"required_passed": 0, "required_total": 0, "status": "NOT_RUN"})
+                    if ts["status"] in {"HELD", "STRETCH"}:
+                        t_cells.append(f"`{ts['status']}`")
+                        continue
+                    suffix = "(*)" if ts["status"] in {"INCOMPLETE", "NOT_RUN", "BLOCKED"} else ""
+                    t_cells.append(f"`{ts['required_passed']}{suffix}/{ts['required_total']}`")
+                status = f"`{q['status']}`" + ("" if q["adapter_source_verified"] else " (adapter source unverified)")
+                row = [f"**{cand.technique}**", f"`{cid}`", f"`{device}`", *t_cells, f"**`{tot_pass}/{tot_req}`**", status]
+                lines.append("| " + " | ".join(row) + " |")
+
+            if any(a.importance in STRETCH_ROLES for a in primary_view.assignments):
+                stretch_cols = ["Technique", "Recipe"] + [f"Tier {t} stretch" for t in tier_nums] + ["Total stretch"]
+                lines.extend([
+                    "",
+                    "## Stretch experiments",
+                    "",
+                    "| " + " | ".join(stretch_cols) + " |",
+                    "| " + " | ".join(["---"] * len(stretch_cols)) + " |",
+                ])
+                for _, _, cid, cand, q, _ in rows_scored:
+                    s_cells = []
+                    s_tot_pass = 0
+                    s_tot = 0
+                    for t in tier_nums:
+                        ts = q["tiers"].get(t, {"tasks": {}})
+                        s_tasks = [tout for tout in ts["tasks"].values() if tout["importance"] in STRETCH_ROLES]
+                        sp = sum(tout["status"] == "PASS" for tout in s_tasks)
+                        st = len(s_tasks)
+                        s_tot_pass += sp
+                        s_tot += st
+                        s_cells.append(f"`{sp}/{st}`" if st else "—")
+                    lines.append("| " + " | ".join([cand.technique, f"`{cid}`", *s_cells, f"**`{s_tot_pass}/{s_tot}`**"]) + " |")
+
+            lines.extend(["", "## Per-Task Breakdown", ""])
+            for a in sorted(primary_view.assignments, key=lambda x: (x.qualification_tier, x.order)):
+                t_spec = tasks[a.task]
+                lines.append(f"### Tier {a.qualification_tier}: `{a.task}` ({a.importance})")
+                lines.append(f"- **Goal**: {t_spec.description}")
+                lines.append("- **Gates**: " + ", ".join(f"`{b.metric} {b.op} {b.bound}`" for b in t_spec.thresholds))
+                if a.task in empirical_checks:
+                    chk = empirical_checks[a.task]
+                    flags = chk["impossible_bounds"] + chk["tight_bounds"]
+                    flag_note = f" — WARNING: {'; '.join(flags)}" if flags else ""
+                    lines.append(
+                        f"- **Empirical train-split sanity** (`{chk['baseline_name']}`): "
+                        f"**{chk['status']}** ({fmt_live(chk['metrics'])}){flag_note}"
                     )
-            mem_lines.append("")
-        mem_path = self.reports_dir / "EXPERIMENT_MEMORY.md"
-        atomic_text(mem_path, "\n".join(mem_lines) + "\n")
+                for _, _, cid, _, q, _ in rows_scored:
+                    tout = q["tiers"][a.qualification_tier]["tasks"][a.task]
+                    gif_link = f" · [goal.gif]({tout['goal_gif']})" if tout.get("goal_gif") else ""
+                    lines.append(f"  - `{cid}`: **{tout['status']}** ({fmt_live(tout['live'])}){gif_link}")
+                lines.append("")
 
-        return {
-            "leaderboard": str(leaderboard_path),
-            "experiments_by_tier": str(ebt_path),
-            "experiment_memory": str(mem_path),
-        }
+            leaderboard_path = self.reports_dir / lb_name
+            atomic_text(leaderboard_path, "\n".join(lines) + "\n")
+
+            # 2. EXPERIMENTS_BY_TIER.md: declared task contracts, one row per assignment.
+            ebt_lines = [
+                "# Experiments by Tier",
+                "",
+                "| View | Tier | Task | Role | Batch | Particles | Steps | Prior | Gates |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            ]
+            for vid, v in sorted(views.items()):
+                for a in sorted(v.assignments, key=lambda x: (x.qualification_tier, x.order)):
+                    t = tasks[a.task]
+                    gates_s = ", ".join(f"`{b.metric}{b.op}{b.bound}`" for b in t.thresholds)
+                    ebt_lines.append(
+                        f"| `{vid}` | {a.qualification_tier} | `{t.id}` | `{a.importance}` | {t.batch_size} | "
+                        f"{t.num_particles} | {t.steps} | `{t.prior_kind}` (σ={t.prior_sigma}) | {gates_s} |"
+                    )
+            ebt_lines.extend([
+                "",
+                "## Declared Evaluation Contracts",
+                "",
+                "| Task | Initializer | Sampling law | Observation steps | Sustained window | Timeout (s) |",
+                "| --- | --- | --- | --- | --- | --- |",
+            ])
+            for tid, t in sorted(tasks.items()):
+                spec = t.to_dict()
+                obs = t.observation_steps()
+                window = obs[-t.minimum_stable_checks:]
+                ebt_lines.append(
+                    f"| `{tid}` | `{spec['execution']['initializer']}` | `{spec['evaluation']['sampling_law']}` | "
+                    f"{len(obs)} ({obs[0]}..{obs[-1]}) | last {t.minimum_stable_checks}: {window} | {t.timeout_seconds} |"
+                )
+            if empirical_checks:
+                ebt_lines.extend([
+                    "",
+                    "## Empirical Train-Split Bayes Sanity Controls",
+                    "",
+                    "| Task | Baseline | Status | Empirical metrics | Flags |",
+                    "| --- | --- | --- | --- | --- |",
+                ])
+                for tid, chk in sorted(empirical_checks.items()):
+                    flags = chk["impossible_bounds"] + chk["tight_bounds"]
+                    flags_s = "; ".join(flags) if flags else "none"
+                    ebt_lines.append(
+                        f"| `{tid}` | `{chk['baseline_name']}` | `{chk['status']}` | "
+                        f"{fmt_live(chk['metrics'])} | {flags_s} |"
+                    )
+            ebt_path = self.reports_dir / "EXPERIMENTS_BY_TIER.md"
+            atomic_text(ebt_path, "\n".join(ebt_lines) + "\n")
+
+            # 3. EXPERIMENT_MEMORY.md: per-candidate receipt digest, no prose.
+            mem_lines = [
+                "# Experiment Memory",
+                "",
+                f"- **Primary view**: [`{primary_view.id}`]({lb_name}) (revision {primary_view.revision})",
+                "- **Tasks by tier**: [`EXPERIMENTS_BY_TIER.md`](EXPERIMENTS_BY_TIER.md)",
+                f"- **Cohort**: device `{device}`, seed {seed}",
+                "",
+                "## Recorded Candidates",
+                "",
+            ]
+            for _, tot_pass, cid, cand, q, tot_req in rows_scored:
+                mem_lines.append(f"### `{cid}` (`{cand.technique}`)")
+                mem_lines.append(f"- **Changed factors**: {', '.join(cand.changed_factors)}")
+                if cand.parent:
+                    mem_lines.append(f"- **Parent**: `{cand.parent}`")
+                mem_lines.append(
+                    f"- **Status**: `{q['status']}` (`{tot_pass}/{tot_req}` required passes, "
+                    f"qualified tier {q['qualified_tier']})"
+                )
+                for t_num, ts in sorted(q["tiers"].items()):
+                    for tid, tout in ts["tasks"].items():
+                        detail = [f"terminal {tout.get('terminal_passing', 0)}/{tout.get('required_terminal_checks') or '-'}"]
+                        if tout.get("failed_bounds"):
+                            detail.append("failed " + "; ".join(f"`{fb}`" for fb in tout["failed_bounds"]))
+                        if tout.get("reason") and tout["status"] != "PASS":
+                            detail.append(f"reason: {tout['reason']}")
+                        live = fmt_live(tout["live"])
+                        if live:
+                            detail.append(live)
+                        mem_lines.append(
+                            f"  - Tier {t_num} `{tid}` ({tout['importance']}): **{tout['status']}** — " + " · ".join(detail)
+                        )
+                mem_lines.append("")
+            mem_path = self.reports_dir / "EXPERIMENT_MEMORY.md"
+            atomic_text(mem_path, "\n".join(mem_lines) + "\n")
+
+            return {
+                "leaderboard": str(leaderboard_path),
+                "experiments_by_tier": str(ebt_path),
+                "experiment_memory": str(mem_path),
+            }
