@@ -109,6 +109,11 @@ Supply the generator and critic as ordinary PyTorch modules. The model family sp
     previous = get_recipe("unified_v21")      # Explicit 0.19.x Unified preset
     ```
 
+If the example fails, [open a community issue](https://github.com/HyperGAN/ParticleGAN/issues)
+with your ParticleGAN version and a minimal example using synthetic data.
+For paid help integrating a recipe into your own PyTorch loop,
+[contact 255labs](https://255labs.xyz/consulting/ai/custom-ai-pipelines.html?project=particlegan#contact).
+
 <span id="how-the-research-ecosystem-connects"></span>
 
 ## From a surprising result to the next study
