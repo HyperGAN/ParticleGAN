@@ -1,15 +1,17 @@
-"""Numerical regression for the exact Unified-v21 Burg penalty."""
+"""Numerical regression for the exact Unified-v17 and Unified-v21 Burg penalty."""
 
 import math
 
 import pytest
 import torch
 
-from particlegan._unified_v21.prior import (
-    _burg_gram_cholesky,
-    _cholesky_spd_safe,
-    _whitened_burg_pullback_v21,
-)
+from particlegan._unified_v17 import prior as v17
+from particlegan._unified_v21 import prior as v21
+
+
+@pytest.fixture(params=[v17, v21], ids=["v17", "v21"])
+def prior(request):
+    return request.param
 
 
 @pytest.fixture(params=["cpu", pytest.param("cuda", marks=pytest.mark.cuda)])
@@ -26,11 +28,11 @@ def reference(w):
 
 
 @pytest.mark.parametrize("dims", [(3, 5), (4, 4), (6, 3)])
-def test_well_scaled_burg_values_and_gradient_unchanged(dims, device):
+def test_well_scaled_burg_values_and_gradient_unchanged(dims, device, prior):
     rng = torch.Generator(device=device).manual_seed(0)
     w = torch.randn(5, *dims, generator=rng, device=device, requires_grad=True)
     eye = torch.eye(min(dims), device=device)
-    gram, chol = _burg_gram_cholesky(w, eye)
+    gram, chol = prior._burg_gram_cholesky(w, eye)
     expected = reference(w)
     actual = torch.linalg.cholesky(expected + 0.001 * eye)
     assert torch.equal(expected, gram)
@@ -40,7 +42,7 @@ def test_well_scaled_burg_values_and_gradient_unchanged(dims, device):
 
 
 @pytest.mark.parametrize("dims", [(2, 4), (8, 4), (16, 16)])
-def test_burg_duplicate_directions_preserve_ridge_and_gradient(dims, device):
+def test_burg_duplicate_directions_preserve_ridge_and_gradient(dims, device, prior):
     # Power-of-two entries make 0.001 smaller than an FP32 ulp.
     # Include one well-scaled member in the same batch.
     eye = torch.eye(min(dims), device=device)
@@ -51,7 +53,7 @@ def test_burg_duplicate_directions_preserve_ridge_and_gradient(dims, device):
     rounded = reference(w)
     assert torch.equal(rounded[1] + 1e-3 * eye, rounded[1])
     assert torch.linalg.cholesky_ex(rounded + 1e-3 * eye).info[1] != 0
-    gram, chol = _burg_gram_cholesky(w, eye)
+    gram, chol = prior._burg_gram_cholesky(w, eye)
     expected = reference(w.double()) + 0.001 * eye.double()
     # Casting an already rounded Gram or adding scale-dependent jitter
     # fails this reference with the perturbed test below.
@@ -63,29 +65,30 @@ def test_burg_duplicate_directions_preserve_ridge_and_gradient(dims, device):
     torch.testing.assert_close(grad, ref, atol=2e-5, rtol=1e-5)
 
 
-def test_burg_retry_rebuilds_from_whitened_input(device):
+def test_burg_retry_rebuilds_from_whitened_input(device, prior):
     # The first member forces a retry. The second has non-representable
     # inner products and tells recomputation from promotion apart.
     w = torch.full((2, 4, 4), 512.0, device=device)
     w[1, 0, 1] += 0.015625
-    gram, _ = _burg_gram_cholesky(w, torch.eye(4, device=device))
+    gram, _ = prior._burg_gram_cholesky(w, torch.eye(4, device=device))
     assert not torch.equal(reference(w).double(), reference(w.double()))
     assert torch.equal(gram, reference(w.double()))
 
 
-def test_pullback_uses_same_loss_and_returns_float32(device):
+def test_pullback_uses_same_loss_and_returns_float32(device, prior):
     # A singular 2x4 generator Jacobian after whitening: W @ W.T has entries
     # 4 * 512**2 = 2**20 = 1024**2 (an exact FP32 square), so 1e-3 rounds away
     # and FP32 Cholesky fails deterministically on both CPU and CUDA.
     mu = torch.zeros((3, 4), device=device)
     cov = torch.eye(2, device=device).expand(3, 2, 2)
-    factor = _cholesky_spd_safe(cov)[0, 0, 0]
+    factor = prior._cholesky_spd_safe(cov)[0, 0, 0]
     weight = (torch.full((2, 4), 512.0, device=device) * factor).requires_grad_()
     rounded = reference(weight.detach() / factor)
     eye2 = torch.eye(2, device=device)
     assert torch.equal(rounded + 1e-3 * eye2, rounded)
     assert torch.linalg.cholesky_ex(rounded + 1e-3 * eye2).info != 0
-    loss, err = _whitened_burg_pullback_v21(
+    pullback = v17._whitened_burg_pullback_v17 if prior is v17 else v21._whitened_burg_pullback_v21
+    loss, err = pullback(
         lambda p: p @ weight.T, mu, 1.0, cov, torch.ones(3, device=device)
     )
     assert loss.dtype == err.dtype == torch.float32
@@ -108,8 +111,8 @@ def test_pullback_uses_same_loss_and_returns_float32(device):
     torch.testing.assert_close(grad, ref, atol=2e-6, rtol=2e-6)
 
 
-def test_burg_rejects_genuinely_invalid_input(device):
+def test_burg_rejects_genuinely_invalid_input(device, prior):
     with pytest.raises(torch.linalg.LinAlgError):
-        _burg_gram_cholesky(
+        prior._burg_gram_cholesky(
             torch.full((1, 2, 2), float("nan"), device=device), torch.eye(2, device=device)
         )
