@@ -30,13 +30,29 @@ def test_base_packages_import_without_plotting_dependencies():
                     raise AssertionError('core import requested ' + fullname)
 
         sys.meta_path.insert(0, NoPlotting())
+        import particlegan
         from particlegan import (
+            EliteHardNegativePartition,
+            InstallHygieneError,
+            InstallHygieneReport,
             ManipulatedPrior,
             NeuralComponentImputer,
             ParticlePrior,
+            ReplayDisjointnessError,
+            SimplexDiversityConfig,
+            SimplexDiversityOutput,
+            SimplexDiversityRegularizer,
+            assert_clean_install,
+            assert_disjoint_elite_and_hard_negatives,
+            evaluate_simplex_diversity,
+            exclude_elites_from_hard_negatives,
+            gather_disjoint_elite_and_hard_negatives,
+            inspect_particlegan_environment,
             joint_reconstruction_loss,
             masked_mixture_nll,
             masked_quantile_transport_loss,
+            partition_elites_and_hard_negatives,
+            simplex_diversity_loss,
         )
         from particlegan_forge import NamedStreams, TaskSpec, render_training_gif
         from particlegan_forge.__main__ import main
@@ -46,11 +62,40 @@ def test_base_packages_import_without_plotting_dependencies():
         assert all(callable(fn) for fn in (
             joint_reconstruction_loss, masked_mixture_nll,
             masked_quantile_transport_loss, NeuralComponentImputer,
+            SimplexDiversityConfig, SimplexDiversityOutput, SimplexDiversityRegularizer,
+            evaluate_simplex_diversity, simplex_diversity_loss,
+            EliteHardNegativePartition, assert_disjoint_elite_and_hard_negatives,
+            exclude_elites_from_hard_negatives, gather_disjoint_elite_and_hard_negatives,
+            partition_elites_and_hard_negatives,
+            assert_clean_install, inspect_particlegan_environment,
         ))
+        assert issubclass(ReplayDisjointnessError, ValueError)
+        assert issubclass(InstallHygieneError, RuntimeError)
+        assert InstallHygieneReport.__name__ == 'InstallHygieneReport'
+        expected_exports = {
+            'SimplexDiversityConfig', 'SimplexDiversityOutput', 'SimplexDiversityRegularizer',
+            'evaluate_simplex_diversity', 'simplex_diversity_loss',
+            'EliteHardNegativePartition', 'ReplayDisjointnessError',
+            'assert_disjoint_elite_and_hard_negatives', 'exclude_elites_from_hard_negatives',
+            'gather_disjoint_elite_and_hard_negatives', 'partition_elites_and_hard_negatives',
+            'InstallHygieneError', 'InstallHygieneReport',
+            'assert_clean_install', 'inspect_particlegan_environment',
+        }
+        assert expected_exports <= set(particlegan.__all__)
+        assert expected_exports <= set(dir(particlegan))
         assert NamedStreams().generator('data').device.type == 'cpu'
         assert callable(render_training_gif) and callable(main) and TaskSpec
         assert not any(name.split('.')[0] in {'matplotlib', 'PIL'} for name in sys.modules)
     """)
+
+
+def test_install_hygiene_module_runs_without_runtime_warning():
+    result = subprocess.run(
+        [sys.executable, "-W", "error::RuntimeWarning", "-m", "particlegan.install_hygiene", "--help"],
+        cwd=ROOT, capture_output=True, text=True, timeout=30, check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "particlegan-doctor" in result.stdout
 
 
 @pytest.mark.parametrize("missing", ["matplotlib", "PIL"])

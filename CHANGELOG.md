@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.2 — 2026-12-28
+
+- Add an optional diversity loss for categorical particle generators and helpers to keep elite and hard-negative replay samples disjoint (#777).
+- Add `particlegan-doctor` and Python checks for conflicting imports, stale metadata and missing APIs. Strict mode reports warnings as failures in both text and JSON (#777).
+- Isolate the warning-only install test from build metadata in the source checkout. The detector still reports multiple distributions as an error.
+- Document support options (#778) and test conditional spread detection in EMPF (#556). The known limitation for continuous inputs wider than 64 dimensions remains.
+
 ## 0.20.1 — 2026-12-26
 
 - **GPU-native `unified_v22` chart routing, exact `O(B_r^2)` MST persistence, conditional/bank fixes & opt-in primitives, and `particlegan_forge` guardrails (PR #775):**

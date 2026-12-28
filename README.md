@@ -75,6 +75,18 @@ This checks that training and checkpoint loading work. For the full CPU test
 suite, follow the [test setup](docs/testing.md#full-cpu-suite), including
 `images`, `lunar` and `hf`. For other workloads see [optional dependencies](#optional-dependencies).
 
+ParticleGAN 0.20.2 adds `particlegan-doctor`. Run it outside the checkout to
+verify that your editable install provides `unified_v22` and that no other
+copy of the package shadows it.
+
+```bash
+cd /tmp && env -u PYTHONPATH particlegan-doctor --require-recipe unified_v22
+```
+
+See the [editable install and environment hygiene guide](docs/editable-install-hygiene.md)
+for `--no-build-isolation --no-deps -e .` upgrades, PEP 660 shadow-import
+troubleshooting, and downstream `unified_v22` integration details.
+
 ## What ParticleGAN does
 
 A [model family](#model-families) selects what is trained. A trainer preset
@@ -468,6 +480,16 @@ torch/torchvision build that matches your driver before installing the extras.
   [`particle_autoencoder.py`](examples/particle_autoencoder.py) (AE/VAE-GAN),
   [`fast_lander.py`](examples/fast_lander.py) (world model and controllers for Lunar Lander)
 - [Changelog](CHANGELOG.md) · [Releasing](docs/releasing.md)
+
+## Support
+
+For a bug, [open a community issue](https://github.com/HyperGAN/ParticleGAN/issues)
+with your ParticleGAN version, the recipe and a minimal example that reproduces
+the problem without private data.
+
+For paid help integrating a ParticleGAN recipe into your own PyTorch loop,
+[contact 255labs](https://255labs.xyz/consulting/ai/custom-ai-pipelines.html?project=particlegan#contact).
+Describe your current training loop and how you measure sample quality.
 
 ## Contributors
 
