@@ -1,7 +1,7 @@
 # Editable Installs and Environment Hygiene
 
 This guide documents the clean editable-install workflow for `particlegan`
-(`develop` / `0.20.1+`), how `unified_v22` and downstream trainers resolve
+(`develop` / `0.20.2+`), how `unified_v22` and downstream trainers resolve
 symbols without manual `PYTHONPATH` overrides, and how to diagnose and eliminate
 shadow-import collisions in shared virtual environments.
 
@@ -80,6 +80,7 @@ python -m pip install --no-build-isolation --no-deps -e /path/to/ParticleGAN
 
 ### 3. Verify from outside the checkout without `PYTHONPATH`
 
+The diagnostic CLI and Python checks require ParticleGAN 0.20.2 or later.
 Run the bundled `particlegan-doctor` CLI (or `python -m particlegan.install_hygiene`)
 from `/tmp` with `PYTHONPATH` unset so current-working-directory imports cannot
 mask a misconfigured environment:
@@ -89,7 +90,7 @@ cd /tmp
 env -u PYTHONPATH particlegan-doctor \
   --expected-root /path/to/ParticleGAN \
   --require-recipe unified_v22 \
-  --min-version 0.20.1 \
+  --min-version 0.20.2 \
   --strict
 ```
 
@@ -102,7 +103,7 @@ from particlegan.install_hygiene import assert_clean_install
 assert_clean_install(
     expected_root="/path/to/ParticleGAN",
     required_recipe="unified_v22",
-    min_version="0.20.1",
+    min_version="0.20.2",
 )
 ```
 

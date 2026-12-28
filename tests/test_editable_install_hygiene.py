@@ -542,7 +542,7 @@ def test_hygiene_helper_detects_split_brain_submodule(tmp_path):
     assert any(f.code == "split_brain_submodule" for f in report.errors)
 
 
-def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path, monkeypatch):
+def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path):
     """Warning-only reports must emit FAIL / ok=false consistently under strict=True."""
     expected_version = _pyproject()["project"]["version"]
     report = inspect_particlegan_environment(
@@ -577,20 +577,8 @@ def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path, monk
     assert format_report(report, strict=False).startswith("ParticleGAN install hygiene: OK")
     assert format_report(report, strict=True).startswith("ParticleGAN install hygiene: FAIL")
 
-    # assert_clean_install(..., strict=True) must raise InstallHygieneError formatted as FAIL.
-    monkeypatch.setenv("PYTHONPATH", str(ROOT))
-    with pytest.raises(InstallHygieneError) as exc_info:
-        assert_clean_install(
-            expected_root=ROOT,
-            required_recipe="unified_v22",
-            min_version=expected_version,
-            strict=True,
-        )
-    assert not exc_info.value.report.errors
-    assert exc_info.value.report.warnings
-    assert str(exc_info.value).startswith("ParticleGAN install hygiene: FAIL")
-
-    # End-to-end CLI check in an isolated editable venv with a redundant PYTHONPATH warning.
+    # Test both entry points outside the host interpreter. An isolated pip build
+    # can leave particlegan.egg-info in ROOT alongside the installed .dist-info.
     venv_dir = tmp_path / "venv"
     python_exe, _ = _create_isolated_offline_venv(venv_dir)
     install = subprocess.run(
@@ -605,7 +593,41 @@ def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path, monk
     assert install.returncode == 0, install.stdout + install.stderr
 
     doctor_bin = python_exe.parent / ("particlegan-doctor.exe" if os.name == "nt" else "particlegan-doctor")
-    warn_env = _clean_env({"PYTHONPATH": str(ROOT)})
+    # Expose the same package on PYTHONPATH without also exposing checkout
+    # metadata. A second distribution is an error, even in non-strict mode.
+    override = tmp_path / "override"
+    override.mkdir()
+    (override / "particlegan").symlink_to(ROOT / "particlegan", target_is_directory=True)
+    warn_env = _clean_env({"PYTHONPATH": str(override)})
+
+    probe = textwrap.dedent(
+        """
+        import sys
+        from particlegan.install_hygiene import InstallHygieneError, assert_clean_install
+
+        options = dict(expected_root=sys.argv[1], required_recipe="unified_v22", min_version=sys.argv[2])
+        report = assert_clean_install(**options)
+        assert [w.code for w in report.warnings] == ["manual_pythonpath_override"]
+        try:
+            assert_clean_install(**options, strict=True)
+        except InstallHygieneError as exc:
+            assert not exc.report.errors
+            assert exc.report.warnings == report.warnings
+            assert str(exc).startswith("ParticleGAN install hygiene: FAIL")
+        else:
+            raise AssertionError("strict mode accepted a manual PYTHONPATH override")
+        """
+    )
+    result = subprocess.run(
+        [str(python_exe), "-c", probe, str(ROOT), expected_version],
+        check=False,
+        cwd=tmp_path,
+        env=warn_env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
     strict_json = subprocess.run(
         [str(doctor_bin), "--strict", "--json", "--expected-root", str(ROOT), "--require-recipe", "unified_v22"],
@@ -620,7 +642,9 @@ def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path, monk
     payload = json.loads(strict_json.stdout)
     assert payload["ok"] is False
     assert payload["errors"] == []
-    assert any(w["code"] == "manual_pythonpath_override" for w in payload["warnings"])
+    assert [w["code"] for w in payload["warnings"]] == ["manual_pythonpath_override"]
+    assert len(payload["distributions"]) == 1
+    assert payload["distributions"][0]["editable"] is True
 
     strict_text = subprocess.run(
         [str(doctor_bin), "--strict", "--expected-root", str(ROOT), "--require-recipe", "unified_v22"],
