@@ -75,9 +75,9 @@ This checks that training and checkpoint loading work. For the full CPU test
 suite, follow the [test setup](docs/testing.md#full-cpu-suite), including
 `images`, `lunar` and `hf`. For other workloads see [optional dependencies](#optional-dependencies).
 
-In shared or multi-repo virtual environments, verify that `import particlegan`
-resolves cleanly to your checkout with `unified_v22` and zero shadow-import
-collisions (no manual `PYTHONPATH` required):
+ParticleGAN 0.20.2 adds `particlegan-doctor`. Run it outside the checkout to
+verify that your editable install provides `unified_v22` and that no other
+copy of the package shadows it.
 
 ```bash
 cd /tmp && env -u PYTHONPATH particlegan-doctor --require-recipe unified_v22
