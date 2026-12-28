@@ -1346,6 +1346,42 @@ def test_3d_tensor_reshape_and_conv1d_parity_and_moe_independence():
             opt_3d.validate_state_dict(sd_3d)
 
 
+def test_v22_k1_checkpoint_preserves_exact_blend_statistics():
+    """Reading or resuming a checkpoint must not regroup the accumulated ratios."""
+    def optimizer(parameter):
+        return UnifiedV22Optimizer(
+            [dict(params=[parameter], lr=0.05, betas=(0.9, 0.999), role="generator", algorithm="unified_equil")],
+            direction_blend=True, h1_h4=False, h3_pe=False, h6_event=False,
+        )
+
+    def run(split=None, *, restore=False):
+        parameter = nn.Parameter(torch.tensor([[1.5, -0.7], [0.4, 2.1]], dtype=torch.float32))
+        opt = optimizer(parameter)
+        for index in range(10):
+            # Vary the protected normal against a fixed update to make each
+            # projection retain a different fraction of the displacement.
+            parameter.grad = parameter.new_tensor([[-1.0, -2.0], [-3.0, -4.0 - index]])
+            opt.bind_protected_from_grads(exact_single=False)
+            parameter.grad = torch.ones_like(parameter)
+            opt.step()
+            if index + 1 == split:
+                state = opt.state_dict()
+                if restore:
+                    parameter = nn.Parameter(parameter.detach().clone())
+                    opt = optimizer(parameter)
+                    opt.load_state_dict(state)
+        return parameter.detach(), opt.state_dict()["unified_v22_equil"]["constraint_geometry"]
+
+    expected, geometry = run()
+    assert geometry["blend_stats"]["conflict_steps"] == 10
+    assert geometry["blend_stats"]["retained_norm_ratio_sum"] > 0
+    for split in (1, 5, 7):
+        for restore in (False, True):
+            actual, resumed_geometry = run(split, restore=restore)
+            assert torch.equal(actual, expected)
+            assert resumed_geometry == geometry
+
+
 def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
     torch.manual_seed(0)
     b, seq_len, feat_d, z_dim = 16, 8, 8, 8
