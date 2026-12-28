@@ -620,6 +620,7 @@ def test_strict_mode_reports_fail_on_warning_only_reports_and_cli(tmp_path):
     )
     result = subprocess.run(
         [str(python_exe), "-c", probe, str(ROOT), expected_version],
+        check=False,
         cwd=tmp_path,
         env=warn_env,
         capture_output=True,
